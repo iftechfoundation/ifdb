@@ -148,7 +148,6 @@ alter table users
   drop column defaultos,
   drop column defaultosvsn,
   drop column noexedownloads,
-  drop column mirrorid,
   drop column stylesheetid,
   drop column offsite_display,
   drop column accessibility,
