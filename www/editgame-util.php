@@ -324,7 +324,9 @@ function saveUpdates($db, $adminPriv, $apiMode,
             ifids write, gamelinks write, games_history write,
             extreviews write, reviews write, gamexrefs write,
             gameprofilelinks write, users read, gamexreftypes read,
-            filetypes read, operatingsystems read, osversions read", $db);
+            filetypes read, operatingsystems read, osversions read,
+            reviewvotes write, reviewtags write, reviewflags write,
+            ucomments write", $db);
     }
 
     // fetch the latest version of the game record, in case it changed
@@ -1083,6 +1085,26 @@ function insert_extrev($db, $qid, $rev, $idx)
 
 // ------------------------------------------------------------------------
 //
+// delete a game's external reviews (SPECIAL code 4 = EXTERNAL)
+//
+function delete_extrevs($db, $gameid)
+{
+    $revs = "select id from reviews where gameid = ? and special = '4'";
+    foreach (["delete from extreviews where gameid = ?",
+              "delete from reviewvotes where reviewid in ($revs)",
+              "delete from reviewtags where reviewid in ($revs)",
+              "delete from reviewflags where reviewid in ($revs)",
+              "delete from ucomments where source = 'R' and sourceid in ($revs)",
+              "delete from reviews where gameid = ? and special = '4'"]
+             as $sql) {
+        if (!mysqli_execute_query($db, $sql, [$gameid]))
+            return false;
+    }
+    return true;
+}
+
+// ------------------------------------------------------------------------
+//
 // save a cross-reference row
 //
 function insert_xref($db, $qid, $xrefs, $idx)
@@ -1624,15 +1646,8 @@ function saveOldGame($db, $adminPriv, $apiMode,
 
     // update external reviews
     if ($result && isset($changesNew['extreviews'])) {
-        // delete the existing EXTREVIEWS rows
         $progress = "DLR0720";
-        $result = mysql_query(
-            "delete from extreviews where gameid = '$qid'", $db);
-
-        // delete the corresponding REVIEWS rows (SPECIAL code 4 = EXTERNAL)
-        $progress = "DLR0720.B";
-        $result = mysql_query(
-            "delete from reviews where gameid='$qid' and special='4'", $db);
+        $result = delete_extrevs($db, $id);
 
         // insert the new reviews
         $revs = $changesNew['extreviews'];
