@@ -3,6 +3,7 @@ CREATE OR REPLACE PROCEDURE refresh_gameRatingsSandbox0_mv (
     IN new_gameid varchar(32)
 )
 BEGIN
+SET @gameid = NULL;
 select *
 from gameRatingsSandbox0
 where gameid = new_gameid into @gameid,
@@ -59,6 +60,7 @@ CREATE OR REPLACE PROCEDURE refresh_gametimes_mv (
     IN new_gameid varchar(32)
 )
 BEGIN
+SET @gameid = NULL;
 select *
 from gametimes
 where gameid = new_gameid
