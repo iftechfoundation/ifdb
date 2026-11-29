@@ -71,7 +71,7 @@ if ($rating == 0 && $rid && !$review) {
     foreach (["reviewvotes", "reviewtags", "reviewflags"] as $table)
         mysqli_execute_query($db, "delete from $table where reviewid=?", [$rid]);
     mysqli_execute_query($db,
-        "delete from ucomments where source = 'R' and sourceid = ?", [$rid]);
+        "delete from ucomments where reviewid = ?", [$rid]);
     $result = mysqli_execute_query($db, "delete from reviews where id=?", [$rid]);
     if (!$result) error_log(mysql_error($db));
     $ok = true;

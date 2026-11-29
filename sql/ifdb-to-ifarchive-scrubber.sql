@@ -50,13 +50,11 @@ delete from ucomments
   or source = 'L' and sourceid in (select id from reclists where userid in (select id from users where sandbox = 1))
   or source = 'P' and sourceid in (select pollid from polls where userid in (select id from users where sandbox = 1))
 ;
-delete from reviews, reviewtags, reviewvotes
-  using reviews
-    left outer join reviewtags
-      on reviewtags.reviewid = reviews.id
-    left outer join reviewvotes
-      on reviewvotes.reviewid = reviews.id
-  where reviews.userid in (select id from users where sandbox = 1);
+delete from reviewtags
+  where reviewid in (select id from reviews where userid in (select id from users where sandbox = 1));
+delete from reviewvotes
+  where reviewid in (select id from reviews where userid in (select id from users where sandbox = 1));
+delete from reviews where userid in (select id from users where sandbox = 1);
 
 delete from reviewvotes where userid in (select id from users where sandbox = 1);
 delete from crossrecs where userid in (select id from users where sandbox = 1);
@@ -64,24 +62,28 @@ delete from wishlists where userid in (select id from users where sandbox = 1);
 delete from playedgames where userid in (select id from users where sandbox = 1);
 delete from unwishlists where userid in (select id from users where sandbox = 1);
 delete from news where userid in (select id from users where sandbox = 1);
+update users set stylesheetid = null
+  where stylesheetid in (select stylesheetid from stylesheets where userid in (select id from users where sandbox = 1));
 delete from stylesheets where userid in (select id from users where sandbox = 1);
 
-delete from reclists, reclistitems
-  using reclists
-    left outer join reclistitems
-      on reclistitems.listid = reclists.id
-  where reclists.userid in (select id from users where sandbox = 1);
+delete from reclistitems
+  where listid in (select id from reclists where userid in (select id from users where sandbox = 1));
+delete from reclists where userid in (select id from users where sandbox = 1);
 
-delete from polls, pollvotes, pollcomments
-  using polls
-    left outer join pollvotes
-      on pollvotes.pollid = polls.pollid
-    left outer join pollcomments
-      on pollcomments.pollid = polls.pollid
-  where polls.userid in (select id from users where sandbox = 1);
+delete from pollvotes
+  where pollid in (select pollid from polls where userid in (select id from users where sandbox = 1));
+delete from pollcomments
+  where pollid in (select pollid from polls where userid in (select id from users where sandbox = 1));
+delete from polls where userid in (select id from users where sandbox = 1);
 
 delete from pollvotes where userid in (select id from users where sandbox = 1);
 
+delete from ucomments
+  where source = 'R' and sourceid in (select id from reviews where now() < embargodate);
+delete from reviewtags
+  where reviewid in (select id from reviews where now() < embargodate);
+delete from reviewvotes
+  where reviewid in (select id from reviews where now() < embargodate);
 delete from reviews
   where now() < embargodate;
 
@@ -108,8 +110,12 @@ delete from ucomments
   where private is not null;
 
 alter table ucomments
+  drop foreign key fk_ucomments_private;
+alter table ucomments
   drop column private;
 
+alter table reviewvotes
+  drop foreign key fk_reviewvotes_userid;
 alter table reviewvotes
   drop column userid;
 
@@ -133,7 +139,54 @@ drop trigger playertime_update;
 drop trigger playertime_delete;
 
 -- delete users with acctstatus D (pending activation) R (pending review) B (banned)
-delete from users where acctstatus != 'A';
+create temporary table scrubbedusers (primary key (id))
+  select id from users where acctstatus != 'A';
+
+delete from ucomments
+  where userid in (select id from scrubbedusers)
+  or source = 'U' and sourceid in (select id from scrubbedusers)
+  or source = 'R' and sourceid in (select id from reviews where userid in (select id from scrubbedusers))
+  or source = 'L' and sourceid in (select id from reclists where userid in (select id from scrubbedusers))
+  or source = 'P' and sourceid in (select pollid from polls where userid in (select id from scrubbedusers));
+delete from reviewtags
+  where reviewid in (select id from reviews where userid in (select id from scrubbedusers));
+delete from reviewvotes
+  where reviewid in (select id from reviews where userid in (select id from scrubbedusers));
+delete from reviews where userid in (select id from scrubbedusers);
+delete from reclistitems
+  where listid in (select id from reclists where userid in (select id from scrubbedusers));
+delete from reclists where userid in (select id from scrubbedusers);
+delete from pollvotes
+  where pollid in (select pollid from polls where userid in (select id from scrubbedusers));
+delete from pollcomments
+  where pollid in (select pollid from polls where userid in (select id from scrubbedusers));
+delete from polls where userid in (select id from scrubbedusers);
+update users set stylesheetid = null
+  where stylesheetid in (select stylesheetid from stylesheets where userid in (select id from scrubbedusers));
+delete from stylesheets where userid in (select id from scrubbedusers);
+delete from pollvotes where userid in (select id from scrubbedusers);
+delete from crossrecs where userid in (select id from scrubbedusers);
+delete from wishlists where userid in (select id from scrubbedusers);
+delete from playedgames where userid in (select id from scrubbedusers);
+delete from unwishlists where userid in (select id from scrubbedusers);
+delete from gametags where userid in (select id from scrubbedusers);
+delete from playertimes where userid in (select id from scrubbedusers);
+delete from gameprofilelinks where userid in (select id from scrubbedusers);
+delete from compprofilelinks where userid in (select id from scrubbedusers);
+delete from clubmembers where userid in (select id from scrubbedusers);
+delete from news where userid in (select id from scrubbedusers);
+update games set editedby = null where editedby in (select id from scrubbedusers);
+update games_history set editedby = null where editedby in (select id from scrubbedusers);
+update competitions set editedby = null where editedby in (select id from scrubbedusers);
+update comps_history set editedby = null where editedby in (select id from scrubbedusers);
+
+delete from users where id in (select id from scrubbedusers);
+drop temporary table scrubbedusers;
+
+alter table users
+  drop foreign key fk_users_defaultos,
+  drop foreign key fk_users_defaultosvsn,
+  drop foreign key fk_users_stylesheetid;
 
 alter table users
   drop column email,
