@@ -2046,8 +2046,6 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     }
 
     $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
-    // the playertimes triggers leave @gameid set, and the games trigger reuses it
-    $steps[] = ["GME5206.0", "set @gameid = null", []];
     $steps[] = ["GME5206", "delete from games where id = ?", $id];
 
     foreach ($steps as [$progress, $sql, $params]) {
