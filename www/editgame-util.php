@@ -1055,7 +1055,7 @@ function insert_extrev($db, $qid, $rev, $idx)
     $result = mysql_query(
         "insert into reviews
          (summary, review, rating, userid, createdate, special, gameid)
-         values ($headline, '$summary', $rating, '\$system',
+         values ($headline, '$summary', $rating, null,
                  now(), '4', '$qid')", $db);
 
     // if that failed, give up
@@ -1514,11 +1514,10 @@ function saveOldGame($db, $adminPriv, $apiMode,
     // save the history row
     if ($result) {
         $progress = "IHR070C";
-        $deltas = mysql_real_escape_string($deltas, $db);
-        $result = mysql_query("insert into games_history
+        $result = mysqli_execute_query($db, "insert into games_history
             (id, pagevsn, editedby, moddate, deltas)
-            values ('$qid', '$pagevsn', '{$rec['editedby']}',
-                    '{$rec['moddate']}', '$deltas')", $db);
+            values (?, ?, ?, ?, ?)",
+            [$id, $pagevsn, $rec['editedby'], $rec['moddate'], $deltas]);
 
         // note if we successfully inserted the history row
         if ($result)
@@ -1911,8 +1910,9 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         $steps[] = ["GMT5250.u",
             "update gametags set gameid = ?
              where gameid = ?
-               and (userid, tag) not in (select userid, tag
-                 from gametags as gt2 where gt2.gameid = ?)", $merge];
+               and not exists (select 1 from gametags as gt2
+                 where gt2.gameid = ? and gt2.userid <=> gametags.userid
+                   and gt2.tag = gametags.tag)", $merge];
     $steps[] = ["GMT5250.d", "delete from gametags where gameid = ?", $id];
     $steps[] = $fwd
         ? ["LNK5202", "update gamelinks set gameid = ? where gameid = ?", $ids]
@@ -1969,7 +1969,7 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                              and r1.userid in (
                                select r2.userid from reviews as r2
                                where r2.gameid = ?
-                                 and r2.userid not in ('', '\$system')
+                                 and r2.userid is not null
                                  and r2.review is not null)";
             $steps[] = ["RVS5254.t",
                 "delete from reviewtags where reviewid in ($superseded)", $ids];
@@ -1985,9 +1985,9 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
             $steps[] = ["RVW5254.0",
                 "update reviews set gameid = ?
                  where gameid = ?
-                   and (userid in ('', '\$system') or userid not in
+                   and (userid is null or userid not in
                      (select r2.userid from reviews as r2
-                      where r2.gameid = ?))", $merge];
+                      where r2.gameid = ? and r2.userid is not null))", $merge];
         }
 
         $reviews = "select id from reviews where gameid = ?";
