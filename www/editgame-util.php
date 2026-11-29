@@ -323,7 +323,8 @@ function saveUpdates($db, $adminPriv, $apiMode,
             "lock tables games write, gamefwds read,
             ifids write, gamelinks write, games_history write,
             extreviews write, reviews write, gamexrefs write,
-            gameprofilelinks write, users read, gamexreftypes read", $db);
+            gameprofilelinks write, users read, gamexreftypes read,
+            filetypes read, operatingsystems read, osversions read", $db);
     }
 
     // fetch the latest version of the game record, in case it changed
@@ -552,6 +553,10 @@ function saveUpdates($db, $adminPriv, $apiMode,
             if ($fmt == "") {
                 $errDetail["links"][] =
                     "You must select a file type for each link.";
+            } else if (!isset($fmtmap[$fmt])) {
+                $errDetail["links"][] =
+                    "The file type for a link no longer exists. Please "
+                    . "select another.";
             } else if (isset($fmtmap[$fmt]) && $fmtmap[$fmt][1] == 'X' && $os == "") {
                 $errDetail["links"][] =
                     "You must select the operating system for an Application
@@ -1015,9 +1020,12 @@ function insert_gamelink($db, $qid, $link, $idx)
 
     // quote-or-null the nullable fields
     $desc = ($desc == "" ? "null" : "'$desc'");
-    $os = ($os == "" || $fmtclass != 'X' ? "null" : "'$os'");
-    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? "null" : "'$osvsn'");
-    $cmp = ($cmp == "" ? "null" : "'$cmp'");
+    $os = ($os == "" || $fmtclass != 'X' ? "null"
+        : "(select id from operatingsystems where id = '$os')");
+    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? "null"
+        : "(select vsnid from osversions where vsnid = '$osvsn')");
+    $cmp = ($cmp == "" ? "null"
+        : "(select id from filetypes where id = '$cmp')");
     $cmppri = ($cmppri == "" || $cmp == "" ? "null" : "'$cmppri'");
 
     // insert the row
@@ -1087,7 +1095,7 @@ function insert_xref($db, $qid, $xrefs, $idx)
     return mysql_query(
         "insert into gamexrefs
          (fromid, toid, reftype, displayorder)
-         values ('$qid', '$toid', '$reftype', '$idx')", $db);
+         select '$qid', id, '$reftype', '$idx' from games where id = '$toid'", $db);
 }
 
 // ------------------------------------------------------------------------
@@ -1102,7 +1110,7 @@ function insert_profile_link($db, $qid, $l)
     // insert the row
     return mysql_query(
         "insert into gameprofilelinks (gameid, userid, moddate)
-         values ('$qid', '$l', now())", $db);
+         select '$qid', id, now() from users where id = '$l'", $db);
 }
 
 // update a profile link set
