@@ -602,7 +602,8 @@ function saveGames($newGames)
         $result = mysql_query(
             "insert into compgames
               (compid, divid, gameid, place, seqno)
-              values ('$compID', '$divID', '$gameID', '$place', '$i')", $db);
+              select '$compID', '$divID', id, '$place', '$i'
+              from games where id = '$gameID'", $db);
     }
 
     return [$result, $progress];
@@ -896,7 +897,8 @@ if (!$errMsg && isset($_POST["save"])) {
                compdivs write,
                compgames write,
                compprofilelinks write,
-               comps_history write", $db);
+               comps_history write,
+               games read", $db);
 
         // create a new record or update the old one, as appropriate
         if ($result) {
