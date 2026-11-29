@@ -784,7 +784,8 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
 
     // save the history update
     $deltas = mysql_real_escape_string(serialize($changesOld), $db);
-    $editedby = mysql_real_escape_string($oldRec["editedby"], $db);
+    $editedby = $oldRec["editedby"] === null ? "null"
+        : "'" . mysql_real_escape_string($oldRec["editedby"], $db) . "'";
     $moddate = mysql_real_escape_string($oldRec["moddate"], $db);
     $pagevsn = mysql_real_escape_string($oldRec["pagevsn"], $db);
 
@@ -792,7 +793,7 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
     $result = mysql_query(
         "insert into comps_history
          (compid, editedby, moddate, pagevsn, deltas)
-         values ('$compID', '$editedby', '$moddate', '$pagevsn', '$deltas')",
+         values ('$compID', $editedby, '$moddate', '$pagevsn', '$deltas')",
         $db);
 
     // update the new main competition record

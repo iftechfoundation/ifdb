@@ -2603,7 +2603,7 @@ function close_user_acct($db, $uid, $stat, &$progress)
                  set tags = (
                    select group_concat(tag separator ',')
                    from gametags as gt1
-                   where gameid = id and userid != ?)
+                   where gameid = id and not userid <=> ?)
                  where id in (
                    select distinct gameid
                    from gametags as gt2
@@ -2746,7 +2746,7 @@ function throttle_record($db, $action, $userid = null)
     mysqli_execute_query($db,
         "insert into throttle (action, ip, userid, `when`)
          values (?, ?, ?, now())",
-        [$action, $_SERVER['REMOTE_ADDR'], $userid]);
+        [$action, $_SERVER['REMOTE_ADDR'], $userid ?: null]);
 }
 
 // Clears the account's count but keeps the per-IP history
