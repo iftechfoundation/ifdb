@@ -17,6 +17,7 @@ drop table reviews2;
 drop table reviewflags;
 drop table userfilters;
 drop table stylepics;
+drop table throttle;
 
 update users
   set picture = concat('https://ifdb.org/showuser?pic&id=', id)
@@ -29,6 +30,8 @@ update users
 update users
   set publicemail = null
   where (emailflags & 1) != 0;
+
+update users set game_filter = '';
 
 /* drop the sandbox views */
 drop view gameRatingsSandbox0;
