@@ -31,6 +31,8 @@ update users
   set publicemail = null
   where (emailflags & 1) != 0;
 
+update users set game_filter = '';
+
 /* drop the sandbox views */
 drop view gameRatingsSandbox0;
 drop view gameRatingsSandbox01;
