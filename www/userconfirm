@@ -178,6 +178,23 @@ function verify() {
                         function ($db) use ($usernum, &$progress) {
                             if (!close_user_acct($db, $usernum, "B", $progress))
                                 return false;
+                            foreach ([
+                                "delete from ucomments where private = ?",
+                                "delete from playertimes where userid = ?",
+                                "delete from gameprofilelinks where userid = ?",
+                                "delete from compprofilelinks where userid = ?",
+                                "delete from clubmembers where userid = ?",
+                                "delete from formatprivs where userid = ?",
+                                "delete from osprivs where userid = ?",
+                                "delete from logins where uid = ?",
+                                "delete from throttle where userid = ?",
+                                "delete from userfilters where userid = ?",
+                                "delete from userfilters where targetuserid = ?",
+                            ] as $sql) {
+                                $progress = $sql;
+                                if (!mysqli_execute_query($db, $sql, [$usernum]))
+                                    return false;
+                            }
                             $progress = "deleting USERS";
                             return mysqli_execute_query($db,
                                 "delete from users
