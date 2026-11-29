@@ -12,8 +12,7 @@
 #                       (https://ifdb.org/)
 #   approve-production  no secrets; required reviewer. Production deploys
 #                       wait here when plan-deploy.sh says they need a person
-#                       to look first, and so do deploy-dev.yml's deploys of
-#                       branches that aren't on main.
+#                       to look first.
 #
 # DEPLOY_SSH_TARGET is user@host, or ssh://user@host:port. The hosts are the
 # servers' own IP addresses, which Cloudflare hides, so they're secrets: the
