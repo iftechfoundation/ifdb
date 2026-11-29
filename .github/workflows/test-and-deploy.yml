@@ -1,7 +1,8 @@
 # Runs the unit tests and Hurl smoke tests on every PR and push to main. After
-# a push to main passes, deploys it to dev unless dev has branches that aren't
-# on main, and then to production if the merged PR has the deploy-on-merge
-# label, replacing those branches if needed. See deploy.yml.
+# a push to main passes, deploys it to dev with dev's branches that aren't on
+# main merged in, unless one no longer merges cleanly, and then to production
+# if the merged PR has the deploy-on-merge label. Production deploys go to dev
+# alone first, and dev gets its branches back afterwards. See deploy.yml.
 
 name: Test and deploy
 
@@ -101,7 +102,7 @@ jobs:
 
   deploy-prod:
     needs: deploy-dev
-    if: needs.deploy-dev.outputs.deployed == 'true'
+    if: needs.deploy-dev.outputs.deployed == 'true' && needs.deploy-dev.outputs.sha == github.sha
     uses: ./.github/workflows/deploy.yml
     with:
       mode: prod-on-merge
@@ -109,3 +110,13 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+
+  restore-dev:
+    needs: [deploy-dev, deploy-prod]
+    if: ${{ !cancelled() && needs.deploy-dev.outputs.restore-dev == 'true' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      mode: dev-restore
+    secrets: inherit
+    permissions:
+      contents: write
