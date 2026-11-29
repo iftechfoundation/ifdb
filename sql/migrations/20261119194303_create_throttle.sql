@@ -1,5 +1,5 @@
 -- migrate:up
-CREATE TABLE `throttle` (
+CREATE TABLE IF NOT EXISTS `throttle` (
   `action` varchar(16) NOT NULL,
   `ip` varchar(45) NOT NULL,
   `userid` varchar(32) DEFAULT NULL,
