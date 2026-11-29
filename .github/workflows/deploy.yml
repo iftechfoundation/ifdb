@@ -1,7 +1,7 @@
-# Deploys the commit that triggered the calling workflow (or inputs.sha), by
-# running deploy-ifdb on the server over SSH. Called by test-and-deploy.yml
-# after every push to main, and by deploy-prod.yml and deploy-dev.yml when run
-# by hand.
+# Deploys the commit that triggered the calling workflow (or inputs.sha), or
+# that commit with dev's branches merged in (see plan-deploy.sh), by running
+# deploy-ifdb on the server over SSH. Called by test-and-deploy.yml after every
+# push to main, and by deploy-prod.yml and deploy-dev.yml when run by hand.
 #
 # Repository setup (Settings > Environments), each limited to the main branch:
 #
@@ -12,8 +12,7 @@
 #                       (https://ifdb.org/)
 #   approve-production  no secrets; required reviewer. Production deploys
 #                       wait here when plan-deploy.sh says they need a person
-#                       to look first, and so do deploy-dev.yml's deploys of
-#                       branches that aren't on main.
+#                       to look first.
 #
 # DEPLOY_SSH_TARGET is user@host, or ssh://user@host:port. The hosts are the
 # servers' own IP addresses, which Cloudflare hides, so they're secrets: the
@@ -26,7 +25,7 @@ on:
   workflow_call:
     inputs:
       mode:
-        description: dev, dev-for-prod, dev-branches, prod-on-merge or prod-manual (see .github/scripts/plan-deploy.sh)
+        description: dev, dev-for-prod, dev-restore, dev-branches, prod-on-merge or prod-manual (see .github/scripts/plan-deploy.sh)
         required: true
         type: string
       sha:
@@ -45,14 +44,22 @@ on:
       deployed:
         description: true once the commit is deployed and the site check passes
         value: ${{ jobs.deploy.outputs.deployed }}
+      sha:
+        description: The commit planned for deploying
+        value: ${{ jobs.plan.outputs.sha }}
+      restore-dev:
+        description: true when dev's branches that aren't on main need merging back in after production deploys
+        value: ${{ jobs.plan.outputs.restore-dev }}
 
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
+      sha: ${{ steps.plan.outputs.sha }}
       needs-approval: ${{ steps.plan.outputs.needs-approval }}
-      move-dev: ${{ steps.plan.outputs.move-dev }}
+      restore-dev: ${{ steps.plan.outputs.restore-dev }}
+      follow-dev: ${{ steps.plan.outputs.follow-dev }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -91,15 +98,24 @@ jobs:
       group: deploy-${{ startsWith(inputs.mode, 'prod') && 'production' || inputs.mode }}
       cancel-in-progress: false
     steps:
-      - name: Deploy ${{ inputs.sha || github.sha }}
+      - name: Deploy ${{ needs.plan.outputs.sha }}
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           SSH_TARGET: ${{ secrets.DEPLOY_SSH_TARGET }}
-          SHA: ${{ inputs.sha || github.sha }}
+          SHA: ${{ needs.plan.outputs.sha }}
           RESET_DB: ${{ inputs.reset-db }}
           BACKUP_DATE: ${{ inputs.backup-date }}
+          FOLLOW_DEV: ${{ needs.plan.outputs.follow-dev }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$FOLLOW_DEV" = true ]; then
+            dev=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
+            if [ "$dev" != "$SHA" ]; then
+              echo "The dev branch has moved to \`$dev\` since this was planned, so this is deploying that instead." | tee -a "$GITHUB_STEP_SUMMARY"
+              SHA=$dev
+            fi
+          fi
           # GitHub masks the whole secret, but ssh's errors print the bare host.
           host=${SSH_TARGET#ssh://}
           host=${host#*@}
@@ -121,21 +137,12 @@ jobs:
         if: ${{ !startsWith(inputs.mode, 'dev') }}
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ inputs.sha || github.sha }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/production" \
               -f sha="$SHA" -F force=true \
             || gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f ref=refs/tags/production -f sha="$SHA"
-
-      - name: Move the dev branch
-        if: needs.plan.outputs.move-dev == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ inputs.sha || github.sha }}
-        run: |
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/dev" \
-            -f sha="$SHA" -F force=true
 
       - name: Check the site
         if: vars.SMOKE_URL != ''

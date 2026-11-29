@@ -1,8 +1,8 @@
 # Run by hand (Actions > Deploy branches to dev > Run workflow) to merge
 # branches into main, force-push the result to the dev branch, and deploy it
-# to dev after approval. PRs, including ones from forks, can be given as #123.
-# With no branches, deploys main. Pushes to main don't deploy to dev while it
-# has branches that aren't on main, unless they're going to production. See
+# to dev. PRs, including ones from forks, can be given as #123. With no
+# branches, deploys main. Each push to main merges the same commits into it
+# again and deploys that to dev, unless one no longer merges cleanly. See
 # deploy.yml.
 
 name: Deploy branches to dev

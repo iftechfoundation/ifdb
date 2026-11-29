@@ -1,7 +1,7 @@
 # Run by hand (Actions > Deploy main to production > Run workflow, or
-# `gh workflow run deploy-prod.yml`) to deploy main's tip to dev, replacing
-# any branches there that aren't on main, and then to production. See
-# deploy.yml and .github/scripts/plan-deploy.sh.
+# `gh workflow run deploy-prod.yml`) to deploy main's tip to dev alone, then
+# to production, then to dev again with dev's branches that aren't on main
+# merged back in. See deploy.yml and .github/scripts/plan-deploy.sh.
 
 name: Deploy main to production
 
@@ -26,6 +26,16 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       mode: prod-manual
+    secrets: inherit
+    permissions:
+      contents: write
+
+  restore-dev:
+    needs: [deploy-dev, deploy]
+    if: ${{ !cancelled() && needs.deploy-dev.outputs.restore-dev == 'true' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      mode: dev-restore
     secrets: inherit
     permissions:
       contents: write
