@@ -344,8 +344,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
         if ($result) {
             $progress = "DEL1727";
             $result = mysql_query(
-                "delete from ucomments
-                 where source = 'R' and sourceid = '$revid'", $db);
+                "delete from ucomments where reviewid = '$revid'", $db);
         }
 
         if ($result) {
