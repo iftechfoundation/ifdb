@@ -55,7 +55,9 @@ if (isset($_POST['confirm'])
            gamelinks write, ifids write, extreviews write, reviews write,
            gamexrefs write, gameprofilelinks write, users read,
            gamefwds read, gamexreftypes read, filetypes read,
-           operatingsystems read, osversions read", $db))
+           operatingsystems read, osversions read,
+           reviewvotes write, reviewtags write, reviewflags write,
+           ucomments write", $db))
     showResult("Error updating database",
                "The database tables couldn't be locked.");
 
@@ -211,8 +213,8 @@ if (isset($deltas["links"])) {
 // update external review links
 if (isset($deltas["extreviews"])) {
     $revs = $deltas['extreviews'];
-    runQuery("Deleting old external review links", "delete from extreviews where gameid = ?", [$gameid]);
-    runQuery("Deleting old external reviews", "delete from reviews where gameid = ? and special='4'", [$gameid]);
+    if (!delete_extrevs($db, $gameid))
+        addError("Deleting old external reviews", "delete_extrevs($gameid)");
     for ($i = 0 ; $i < count($revs) ; $i++) {
         if (!insert_extrev($db, $gameid, $revs[$i], $i))
             addError("Inserting external review link", "insert_extrev({$revs[$i]}, {$i})");
