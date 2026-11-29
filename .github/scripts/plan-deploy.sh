@@ -13,8 +13,7 @@
 #                  for the push of main's tip to pass its tests, then deploy
 #                  unless production already includes it.
 #   dev-branches   Always deploy. Run by hand (deploy-dev.yml) to deploy
-#                  branches that may not be on main yet; waits for approval
-#                  if they aren't.
+#                  branches that may not be on main yet.
 #   prod-on-merge  After a push to main deployed to dev. Deploy only if the
 #                  merged PR has the deploy-on-merge label.
 #   prod-manual    Run by hand, after dev-for-prod. Deploy everything that
@@ -102,14 +101,9 @@ case $MODE in
     exit 0
     ;;
   dev-branches)
+    say "Deploying \`$sha\` to dev."
     out deploy true
-    if git merge-base --is-ancestor "$sha" refs/remotes/origin/main; then
-      say "Deploying \`$sha\` to dev."
-      out needs-approval false
-    else
-      say "Deploying \`$sha\` to dev. It isn't on main, so it waits for approval."
-      out needs-approval true
-    fi
+    out needs-approval false
     exit 0
     ;;
   prod-on-merge | prod-manual) ;;
