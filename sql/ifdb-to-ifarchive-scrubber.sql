@@ -17,6 +17,7 @@ drop table reviews2;
 drop table reviewflags;
 drop table userfilters;
 drop table stylepics;
+drop table throttle;
 
 update users
   set picture = concat('https://ifdb.org/showuser?pic&id=', id)
