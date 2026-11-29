@@ -156,6 +156,10 @@ ALTER TABLE `reviewvotes`
   ADD COLUMN `userid` char(32) NOT NULL DEFAULT '',
   ADD KEY `userid` (`userid`)
 ;
+INSERT INTO `users` (`id`, `name`, `email`, `created`, `acctstatus`)
+  SELECT 'uj3dp63rojp82big', 'Anonymized Votes', 'anonymizedvotes@ifdb.org', now(), 'X'
+  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `id` = 'uj3dp63rojp82big');
+UPDATE `reviewvotes` SET `userid` = 'uj3dp63rojp82big';
 
 --
 -- Table structure for table `stylepics`
