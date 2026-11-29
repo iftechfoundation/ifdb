@@ -40,7 +40,8 @@ if (mysql_num_rows($result) == 0)
 
 // if there's an existing review for this user for this game, simply update
 // the rating; otherwise insert a new row with an empty review
-$result = mysql_query("lock tables reviews write", $db);
+$result = mysql_query("lock tables reviews write, reviewvotes write,
+    reviewtags write, reviewflags write, ucomments write", $db);
 if ($result) {
     $result = mysqli_execute_query($db,
         "select id, review from reviews
@@ -67,6 +68,10 @@ if ($rating < 0 || $rating > 5) {
 $ok = false;
 if ($rating == 0 && $rid && !$review) {
     // rating to zero -> delete the review
+    foreach (["reviewvotes", "reviewtags", "reviewflags"] as $table)
+        mysqli_execute_query($db, "delete from $table where reviewid=?", [$rid]);
+    mysqli_execute_query($db,
+        "delete from ucomments where source = 'R' and sourceid = ?", [$rid]);
     $result = mysqli_execute_query($db, "delete from reviews where id=?", [$rid]);
     if (!$result) error_log(mysql_error($db));
     $ok = true;

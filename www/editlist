@@ -181,12 +181,6 @@ if ($listid != 'new' && $_SERVER['REQUEST_METHOD'] == 'POST'
             ucomments write", $db);
 
     if ($result) {
-        $progress = "DEL6035";
-        $result = mysql_query(
-            "delete from reclists where id = '$qlistid'", $db);
-    }
-
-    if ($result) {
         $progress = "DEL6036";
         $result = mysql_query(
             "delete from reclistitems  where listid = '$qlistid'", $db);
@@ -197,6 +191,12 @@ if ($listid != 'new' && $_SERVER['REQUEST_METHOD'] == 'POST'
         $result = mysql_query(
             "delete from ucomments
              where source = 'L' and sourceid = '$qlistid'", $db);
+    }
+
+    if ($result) {
+        $progress = "DEL6035";
+        $result = mysql_query(
+            "delete from reclists where id = '$qlistid'", $db);
     }
 
     mysql_query("unlock tables", $db);
@@ -658,9 +658,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['publish'])) {
         //if (!mysql_query("rollback", $db)) {
             // no transactions - do an ad hoc rollback of whatever we can
             if ($insertedList) {
-                mysql_query("delete from reclists where id = '$qtuid'", $db);
                 mysql_query("delete from reclistitems
                    where listid = '$qtuid'", $db);
+                mysql_query("delete from reclists where id = '$qtuid'", $db);
             }
         //}
     }

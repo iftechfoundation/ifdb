@@ -558,6 +558,13 @@ function saveDivisions($newDivs)
         $progress = "DEL7739";
         $keepList = implode("','", $keepList);
         $result = mysql_query(
+            "delete from compgames
+             where
+               compid = '$compID'
+               and divid not in ('$keepList')", $db);
+    }
+    if ($result) {
+        $result = mysql_query(
             "delete from compdivs
              where
                compid = '$compID'
@@ -752,13 +759,13 @@ function saveNew($newRec)
 
         // failed - roll back as much as possible
         mysql_query(
-            "delete from competitions where compid = '$newID'", $db);
+            "delete from compgames where compid = '$newID'", $db);
         mysql_query(
             "delete from compdivs where compid = '$newID'", $db);
         mysql_query(
-            "delete from compgames where compid = '$newID'", $db);
-        mysql_query(
             "delete from compprofilelinks where compid = '$newID'", $db);
+        mysql_query(
+            "delete from competitions where compid = '$newID'", $db);
 
         // revert to a new record, and forget any new division IDs assigned
         $compID = "new";

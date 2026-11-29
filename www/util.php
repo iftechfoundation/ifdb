@@ -2566,16 +2566,18 @@ function close_user_acct($db, $uid, $stat, &$progress)
         }
 
         // delete this user's reviews
+        foreach (["reviewtags", "reviewvotes", "reviewflags"] as $table) {
+            if ($result) {
+                $progress = "deleting $table on user's reviews";
+                $result = mysqli_execute_query($db,
+                    "delete from $table where reviewid in
+                       (select id from reviews where userid = ?)", [$uid]);
+            }
+        }
         if ($result) {
             $progress = "deleting user's reviews";
             $result = mysqli_execute_query($db,
-                "delete from reviews, reviewtags, reviewvotes
-                 using reviews
-                   left outer join reviewtags
-                     on reviewtags.reviewid = reviews.id
-                   left outer join reviewvotes
-                     on reviewvotes.reviewid = reviews.id
-                 where reviews.userid = ?", [$uid]);
+                "delete from reviews where userid = ?", [$uid]);
         }
 
         // delete review flags by user
@@ -2653,11 +2655,11 @@ function close_user_acct($db, $uid, $stat, &$progress)
         if ($result) {
             $progress = "deleting user's recommended lists";
             $result = mysqli_execute_query($db,
-                "delete from reclists, reclistitems
-                 using reclists
-                   left outer join reclistitems
-                     on reclistitems.listid = reclists.id
-                 where reclists.userid = ?", [$uid]);
+                "delete from reclistitems where listid in
+                   (select id from reclists where userid = ?)", [$uid]);
+            if ($result)
+                $result = mysqli_execute_query($db,
+                    "delete from reclists where userid = ?", [$uid]);
         }
 
         // delete the user's poll comments
@@ -2672,14 +2674,15 @@ function close_user_acct($db, $uid, $stat, &$progress)
         // delete the user's polls
         if ($result) {
             $progress = "deleting user's polls";
-            $result = mysqli_execute_query($db,
-                "delete from polls, pollvotes, pollcomments
-                 using polls
-                   left outer join pollvotes
-                     on pollvotes.pollid = polls.pollid
-                   left outer join pollcomments
-                     on pollcomments.pollid = polls.pollid
-                 where polls.userid = ?", [$uid]);
+            foreach (["pollvotes", "pollcomments"] as $table) {
+                if ($result)
+                    $result = mysqli_execute_query($db,
+                        "delete from $table where pollid in
+                           (select pollid from polls where userid = ?)", [$uid]);
+            }
+            if ($result)
+                $result = mysqli_execute_query($db,
+                    "delete from polls where userid = ?", [$uid]);
         }
 
         // delete the user's poll votes
@@ -2700,7 +2703,11 @@ function close_user_acct($db, $uid, $stat, &$progress)
         if ($result) {
             $progress = "deleting user's stylesheets";
             $result = mysqli_execute_query($db,
-                "delete from stylesheets where userid = ?", [$uid]);
+                "update users set stylesheetid = null where stylesheetid in
+                   (select stylesheetid from stylesheets where userid = ?)", [$uid]);
+            if ($result)
+                $result = mysqli_execute_query($db,
+                    "delete from stylesheets where userid = ?", [$uid]);
         }
 
         // delete the user's stylesheet images

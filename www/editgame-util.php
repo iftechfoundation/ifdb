@@ -1347,15 +1347,19 @@ function saveNewGame($db, $adminPriv, $apiMode,
         //if (!mysql_query("rollback", $db)) {
             // no transactions - do an ad hoc rollback of whatever we can
             if ($insertedGame && $newid) {
-                mysql_query("delete from games where id = '$qnewid'", $db);
                 mysql_query(
                     "delete from gamelinks where gameid = '$qnewid'", $db);
                 mysql_query("delete from ifids where gameid = '$qnewid'", $db);
                 mysql_query(
+                    "delete from extreviews where gameid = '$qnewid'", $db);
+                mysql_query(
                     "delete from reviews where gameid = '$qnewid'", $db);
+                mysql_query(
+                    "delete from gamexrefs where fromid = '$qnewid'", $db);
                 mysql_query(
                     "delete from gameprofilelinks where gameid = '$qnewid'",
                     $db);
+                mysql_query("delete from games where id = '$qnewid'", $db);
             }
         //}
     }
@@ -1941,10 +1945,6 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     $steps[] = ["XRF5208.d",
         "delete from gamexrefs where fromid = ? or toid = ?",
         [$gameid, $gameid]];
-    $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
-    // the playertimes triggers leave @gameid set, and the games trigger reuses it
-    $steps[] = ["GME5206.0", "set @gameid = null", []];
-    $steps[] = ["GME5206", "delete from games where id = ?", $id];
 
     if ($cascade) {
         foreach ([["PLG5251", "playedgames", "pg2", "userid"],
@@ -2044,6 +2044,11 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         $steps[] = ["DFW5259",
             "delete from gamefwds where fwdgameid = ?", $id];
     }
+
+    $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
+    // the playertimes triggers leave @gameid set, and the games trigger reuses it
+    $steps[] = ["GME5206.0", "set @gameid = null", []];
+    $steps[] = ["GME5206", "delete from games where id = ?", $id];
 
     foreach ($steps as [$progress, $sql, $params]) {
         if (!mysqli_execute_query($db, $sql, $params)) {
