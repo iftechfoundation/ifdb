@@ -277,7 +277,7 @@ function loadGameRecord($db, $id)
 
 // --------------------------------------------------------------------------
 //
-// Save updates
+// Save updates in the current transaction
 //
 //   $db = the database connection
 //   $adminPriv = true if we have administrator privileges (if this is
@@ -297,10 +297,10 @@ function loadGameRecord($db, $id)
 //        error messages to display with the individual fields in the
 //        the form
 //
-function saveUpdates($db, $adminPriv, $apiMode,
-                     $id, &$rec, &$req,
-                     &$saveErrMsg, &$saveErrCode, &$errDetail,
-                     $restoredVsn = null)
+function saveGameChanges($db, $adminPriv, $apiMode,
+                         $id, &$rec, &$req,
+                         &$saveErrMsg, &$saveErrCode, &$errDetail,
+                         $restoredVsn, &$progress, &$changesNew, &$newid)
 {
     global $fields, $fmtmap;
 
@@ -310,37 +310,23 @@ function saveUpdates($db, $adminPriv, $apiMode,
     // initialize the link format map, if we haven't already done so
     init_link_formats($db);
 
-    // start a transaction for the update
-    $progress = "BTX070A";
-    $result = mysql_query("set autocommit=0", $db);
-
-    // lock needed tables while we're working
-    if ($result) {
-        $progress = "LKT070A.5";
-        $result = mysql_query(
-            "lock tables games write, gamefwds read,
-            ifids write, gamelinks write, games_history write,
-            extreviews write, reviews write, gamexrefs write,
-            gameprofilelinks write, users read, gamexreftypes read,
-            filetypes read, operatingsystems read, osversions read,
-            reviewvotes write, reviewtags write, reviewflags write,
-            ucomments write", $db);
-    }
+    // lock the game
+    $result = $id == "new" || mysqli_execute_query($db,
+        "select id from games where id = ? for update", [$id]);
     $locked = $result;
 
     // fetch the latest version of the game record, in case it changed
-    // since we started working - we have the tables locked now, so there's
+    // since we started working - we have the game locked now, so there's
     // no change of a race condition from this point forward
     if ($id != "new")
         [$rec, $errMsg] = loadGameRecord($db, $id);
 
     if ($restoredVsn !== null) {
         $check = $result ? mysqli_execute_query($db,
-            "select spam from games_history where id = ? and pagevsn = ?",
-            [$id, $restoredVsn]) : false;
+            "select spam from games_history where id = ? and pagevsn = ?
+             for update", [$id, $restoredVsn]) : false;
         $row = $check ? mysql_fetch_row($check) : null;
         if (!$row || $row[0]) {
-            endLockedTransaction($db);
             $saveErrMsg = $row
                 ? "Version $restoredVsn was marked as spam by IFDB "
                   . "moderators, so it can't be restored."
@@ -685,7 +671,6 @@ function saveUpdates($db, $adminPriv, $apiMode,
                 $saveErrMsg .= " (Note that <b>$errcnt</b> fields
                     require your attention.)";
         }
-        endLockedTransaction($db);
         return false;
     }
 
@@ -712,7 +697,28 @@ function saveUpdates($db, $adminPriv, $apiMode,
 
     if ($result)
         $progress = "CTX0712";
-    $result = endLockedTransaction($db, $result);
+    return $result;
+}
+
+// ------------------------------------------------------------------------
+//
+// Save updates in a new transaction; see saveGameChanges
+//
+function saveUpdates($db, $adminPriv, $apiMode,
+                     $id, &$rec, &$req,
+                     &$saveErrMsg, &$saveErrCode, &$errDetail,
+                     $restoredVsn = null)
+{
+    $progress = "BTX070A";
+    $changesNew = $newid = null;
+    $result = with_transaction($db, function ($db)
+        use ($adminPriv, $apiMode, $id, &$rec, &$req, &$saveErrMsg,
+             &$saveErrCode, &$errDetail, $restoredVsn, &$progress,
+             &$changesNew, &$newid) {
+        return saveGameChanges($db, $adminPriv, $apiMode, $id, $rec, $req,
+                               $saveErrMsg, $saveErrCode, $errDetail,
+                               $restoredVsn, $progress, $changesNew, $newid);
+    });
 
     // if any errors occurred, flag it and show the page again;
     // if we were successful, redirect to the new version of the
@@ -1138,7 +1144,8 @@ function insert_profile_link($db, $qid, $l)
     // insert the row
     return mysql_query(
         "insert into gameprofilelinks (gameid, userid, moddate)
-         select '$qid', id, now() from users where id = '$l'", $db);
+         select '$qid', id, now() from users where id = '$l'", $db)
+        && mysqli_affected_rows($db) > 0;
 }
 
 // update a profile link set
