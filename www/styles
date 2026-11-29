@@ -394,7 +394,10 @@ if ($setID) {
     } else {
         // we got confirmation, so delete it
         $result = mysqli_execute_query($db,
-            "delete from stylesheets where stylesheetid = ?", [$ssid]);
+            "update users set stylesheetid = null where stylesheetid = ?",
+            [$ssid])
+            && mysqli_execute_query($db,
+                "delete from stylesheets where stylesheetid = ?", [$ssid]);
 
         if ($result)
             $succMsg = "The style sheet has been deleted.";

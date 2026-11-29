@@ -325,16 +325,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
         // retrieve the ID
         $revid = mysql_result($result, 0, "id");
 
-        // delete the review
-        $progress = "DEL1723";
+        $progress = "DEL1724";
         $result = mysql_query(
-            "delete from reviews where id='$revid'", $db);
-
-        if ($result) {
-            $progress = "DEL1724";
-            $result = mysql_query(
-                "delete from reviewvotes where reviewid='$revid'", $db);
-        }
+            "delete from reviewvotes where reviewid='$revid'", $db);
 
         if ($result) {
             $progress = "DEL1725";
@@ -353,6 +346,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
             $result = mysql_query(
                 "delete from ucomments
                  where source = 'R' and sourceid = '$revid'", $db);
+        }
+
+        if ($result) {
+            $progress = "DEL1723";
+            $result = mysql_query(
+                "delete from reviews where id='$revid'", $db);
         }
 
         if ($result)

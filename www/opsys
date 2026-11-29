@@ -204,7 +204,8 @@ if ($geticon) {
                   && mysql_query("start transaction", $db)
                   &&mysql_query(
                       "lock tables operatingsystems write, "
-                      . "osversions write, audit write", $db);
+                      . "osversions write, audit write, "
+                      . "gamelinks write, users write", $db);
 
         // check for inserting a new OS
         if ($qosid == 'new') {
@@ -296,8 +297,12 @@ if ($geticon) {
             if (!$found) {
                 $progress = "deleting old version record "
                             . "[vsnid=$vsnid, name=$vsnname]";
-                $result = mysql_query("delete from osversions
-                    where osid='$qosid' and vsnid='$qvsnid'", $db);
+                $result = mysql_query("update gamelinks set osvsn = null
+                    where osvsn='$qvsnid'", $db)
+                    && mysql_query("update users set defaultosvsn = null
+                        where defaultosvsn='$qvsnid'", $db)
+                    && mysql_query("delete from osversions
+                        where osid='$qosid' and vsnid='$qvsnid'", $db);
 
                 // add a warning about this
                 $saveNotes .= "<span class=errmsg>Warning: Deleted old "
