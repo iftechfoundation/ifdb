@@ -37,7 +37,6 @@ ALTER TABLE `users`
     ADD COLUMN `defaultosvsn` int(11) unsigned DEFAULT NULL,
     ADD COLUMN `noexedownloads` tinyint(1) NOT NULL DEFAULT '0',
     ADD COLUMN `publiclists` varchar(10) DEFAULT NULL,
-    ADD COLUMN `mirrorid` int(11) unsigned NOT NULL DEFAULT '100',
     ADD COLUMN `stylesheetid` bigint(20) DEFAULT NULL,
     ADD COLUMN `offsite_display` char(1) NOT NULL DEFAULT 'A',
     ADD COLUMN `accessibility` tinyint(1) DEFAULT NULL,
