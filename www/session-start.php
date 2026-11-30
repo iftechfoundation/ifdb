@@ -4,11 +4,11 @@ define("PRODUCTION_SERVER_NAME", "ifdb.org");
 define("STAGING_SERVER_NAME", "dev.ifdb.org");
 
 function isProduction() {
-    return $_SERVER['SERVER_NAME'] === PRODUCTION_SERVER_NAME;
+    return ($_SERVER['SERVER_NAME'] ?? '') === PRODUCTION_SERVER_NAME;
 }
 
 function isStaging() {
-    return $_SERVER['SERVER_NAME'] === STAGING_SERVER_NAME;
+    return ($_SERVER['SERVER_NAME'] ?? '') === STAGING_SERVER_NAME;
 }
 
 function isLocalDev() {

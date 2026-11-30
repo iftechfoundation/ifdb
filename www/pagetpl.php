@@ -7,7 +7,7 @@ include_once "commentutil.php";
 
 function srcCacheBust($filename)
 {
-    $mtime = filemtime($_SERVER['DOCUMENT_ROOT'] . $filename);
+    $mtime = filemtime(__DIR__ . $filename);
     return "$filename?t=$mtime";
 }
 
