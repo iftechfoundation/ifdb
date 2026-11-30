@@ -68,8 +68,8 @@ for ($idx = 0 ; $idx <= 5 ; $idx++)
         . "</b></i></a>";
 
     if (!is_null($r['special'])) {
-        $result = mysql_query("select name from specialreviewers
-            where id = '{$r['special']}'", $db);
+        $result = mysqli_execute_query($db, "select name from specialreviewers
+            where id = ?", [$r['special']]);
         echo " - " . mysql_result($result, 0, "name");
     } else {
         echo ": \""

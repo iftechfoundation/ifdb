@@ -15,7 +15,6 @@ $specialNames = initSpecialNames($db);
 
 // get the game ID specified in the request
 $gameid = get_req_data('game');
-$qgameid = mysql_real_escape_string($gameid, $db);
 
 $errMsg = false;
 $listtype = get_req_data('type');
@@ -25,8 +24,8 @@ $perPage = 25;
 $sortReq = get_req_data('sortby');
 
 // look up the game
-$result = mysql_query(
-    "select title, author from games where id='$qgameid'", $db);
+$result = mysqli_execute_query($db,
+    "select title, author from games where id=?", [$gameid]);
 if (mysql_num_rows($result) == 0) {
     $errMsg = "The requested game was not found in the database.";
     $gtitle = "";
@@ -71,15 +70,15 @@ if ($errMsg) {
     echo "<a href=\"viewgame?id=$gameid\">Go to the game's page</a><br><br>";
 
     // determine the total number of games on the list
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            count(*)
          from
            $listTable
            join users on users.id = $listTable.userid
          where
-           $listTable.gameid = '$qgameid'
-           and locate('$privcode', users.publiclists) > 0", $db);
+           $listTable.gameid = ?
+           and locate('$privcode', users.publiclists) > 0", [$gameid]);
     [$cnt] = mysql_fetch_row($result);
 
     if ($pgAll && $cnt > 0) {
@@ -112,12 +111,12 @@ if ($errMsg) {
               $listTable
               join users on users.id = $listTable.userid
             where
-              $listTable.gameid = '$qgameid'
+              $listTable.gameid = ?
               and locate('$privcode', users.publiclists) > 0
             order by {$ord[0]}
-            limit $firstOnPage, $perPage";
+            limit ?, ?";
 
-    $result = mysql_query($sql, $db);
+    $result = mysqli_execute_query($db, $sql, [$gameid, $firstOnPage, $perPage]);
     echo mysql_error($db);
 
     if (mysql_num_rows($result) == 0) {

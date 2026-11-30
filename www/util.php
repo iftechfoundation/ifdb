@@ -404,8 +404,9 @@ function generateTUID($db, $tableCol, $maxtries)
             [$table, $col] = explode(".", $tc);
 
             // look for a row in $table with $col equal to this TUID value
-            $result = mysql_query("select count(*) as c from `$table`
-                where `$col` = '$tuid'", $db);
+            $result = mysqli_execute_query($db,
+                "select count(*) as c from `$table` where `$col` = ?",
+                [$tuid]);
 
             // if we found it, keep iterating
             if (!$result || mysql_result($result, 0, "c") > 0) {
@@ -495,11 +496,10 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
     }
 
     // fetch the copyright information
-    $key = mysql_real_escape_string($key, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            copystat, copyright, userid, date_format(createdate, '%M %e, %Y')
-         from images where id='$key'", $db);
+         from images where id=?", [$key]);
     $row = $result ? mysql_fetch_row($result) : false;
     if (!$row) {
         redirectMissingImageToProductionIfLocal();
@@ -510,8 +510,8 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
     $username = false;
     if ($userid) {
         $db = dbConnect();
-        $quid = mysql_real_escape_string($userid, $db);
-        $result = mysql_query("select name from users where id='$quid'", $db);
+        $result = mysqli_execute_query($db,
+            "select name from users where id=?", [$userid]);
         if (mysql_num_rows($result) > 0)
             [$username] = mysql_fetch_row($result);
     }
@@ -1668,7 +1668,7 @@ function check_editing_privileges($db)
     }
 
     // look up the user's account status in the database
-    if (!($result = mysql_query("select acctstatus, sandbox from users where id='$curuser'", $db))
+    if (!($result = mysqli_execute_query($db, "select acctstatus, sandbox from users where id=?", [$curuser]))
         || mysql_num_rows($result) == 0)
     {
         redirect_to_login();
@@ -1747,7 +1747,7 @@ function getGameRatingsView($db)
     // if the user is logged in, look up their sandbox
     $curuser = current_user_id();
     if ($curuser) {
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$sandbox] = mysql_fetch_row($result);
     }
 
@@ -1855,13 +1855,12 @@ function regenerateMaterializedView($db, $mv, $view)
 function userScore($uid)
 {
     $db = dbConnect();
-    $quid = mysql_real_escape_string($uid, $db);
 
     // determine the requested user's score
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select score, rankingScore, reviewCount
          from userScores_mv
-         where userid = '$quid'", $db);
+         where userid = ?", [$uid]);
     if (mysql_num_rows($result) == 1)
         [$score, $rscore, $reviewCount] = mysql_fetch_row($result);
     else
@@ -1869,10 +1868,10 @@ function userScore($uid)
 
     // Determine the user's rank: this is simply the number of users
     // with higher ranking scores, plus 1.
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(userid) as rank
          from userScores_mv
-         where rankingScore > $rscore", $db);
+         where rankingScore > ?", [$rscore]);
     $rank = mysql_result($result, 0, "rank") + 1;
 
     // Figure their Top-N rank status.  A user who hasn't written any
@@ -1928,13 +1927,13 @@ function getTopReviewers($db, $n)
 {
     // Get the top N, sorted in descending rank order.  Only count
     // people who have actually written reviews.
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            s.userid, u.name, s.score
            from userScores_mv as s join users as u on u.id = s.userid
            where s.reviewCount > 0
            order by s.score desc
-           limit 0, $n", $db);
+           limit 0, ?", [$n]);
 
     // fetch the rows
     for ($i = 0, $nrows = mysql_num_rows($result), $arr = [] ;
@@ -2051,16 +2050,11 @@ function store_image($imageData, $imageFormat,
     }
 
     // store the image
-    $imageData = mysql_real_escape_string($imageData, $db);
-    $imageFormat = mysql_real_escape_string($imageFormat, $db);
-    $copyrightMsg = mysql_real_escape_string($copyrightMsg, $db);
-    $copyrightStat = mysql_real_escape_string($copyrightStat, $db);
-    $uid = mysql_real_escape_string($uid, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "insert into images
           (img, format, copystat, copyright, userid, createdate)
-          values ('$imageData', '$imageFormat', '$copyrightStat',
-                 '$copyrightMsg', '$uid', now())", $db);
+          values (?, ?, ?, ?, ?, now())",
+        [$imageData, $imageFormat, $copyrightStat, $copyrightMsg, $uid]);
 
     // get the key from the insert - this is the base ID of the image
     $key = mysql_insert_id($db);
@@ -2148,14 +2142,23 @@ function update_image_copyright($id, $userid, $date,
 
     // generate the SET clause
     $vars = [];
-    if ($userid !== false)
-        $vars[] = "userid = " . sqlStringOrNull($userid, $db);
-    if ($date !== false)
-        $vars[] = "createdate = " . sqlStringOrNull($date, $db);
-    if ($copyStat !== false)
-        $vars[] = "copystat = '" . mysql_real_escape_string($copyStat, $db). "'";
-    if ($copyMsg !== false)
-        $vars[] = "copyright = " . sqlStringOrNull($copyMsg, $db);
+    $params = [];
+    if ($userid !== false) {
+        $vars[] = "userid = ?";
+        $params[] = stringOrNull($userid);
+    }
+    if ($date !== false) {
+        $vars[] = "createdate = ?";
+        $params[] = stringOrNull($date);
+    }
+    if ($copyStat !== false) {
+        $vars[] = "copystat = ?";
+        $params[] = $copyStat;
+    }
+    if ($copyMsg !== false) {
+        $vars[] = "copyright = ?";
+        $params[] = stringOrNull($copyMsg);
+    }
 
     if (count($vars) == 0) {
         $errMsg = "No changes were specified.";
@@ -2163,23 +2166,20 @@ function update_image_copyright($id, $userid, $date,
     }
 
     // update the row
-    $key = mysql_real_escape_string($key, $db);
     $vars = implode(",", $vars);
-    $result = mysql_query(
-        "update images set $vars where id='$key'", $db);
+    $params[] = $key;
+    $result = mysqli_execute_query($db,
+        "update images set $vars where id=?", $params);
     if (!$result)
         $errMsg = "An error occurred updating the copyright settings "
                   . "in the database.";
     return $result;
 }
 
-// return the given value as a quoted sql string, or as NULL if it's empty
-function sqlStringOrNull($val, $db)
+// return the given value, or null if it's empty
+function stringOrNull($val)
 {
-    if ($val != "")
-        return "'" . mysql_real_escape_string($val, $db) . "'";
-    else
-        return "null";
+    return $val != "" ? $val : null;
 }
 
 
@@ -2197,8 +2197,8 @@ function delete_image($imageID)
         return false;
 
     // delete the image at the given key
-    $key = mysql_real_escape_string($key, $db);
-    $result = mysql_query("delete from images where id='$key'", $db);
+    $result = mysqli_execute_query($db,
+        "delete from images where id=?", [$key]);
 
     // return the result
     return $result;

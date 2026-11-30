@@ -13,11 +13,9 @@ include_once "current-user.php";
 $curuser = current_user_id();
 
 $uid = get_req_data('user');
-$quid = mysql_real_escape_string($uid, $db);
 $pageTitle = "All Polls";
 
 $gameid = get_req_data('game');
-$qgameid = mysql_real_escape_string($gameid, $db);
 
 $perPage = 10;
 [$pgAll, $pg] = parse_page(get_req_data('pg'));
@@ -34,8 +32,8 @@ $sortList = [
 
 // look up the game or user record
 if ($gameid) {
-    $result = mysql_query(
-        "select title from games where id='$qgameid'", $db);
+    $result = mysqli_execute_query($db,
+        "select title from games where id=?", [$gameid]);
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested game was not found in the database.";
     } else {
@@ -46,22 +44,23 @@ if ($gameid) {
     }
 
     // search the database for polls that include this game
-    $extraCols = ", sum(v.gameid = '$qgameid') as gameVoteCount";
+    $extraCols = ", sum(v.gameid = ?) as gameVoteCount";
+    $params = [$gameid];
     // Exclude poll votes from the sandbox
     $whereList = "not uv.sandbox";
     if ($curuser)
     {
         // get my sandbox
         $mysandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0) $whereList = "1";
     }
     $having = "having gameVoteCount > 0";
 
 } else {
-    $result = mysql_query(
-        "select name from users where id='$quid'", $db);
+    $result = mysqli_execute_query($db,
+        "select name from users where id=?", [$uid]);
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested user was not found in the database.";
     } else {
@@ -73,7 +72,8 @@ if ($gameid) {
 
     // we just need to search for polls owned by this user ID
     $extraCols = "";
-    $whereList = "p.userid = '$quid'";
+    $whereList = "p.userid = ?";
+    $params = [$uid];
     $having = "";
 }
 
@@ -100,7 +100,9 @@ if ($errMsg) {
     $limit = "";
     if (!$pgAll) {
         $firstOnPage = ($pg - 1)*$perPage;
-        $limit = "limit $firstOnPage, $perPage";
+        $limit = "limit ?, ?";
+        $params[] = $firstOnPage;
+        $params[] = $perPage;
     }
 
     // determine the sorting order
@@ -109,7 +111,7 @@ if ($errMsg) {
     $ord = $sortList[$sortReq];
 
     // query the lists
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select sql_calc_found_rows
             p.pollid, p.title, p.`desc`,
             date_format(p.created, '%M %e, %Y'),
@@ -126,7 +128,7 @@ if ($errMsg) {
         group by p.pollid
         $having
         order by {$ord[0]}
-        $limit", $db);
+        $limit", $params);
 
     // get the row count
     $result2 = mysql_query("select found_rows()", $db);

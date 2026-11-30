@@ -102,12 +102,9 @@ function handlePost()
         return true;
     }
 
-    // escape parameters
-    $qemail = mysql_real_escape_string($email, $db);
-
     // look up the email address
-    $result = mysql_query("select id, acctstatus from users
-                           where email = '$qemail'", $db);
+    $result = mysqli_execute_query($db, "select id, acctstatus from users
+                           where email = ?", [$email]);
     if (mysql_num_rows($result) == 0) {
         $errFlagged = "The email address you entered is not registered.
             Please check the address and try again. If you haven't yet

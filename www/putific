@@ -166,7 +166,7 @@ $colMap["website"] = ["contacts/url", "game Web site URL"];
 $ifids = [];
 if (isset($xml->story->identification->ifid)) {
     foreach ($xml->story->identification->ifid as $i) {
-        $ifids[] = mysql_real_escape_string((string)$i, $db);
+        $ifids[] = (string)$i;
     }
 }
 $ifid = implode(",", $ifids);
@@ -322,11 +322,11 @@ if (count($ifids) > 0)
     // given existing listing and others to be absent - this
     // simply means that we're adding the absent IFIDs to the
     // listing.
-    $ifidlist = implode("','", $ifids);
-    $result = mysql_query(
+    $questionMarks = implode(",", array_fill(0, count($ifids), "?"));
+    $result = mysqli_execute_query($db,
         "select gameid from ifids
-         where ifid in ('$ifidlist')
-         group by gameid", $db);
+         where ifid in ($questionMarks)
+         group by gameid", $ifids);
 
     // We must have zero or one row.  Zero rows means that none of
     // the IFIDs are in the database.  One row means that at least
@@ -382,9 +382,8 @@ else if (!$gameid)
         // other unique identifier for the new listing, at least require
         // the title to be unique.
         // ... unless the user insists with "requireIFID=force" that this fine, actually
-        $ltitle = mysql_real_escape_string(quoteSqlLike($title), $db);
-        $result = mysql_query(
-            "select id from games where title like '$ltitle'", $db);
+        $result = mysqli_execute_query($db,
+            "select id from games where title like ?", [quoteSqlLike($title)]);
         if (mysql_num_rows($result) > 0)
             replyError(409, "TitleNotUnique",
                     "This game's title is not unique: an existing "

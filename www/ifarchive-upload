@@ -15,8 +15,8 @@ $userid = require_login();
 pageHeader("IF Archive File Upload", false, false);
 
 $db = dbConnect();
-$result = mysql_query(
-    "select name, email from users where id = '$userid'", $db);
+$result = mysqli_execute_query($db,
+    "select name, email from users where id = ?", [$userid]);
 [$username, $email] = mysql_fetch_row($result);
 $title = get_req_data("title");
 $system = get_req_data("system");

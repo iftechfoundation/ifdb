@@ -12,10 +12,10 @@ $db = dbConnect();
 include_once "current-user.php";
 $curuser = current_user_id();
 
-$sourceType = mysql_real_escape_string(get_req_data('type'), $db);
+$sourceType = get_req_data('type');
 $sourceTypeName = false;
-$sourceID = mysql_real_escape_string(get_req_data('source'), $db);
-$newsID = mysql_real_escape_string(get_req_data('newsid'), $db);
+$sourceID = get_req_data('source');
+$newsID = get_req_data('newsid');
 $deletions = (isset($_REQUEST['deletions']) ? "&deletions" : false);
 $histp = isset($_REQUEST['history']);
 
@@ -37,7 +37,7 @@ if ($newsID) {
     // query the history - pull up all of the items that have the same
     // original as the source item, as these are all edits to the source
     // version
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            n.newsid, n.source, n.sourceid, n.status,
            date_format(n.modified, '%M %e, %Y %l:%i %p'),
@@ -50,9 +50,9 @@ if ($newsID) {
            join news as nsrc
              on ifnull(n.original, n.newsid) = ifnull(nsrc.original, nsrc.newsid)
          where
-           nsrc.newsid = '$newsID'
+           nsrc.newsid = ?
          order by
-           n.modified desc", $db);
+           n.modified desc", [$newsID]);
 
     // pull up the history
     for ($hist = [], $i = 0 ; $i < mysql_num_rows($result) ; $i++)
@@ -94,8 +94,8 @@ if ($sourceType == "G") {
     $sourceTypeName = "game";
 
     // look up the game
-    $result = mysql_query(
-        "select title, author from games where id = '$sourceID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, author from games where id = ?", [$sourceID]);
 
     if (mysql_num_rows($result) > 0) {
 
@@ -132,8 +132,8 @@ if ($sourceType == "G") {
     $sourceTypeName = "competition";
 
     // look up the comp
-    $result = mysql_query(
-        "select title from competitions where compid = '$sourceID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title from competitions where compid = ?", [$sourceID]);
 
     if (mysql_num_rows($result) > 0) {
 

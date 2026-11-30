@@ -34,17 +34,16 @@ if (!$srcpage)
 $srcpageParam = urlencode($srcpage);
 
 // look up the user
-$qTargetUser = mysql_real_escape_string($targetUser, $db);
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select name, gender from users
-     where id = '$qTargetUser'", $db);
+     where id = ?", [$targetUser]);
 $foundUser = mysql_num_rows($result);
 [$targetUserName, $gender] = mysql_fetch_row($result);
 
 // check for an existing filter
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select filtertype from userfilters
-     where userid = '$curuser' and targetuserid = '$qTargetUser'", $db);
+     where userid = ? and targetuserid = ?", [$curuser, $targetUser]);
 [$oldFilter] = mysql_fetch_row($result);
 $filterNames = ['P' => "promote", 'D' => "demote", 'K' => "mute"];
 $oldFilterName = ($oldFilter ? $filterNames[$oldFilter] : false);
@@ -60,7 +59,7 @@ $errMsg = $succMsg = false;
 if ($showList) {
     $title = "Your User Filters";
     $expl = "";
-} else if (!$qTargetUser || !$foundUser) {
+} else if (!$targetUser || !$foundUser) {
     $title = "User Filter";
     $expl = "The specified user is not in the database. The link you "
             . "clicked to reach this page might be broken.";
@@ -138,16 +137,16 @@ if ($err) {
 
     // delete any old filter
     $progress = "UFD.901";
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "delete from userfilters
-         where userid = '$curuser' and targetuserid = '$qTargetUser'", $db);
+         where userid = ? and targetuserid = ?", [$curuser, $targetUser]);
 
     // insert the new filter, if applicable
     if ($newFilter && $result) {
         $progress = "UFI.902";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into userfilters (userid, targetuserid, filtertype)
-             values ('$curuser', '$qTargetUser', '$newFilter')", $db);
+             values (?, ?, ?)", [$curuser, $targetUser, $newFilter]);
     }
 
     // formulate the result messages
@@ -211,14 +210,14 @@ if ($showList) {
         echo "<span class=success>$succMsg</span><p>";
 
     // showing the list - query the current filters
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
           users.id, users.name, userfilters.filtertype
          from
           userfilters
           join users on userfilters.targetuserid = users.id
          where
-          userfilters.userid = '$curuser'", $db);
+          userfilters.userid = ?", [$curuser]);
 
     // add an explicit link back to the list for Return buttons
     $from = "&src=userfilter%3Flist";

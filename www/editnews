@@ -19,10 +19,10 @@ $errMsg = false;
 $succMsg = false;
 
 // get the request parameters
-$newsID = mysql_real_escape_string(get_req_data('newsid'), $db);
-$reinstateID = mysql_real_escape_string(get_req_data('reinstate'), $db);
-$sourceType = mysql_real_escape_string(get_req_data('type'), $db);
-$sourceID = mysql_real_escape_string(get_req_data('source'), $db);
+$newsID = get_req_data('newsid');
+$reinstateID = get_req_data('reinstate');
+$sourceType = get_req_data('type');
+$sourceID = get_req_data('source');
 $headline = get_req_data('headline');
 $body = get_req_data('body');
 
@@ -75,8 +75,8 @@ if ($sourceType == 'G') {
                      . "in the database.";
 
     // look up the game
-    $result = mysql_query(
-        "select title, author from games where id = '$sourceID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, author from games where id = ?", [$sourceID]);
 
     if (mysql_num_rows($result) > 0) {
 
@@ -138,8 +138,8 @@ if ($sourceType == 'G') {
                      . "is no longer in the database.";
 
     // look up the comp
-    $result = mysql_query(
-        "select title from competitions where compid = '$sourceID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title from competitions where compid = ?", [$sourceID]);
 
     if (mysql_num_rows($result) > 0) {
 
@@ -210,19 +210,21 @@ function supersededMsg($superseder)
 
 // insert a news row while holding a share lock on its source and
 // exclusive locks on the item it supersedes and that item's original
-function insertNews($db, $sql, &$sourceGone, &$staleMsg)
+function insertNews($db, $sql, $params, &$sourceGone, &$staleMsg)
 {
     global $sourceType, $sourceID, $newsID, $original;
     $lock = [
-        'G' => "select id from games where id = '$sourceID'",
-        'C' => "select compid from competitions where compid = '$sourceID'",
+        'G' => "select id from games where id = ?",
+        'C' => "select compid from competitions where compid = ?",
     ][$sourceType] ?? null;
     $sourceGone = $staleMsg = false;
-    return with_transaction($db, function ($db) use ($lock, $sql, $newsID,
+    return with_transaction($db, function ($db) use ($lock, $sql, $params,
+                                                     $sourceID, $newsID,
                                                      $original, &$sourceGone,
                                                      &$staleMsg) {
         if ($lock) {
-            $result = mysql_query("$lock lock in share mode", $db);
+            $result = mysqli_execute_query($db,
+                "$lock lock in share mode", [$sourceID]);
             if (!$result)
                 return false;
             $sourceGone = mysql_num_rows($result) == 0;
@@ -230,10 +232,10 @@ function insertNews($db, $sql, &$sourceGone, &$staleMsg)
                 return false;
         }
         if ($newsID) {
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select newsid from news
-                 where newsid in ('$original', '$newsID')
-                 order by newsid for update", $db);
+                 where newsid in (?, ?)
+                 order by newsid for update", [$original, $newsID]);
             if (!$result)
                 return false;
             if (mysql_num_rows($result) < ($original == $newsID ? 1 : 2)) {
@@ -242,8 +244,8 @@ function insertNews($db, $sql, &$sourceGone, &$staleMsg)
                             . "might be broken.";
                 return false;
             }
-            $result = mysql_query(
-                "select newsid from news where supersedes = '$newsID'", $db);
+            $result = mysqli_execute_query($db,
+                "select newsid from news where supersedes = ?", [$newsID]);
             if (!$result)
                 return false;
             if (mysql_num_rows($result) > 0) {
@@ -252,7 +254,7 @@ function insertNews($db, $sql, &$sourceGone, &$staleMsg)
                 return false;
             }
         }
-        return mysql_query($sql, $db);
+        return mysqli_execute_query($db, $sql, $params);
     });
 }
 
@@ -293,8 +295,8 @@ function showItem()
            $authorID, $origUserName, $origUserID, $curuser, $created;
 
     // query the updater's username
-    $result = mysql_query(
-        "select name from users where id = '$curuser'", $db);
+    $result = mysqli_execute_query($db,
+        "select name from users where id = ?", [$curuser]);
     [$curuserName] = mysql_fetch_row($result);
 
     // if we're the original author, set the 'original' variables
@@ -327,7 +329,7 @@ function showItem()
 // if we're editing an existing item, query the old item
 if ($newsID && !$errMsg) {
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            n.newsid, n.source, n.sourceid, n.created, n.modified,
            n.userid, n.supersedes, ifnull(n.original, n.newsid),
@@ -340,7 +342,7 @@ if ($newsID && !$errMsg) {
            join users as uorig on uorig.id = norig.userid
            left outer join news as n2 on n2.supersedes = n.newsid
          where
-           n.newsid = '$newsID'", $db);
+           n.newsid = ?", [$newsID]);
 
     if (mysql_num_rows($result) > 0) {
 
@@ -386,17 +388,17 @@ if ($newsID && !$errMsg) {
 if ($reinstateID && !$errMsg && !$submit) {
 
     // query the old item
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            n.headline, n.body
          from
            news as n
            join news as ncur
          where
-           n.newsid = '$reinstateID'
-           and ncur.newsid = '$newsID'
+           n.newsid = ?
+           and ncur.newsid = ?
            and ifnull(ncur.original, ncur.newsid)
-               = ifnull(n.original, n.newsid)", $db);
+               = ifnull(n.original, n.newsid)", [$reinstateID, $newsID]);
 
     if (mysql_num_rows($result) > 0) {
         [$headline, $body] = mysql_fetch_row($result);
@@ -430,9 +432,9 @@ if ($delete && $deleteConfirm) {
         "insert into news
            (source, sourceid, created, modified, userid,
             supersedes, original, status)
-         values
-           ('$sourceType', '$sourceID', '$created', now(), '$curuser',
-            '$newsID', '$original', 'D')", $sourceGone, $staleMsg);
+         values (?, ?, ?, now(), ?, ?, ?, 'D')",
+        [$sourceType, $sourceID, $created, $curuser, $newsID, $original],
+        $sourceGone, $staleMsg);
 
     $show = "status";
     if ($result) {
@@ -511,10 +513,6 @@ if ($delete && $deleteConfirm) {
 
 } else if ($publish) {
 
-    // quote the body and headline for insertion
-    $qHeadline = mysql_real_escape_string($headline, $db);
-    $qBody = mysql_real_escape_string($body, $db);
-
     // If this is a new item, insert it as a new item, with no superseded
     // item.  If this is an edit to an existing item, it's still a new
     // row, but it's marked as superseding the item we're editing.
@@ -528,10 +526,10 @@ if ($delete && $deleteConfirm) {
               (source, sourceid, created, modified, userid,
                supersedes, original, status,
                headline, body)
-             values
-              ('$sourceType', '$sourceID', '$created', now(), '$curuser',
-               '$newsID', '$original', 'A',
-               '$qHeadline', '$qBody')", $sourceGone, $staleMsg);
+             values (?, ?, ?, now(), ?, ?, ?, 'A', ?, ?)",
+            [$sourceType, $sourceID, $created, $curuser,
+             $newsID, $original, $headline, $body],
+            $sourceGone, $staleMsg);
 
     } else {
 
@@ -543,10 +541,9 @@ if ($delete && $deleteConfirm) {
               (source, sourceid, created, modified, userid,
                supersedes, original, status,
                headline, body)
-             values
-              ('$sourceType', '$sourceID', now(), now(), '$curuser',
-               null, null, 'A',
-               '$qHeadline', '$qBody')", $sourceGone, $staleMsg);
+             values (?, ?, now(), now(), ?, null, null, 'A', ?, ?)",
+            [$sourceType, $sourceID, $curuser, $headline, $body],
+            $sourceGone, $staleMsg);
 
     }
 

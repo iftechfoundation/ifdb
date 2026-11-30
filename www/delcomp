@@ -21,8 +21,8 @@ $adminPriv = check_admin_privileges($db, $userid);
 $cascade = (get_req_data("refmode") == "cascade");
 
 // make sure we have a competition
-$qid = mysql_real_escape_string(get_req_data("id"), $db);
-if ($qid == "")
+$id = get_req_data("id");
+if ($id == "")
     errExit("The competition ID was not specified in the request.");
 
 // Flag a referential integrity violation.  This explains why the deletion
@@ -32,7 +32,7 @@ if ($qid == "")
 // reference type; regular users can only cascade certain types.
 function refErrExit($refs)
 {
-    global $adminPriv, $qid, $db;
+    global $adminPriv, $id, $db;
 
     // determine if we can override the reference error: we can override
     // as long as all of the references we found are overridable
@@ -67,9 +67,9 @@ function refErrExit($refs)
         $msg .= "<p>Would you like to override the references and delete "
                 . "the competition page anyway?  Doing so will delete "
                 . "the competition and the cross-references listed above."
-                . "<p><a href=\"delcomp?id=$qid&refmode=cascade\">"
+                . "<p><a href=\"delcomp?id=$id&refmode=cascade\">"
                 . "Yes, delete it anyway</a>"
-                . "<p><a href=\"viewcomp?id=$qid\">No, return to the "
+                . "<p><a href=\"viewcomp?id=$id\">No, return to the "
                 . "competition's page</a>";
     } else {
         $msg .= "<p> If you feel that this listing should be deleted "
@@ -83,8 +83,8 @@ function refErrExit($refs)
 }
 
 // make sure it's a valid competition
-$result = mysql_query(
-    "select title from competitions where compid = '$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select title from competitions where compid = ?", [$id]);
 if (mysql_num_rows($result) == 0)
     errExit("The specified competition is not in the database.");
 
@@ -95,12 +95,12 @@ $refs = [];
 $refBlocked = false;
 $progress = "LCK0656";
 $result = with_transaction($db, function ($db)
-    use ($qid, $userid, $adminPriv, $cascade, $confirmed,
+    use ($id, $userid, $adminPriv, $cascade, $confirmed,
          &$refs, &$refBlocked, &$errMsg, &$progress) {
     // lock the competition row
-    $result = mysql_query(
-        "select editedby from competitions where compid = '$qid'
-         for update", $db);
+    $result = mysqli_execute_query($db,
+        "select editedby from competitions where compid = ?
+         for update", [$id]);
     if (!$result)
         return false;
     if (mysql_num_rows($result) == 0) {
@@ -112,11 +112,11 @@ $result = with_transaction($db, function ($db)
     // make sure it's our listing; admin privs overide this
     if (!$adminPriv) {
         // we can only delete our own listings
-        $result = mysql_query(
-            "(select editedby, pagevsn from comps_history where compid='$qid'
+        $result = mysqli_execute_query($db,
+            "(select editedby, pagevsn from comps_history where compid = ?
               for update)
-             union select editedby, pagevsn from competitions where compid='$qid'
-             order by pagevsn", $db);
+             union select editedby, pagevsn from competitions where compid = ?
+             order by pagevsn", [$id, $id]);
         if (!$result)
             return false;
         [$createdBy] = mysql_fetch_row($result);
@@ -128,9 +128,10 @@ $result = with_transaction($db, function ($db)
         }
 
         // check for other users in the change log
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select count(*) as c from comps_history
-             where compid='$qid' and ifnull(editedby, '') <> '$userid'", $db);
+             where compid = ? and ifnull(editedby, '') <> ?",
+            [$id, $userid]);
         if (!$result)
             return false;
 
@@ -144,17 +145,17 @@ $result = with_transaction($db, function ($db)
     }
 
     // game deletion locks compgames before news
-    $result = mysql_query(
-        "select compid from compgames where compid = '$qid'
-         for update", $db);
+    $result = mysqli_execute_query($db,
+        "select compid from compgames where compid = ?
+         for update", [$id]);
     if (!$result)
         return false;
 
     // check for references from news
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c from news
-         where source = 'C' and sourceid = '$qid'
-         for update", $db);
+         where source = 'C' and sourceid = ?
+         for update", [$id]);
     if (!$result)
         return false;
     if (mysql_result($result, 0, "c") != 0)
@@ -190,25 +191,25 @@ $result = with_transaction($db, function ($db)
 
     // we have confirmation - do the deletion
     $progress = "CPL0657";
-    $result = mysql_query(
-        "delete from compprofilelinks where compid = '$qid'", $db);
+    $result = mysqli_execute_query($db,
+        "delete from compprofilelinks where compid = ?", [$id]);
 
     $progress = "CGM0658";
     if ($result) {
-        $result = mysql_query(
-            "delete from compgames where compid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from compgames where compid = ?", [$id]);
     }
 
     if ($result) {
         $progress = "CDV0659";
-        $result = mysql_query(
-            "delete from compdivs where compid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from compdivs where compid = ?", [$id]);
     }
 
     if ($result) {
         $progress = "CHS0660";
-        $result = mysql_query(
-            "delete from comps_history where compid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from comps_history where compid = ?", [$id]);
     }
 
     // do the cascading delete, if applicable
@@ -216,15 +217,15 @@ $result = with_transaction($db, function ($db)
 
         if ($result) {
             $progress = "NWS0662";
-            $result = mysql_query(
-                "delete from news where source = 'C' and sourceid = '$qid'", $db);
+            $result = mysqli_execute_query($db,
+                "delete from news where source = 'C' and sourceid = ?", [$id]);
         }
     }
 
     if ($result) {
         $progress = "CMP0661";
-        $result = mysql_query(
-            "delete from competitions where compid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from competitions where compid = ?", [$id]);
     }
     return $result;
 });
@@ -266,7 +267,7 @@ if (!$confirmed) {
     <p>Do you still want to delete this listing?
 
     <form method="post" action="delcomp">
-        <input type="hidden" name="id" value="<?= htmlspecialchars($qid) ?>">
+        <input type="hidden" name="id" value="<?= htmlspecialchars($id) ?>">
         <input type="hidden" name="confirm" value="1">
         <?php if ($cascade) { ?>
             <input type="hidden" name="refmode" value="cascade">
@@ -275,7 +276,7 @@ if (!$confirmed) {
     </form>
     <?php
 
-    echo "<p><a href=\"viewcomp?id=$qid\">No, return to the competition's "
+    echo "<p><a href=\"viewcomp?id=$id\">No, return to the competition's "
         . "page</a>";
 
     pageFooter();

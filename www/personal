@@ -11,8 +11,6 @@ include_once "commentutil.php";
 
 $db = dbConnect();
 
-$quid = mysql_real_escape_string($uid, $db);
-
 $result = mysqli_execute_query($db,
     "select name, caughtupdate from users where id=?", [$uid]);
 [$username, $caughtUpDate] = mysql_fetch_row($result);
@@ -157,7 +155,7 @@ echo "<style nonce='$nonce'>\n"
 
 // fetch my subscribed comments, with a limit of the 10 latest items
 [$comments, $commentCnt] = queryComments(
-    $db, "subscribed", $quid, "limit 0, 10", false, false);
+    $db, "subscribed", $uid, "limit 0, 10", false, false);
 
 if ($commentCnt == 0) {
     echo "<p><span class=notes><i>You have no comments yet (either "

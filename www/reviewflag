@@ -33,7 +33,7 @@ $errMsg = false;
 $succMsg = false;
 
 // query the review
-$result = mysql_query(getReviewQueryByReview($db, $reviewID), $db);
+$result = mysqli_execute_query($db, ...getReviewQueryByReview($db, $reviewID));
 if (mysql_num_rows($result) == 0) {
     $errMsg = "The specified review is not in the database.  The review "
               . "might have been recently deleted, or the link you used "
@@ -89,21 +89,18 @@ if ($confirm == 'Y' && $flag && !$errMsg) {
 
     // confirming an action
     if (!$errMsg) {
-        // quote the parameters
-        $qReviewID = mysql_real_escape_string($reviewID, $db);
-        $qNotes = mysql_real_escape_string($notes, $db);
-
         $progress = "RFD702";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into reviewflags
              (reviewid, flagger, flagtype, notes, created)
-             values ('$qReviewID', '$curuser', '$flag',
-             '$qNotes', now())
-             on duplicate key update notes = '$qNotes', created = now()", $db);
+             values (?, ?, ?,
+             ?, now())
+             on duplicate key update notes = ?, created = now()",
+            [$reviewID, $curuser, $flag, $notes, $notes]);
 
         if ($result) {
             $progress = "RFN703";
-            $result = mysql_query("select name, email from users where id='$curuser'", $db);
+            $result = mysqli_execute_query($db, "select name, email from users where id=?", [$curuser]);
             [$flagger_username, $flagger_email] = mysql_fetch_row($result);
             $flagger_username = htmlspecialchars($flagger_username);
             $flagger_email = htmlspecialchars($flagger_email);

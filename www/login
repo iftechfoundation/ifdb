@@ -54,8 +54,8 @@ function login()
         // check to see if we're already logged in - if we are, confirm the
         // logged-in user and show how to log out.
         if ($usernum) {
-            $result = mysql_query("select email from users
-                where id = '$usernum'", $db);
+            $result = mysqli_execute_query($db, "select email from users
+                where id = ?", [$usernum]);
             if (mysql_num_rows($result) > 0) {
                 $username = mysql_result($result, 0, "email");
 

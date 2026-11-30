@@ -29,21 +29,19 @@ if (get_req_data("unlock")) {
 if ($uid == "")
     $uid = $curuser;
 
-// quote the user ID for SQL use
-$quid = mysql_real_escape_string($uid, $db);
 $errMsg = false;
 $proStat = '';
 
 // check for muting
 $muted = false;
 if ($curuser) {
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select 1
          from userfilters
          where
-           userid = '$curuser'
-           and targetuserid = '$quid'
-           and filtertype = 'K'", $db);
+           userid = ?
+           and targetuserid = ?
+           and filtertype = 'K'", [$curuser, $uid]);
     $muted = (mysql_num_rows($result) > 0);
     if ($muted)
     {
@@ -62,7 +60,8 @@ if ($curuser) {
 // if this is a photo request, show the photo
 if (isset($_REQUEST['pic'])) {
     // query the image
-    $result = mysql_query("select picture from users where id='$quid'", $db);
+    $result = mysqli_execute_query($db,
+        "select picture from users where id=?", [$uid]);
     if (mysql_num_rows($result) == 0)
         exit("No picture found for this user.");
 
@@ -92,7 +91,7 @@ if ($uid == "")
     require_login();
 
 // look up the user record
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select
         name, location, publicemail,
         profile, profilestatus,
@@ -100,7 +99,7 @@ $result = mysql_query(
         date_format(created, '%M %e, %Y'),
         date_format(lastlogin, '%M %e, %Y'),
         publiclists, gender, emailflags, acctstatus, email
-     from users where id='$quid'", $db);
+     from users where id=?", [$uid]);
 if (mysql_num_rows($result) == 0) {
     $errMsg = "The requested member was not found in the database.";
 } else {
@@ -157,14 +156,14 @@ if ($rss == 'gamenews')
     $items = [];
 
     // get the list of games linked to my profile
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            l.gameid, ifnull(l.moddate, g.created), g.title
          from
            gameprofilelinks as l
            join games as g on g.id = l.gameid
          where
-           l.userid='$quid'", $db);
+           l.userid=?", [$uid]);
 
     // fetch the list
     for ($games = [], $i = 0 ; $i < mysql_num_rows($result) ; $i++)
@@ -310,7 +309,7 @@ if ($errMsg) {
     // check for comments
     $reqComments = isset($_REQUEST['comments']);
     $commentCtl = "";
-    $commentCnt = countComments($db, "U", $quid);
+    $commentCnt = countComments($db, "U", $uid);
 
     if ($reqComments) {
         // already viewing comments - show a control to return to the profile
@@ -334,7 +333,7 @@ if ($errMsg) {
     if ($reqComments) {
 
         // show the comments
-        showCommentPage($db, $quid, $quid, "U",
+        showCommentPage($db, $uid, $uid, "U",
                         "showuser?id=$uid", "usercomment?user=$uid",
                         25, "Comments on this profile", "comments");
 
@@ -345,7 +344,7 @@ if ($errMsg) {
 
     // ------- Authored Games -------
     $gameRatingsView = getGameRatingsView($db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            games.id as id, games.title as title, games.author as author,
            date_format(games.published, '%Y') as year,
@@ -362,9 +361,9 @@ if ($errMsg) {
            left outer join $gameRatingsView as grv
              on grv.gameid = games.id
          where
-           gameprofilelinks.userid = '$quid'
+           gameprofilelinks.userid = ?
          group by games.id
-         order by starsort desc", $db);
+         order by starsort desc", [$uid]);
 
     if (($cnt = mysql_num_rows($result)) > 0) {
         echo "<h2>Interactive Fiction by $username</h2>"
@@ -433,22 +432,22 @@ if ($errMsg) {
 
     echo "<h2>Recommended Lists by $username</h2><div class=indented>";
 
-    $result = mysql_query("select count(*) as c from reclists
-        where userid = '$quid'", $db);
+    $result = mysqli_execute_query($db, "select count(*) as c from reclists
+        where userid = ?", [$uid]);
     $listcnt = mysql_result($result, 0, "c");
 
     if ($listcnt == 0) {
         echo "<i>This member hasn't created any lists yet.</i><br>";
     } else {
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select id, title, `desc`, date_format(moddate, '%M %e, %Y'),
                 count(reclistitems.gameid)
             from reclists, reclistitems
             where
-                userid = '$quid'
+                userid = ?
                 and reclistitems.listid = reclists.id
             group by reclistitems.listid
-            order by moddate desc", $db);
+            order by moddate desc", [$uid]);
 
         for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
             // fetch the next row
@@ -482,15 +481,15 @@ if ($errMsg) {
 
     echo "<h2>Polls by $username</h2><div class=indented>";
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c from polls
-         where userid = '$quid'", $db);
+         where userid = ?", [$uid]);
     $pollcnt = mysql_result($result, 0, "c");
 
     if ($pollcnt == 0) {
         echo "<i>This member hasn't created any polls yet.</i><br>";
     } else {
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select p.pollid, p.title, p.`desc`,
                date_format(p.created, '%M %e, %Y'),
                count(v.gameid) as votecount,
@@ -499,11 +498,11 @@ if ($errMsg) {
                polls as p
                left outer join pollvotes as v on v.pollid = p.pollid
             where
-               p.userid = '$quid'
+               p.userid = ?
             group by
                p.pollid
             order by
-               p.created desc", $db);
+               p.created desc", [$uid]);
 
         for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
             // fetch the next row
@@ -540,18 +539,18 @@ if ($errMsg) {
 
     echo "<h2>Reviews by $username</h2><div class=indented>";
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c from reviews
-         where userid = '$quid'
+         where userid = ?
            and review is not null
-           and ifnull(now() >= embargodate, 1)", $db);
+           and ifnull(now() >= embargodate, 1)", [$uid]);
     $revcnt = mysql_result($result, 0, "c");
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c from reviews
-         where userid = '$quid'
+         where userid = ?
            and review is null
-           and ifnull(now() >= embargodate, 1)", $db);
+           and ifnull(now() >= embargodate, 1)", [$uid]);
     $ratingcnt = mysql_result($result, 0, "c");
 
     if ($revcnt == 0) {
@@ -650,12 +649,12 @@ if ($errMsg) {
             if ($pubdisp++ > 0) echo $sep;
             echo $plHead;
 
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select games.id, games.title, games.author
                  from games, playedgames
                  where games.id = playedgames.gameid
-                 and playedgames.userid = '$quid'
-                 order by playedgames.date_added desc", $db);
+                 and playedgames.userid = ?
+                 order by playedgames.date_added desc", [$uid]);
 
             if (mysql_num_rows($result) == 0)
                 echo "<i>This member hasn't added any games to
@@ -681,12 +680,12 @@ if ($errMsg) {
             if ($pubdisp++ > 0) echo $sep;
             echo $wlHead;
 
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select games.id, games.title, games.author
                  from games, wishlists
                  where games.id = wishlists.gameid
-                 and wishlists.userid = '$quid'
-                 order by wishlists.date_added desc", $db);
+                 and wishlists.userid = ?
+                 order by wishlists.date_added desc", [$uid]);
 
             if (mysql_num_rows($result) == 0)
                 echo "<i>This member hasn't added any games to
@@ -713,12 +712,12 @@ if ($errMsg) {
             if ($pubdisp++ > 0) echo $sep;
             echo $uwHead;
 
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select games.id, games.title, games.author
                  from games, unwishlists
                  where games.id = unwishlists.gameid
-                 and unwishlists.userid = '$quid'
-                 order by unwishlists.date_added desc", $db);
+                 and unwishlists.userid = ?
+                 order by unwishlists.date_added desc", [$uid]);
 
             if (mysql_num_rows($result) == 0)
                 echo "<i>This member hasn't added any games to
@@ -791,14 +790,14 @@ if ($admin && !$errMsg)
     // assigned the same dynamic IP previously assigned to a
     // troll, but the recency of the other login should be
     // helpful at discerning that.
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select u.id, u.name, u.email, b.ip, date_format(b.`when`, '%M %e, %Y')
         from logins as a
           join logins as b on a.ip = b.ip and a.uid != b.uid
           join users as u on u.id = a.uid
-        where b.uid = '$quid'
+        where b.uid = ?
         group by u.id
-        order by b.`when` desc", $db);
+        order by b.`when` desc", [$uid]);
 
     $nRows = mysql_num_rows($result);
     if ($nRows > 0)
