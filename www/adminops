@@ -1196,7 +1196,7 @@ else if (isset($_REQUEST['users'])) {
         . ".adminops__loginsfrom { margin: 1em 2em; }"
         . ".adminops__loginsfrom td { padding: 0px 1ex; }"
         . "</style>";
-    echo "<h1>Logins from $qip</h1>"
+    echo "<h1>Logins from " . htmlspecialchars($qip) . "</h1>"
         . "<div class=\"adminops__loginsfrom\">"
         . "<table>";
 
