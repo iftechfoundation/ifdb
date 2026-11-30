@@ -297,6 +297,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
               date_format(games.published, '%Y') as pubyear, flags";
 
     // run through the new items and resolve each title/TUID
+    $notFound = false;
+    $listed = [];
     for ($i = 0, $numfound = 0, $resolved = false ;
          $i < count($listItems) ; $i++)
     {
@@ -364,10 +366,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
         }
 
         // if this is empty, flag it as an error
-        if (count($matches) == 0)
+        if (count($matches) == 0) {
             $errDetails[$i] = "No games were found matching this title.";
-        else
+            $notFound = true;
+        } else {
             $numfound++;
+            if ($title == "") {
+                $gameid = $matches[0]['id'];
+                if (isset($listed[$gameid]))
+                    $errDetails[$i] = "This game is already in the list.";
+                $listed[$gameid] = true;
+            }
+        }
 
         // add the matches to the item, and update the item in the array
         $item['matches'] = $matches;
@@ -379,7 +389,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
     // selection, and give the user a chance to (a) select from multiple
     // matches, (b) confirm single matches, and (c) reject any matches
     // and make further edits.
-    if ($errDetails) {
+    if ($errDetails && !$notFound) {
+
+        $saveErrMsg = "A game can only appear once in a list. Please remove
+            the repeated items marked below.";
+
+    } else if ($errDetails) {
 
         // note that we have unmatched items, and return to the main form
         $saveErrMsg = "One or more of the titles you entered were not found
@@ -642,7 +657,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['publish'])) {
             $progress = "INI7417.$i";
             $result = mysql_query("insert into reclistitems
                 (listid, gameid, comments, displayorder)
-                values ('$qtuid', '$gameid', '$comments', '$ord')", $db);
+                values ('$qtuid', '$gameid', '$comments', '$ord')
+                on duplicate key update listid = listid", $db);
         }
     }
 
