@@ -88,7 +88,7 @@ $result = mysql_query(
 if (mysql_num_rows($result) == 0)
     errExit("The specified competition is not in the database.");
 
-$title = htmlspecialcharx(mysql_result($result, 0, "title"));
+$title = htmlspecialchars(mysql_result($result, 0, "title") ?? '');
 
 $confirmed = isset($_POST['confirm']);
 $refs = [];

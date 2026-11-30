@@ -20,7 +20,7 @@ $db = dbConnect();
 $adminPriv = check_admin_privileges($db, $userid);
 $result = mysql_query(
     "select `name` from users where id='$userid'", $db);
-$userName = htmlspecialcharx(mysql_result($result, 0, "name"));
+$userName = htmlspecialchars(mysql_result($result, 0, "name"));
 
 // Check for cascade mode.
 $cascade = (get_req_data("refmode") == "cascade");
@@ -37,7 +37,7 @@ $result = mysql_query(
 if (mysql_num_rows($result) == 0)
     errExit("The specified game is not in the database.");
 
-$title = htmlspecialcharx(mysql_result($result, 0, "title"));
+$title = htmlspecialchars(mysql_result($result, 0, "title"));
 $editedby = mysql_result($result, 0, "editedby");
 
 if (!$adminPriv) {
@@ -485,7 +485,7 @@ function applyFwd(id, title, author)
               <i>Optional; saved with the redirect record for future
               reference</i></span><br>
            <textarea name="fwdnotes" cols=80 rows=5><?php
-              echo htmlspecialcharx($fwdnotes) ?></textarea>
+              echo htmlspecialchars($fwdnotes) ?></textarea>
 
            <p><input type="submit" name="fwdSubmit"
                value="Delete Game and Create Forward">

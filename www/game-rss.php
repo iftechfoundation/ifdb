@@ -51,14 +51,14 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
             $r = mysql_fetch_array($result, MYSQL_ASSOC);
 
             // get the fields
-            $rtitle = htmlspecialcharx($r['summary']);
+            $rtitle = htmlspecialchars($r['summary'] ?? '');
             $rid = $r['reviewid'];
-            $rlink = htmlspecialcharx(
+            $rlink = htmlspecialchars(
                 get_root_url() . "viewgame?id=$id&review=$rid");
             $rdate = date("D, j M Y H:i:s ", strtotime($r['publicationdate'])) . 'UT';
             [$rdesc, $len, $trunc] = summarizeHtml($r['review'], 210);
-            $rdesc = htmlspecialcharx(fixDesc($rdesc));
-            $rauth = htmlspecialcharx($r['username']);
+            $rdesc = htmlspecialchars(fixDesc($rdesc));
+            $rauth = htmlspecialchars($r['username'] ?? '');
 
             // for external feeds, add the game title to the title and desc
             $ofGame = ($extFeed ? " of $gameTitle" : "");
@@ -123,9 +123,9 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
             $nvsn = $nvsn + 1;
 
             // quote/reformat the fields
-            $nuser = htmlspecialcharx($nuser);
+            $nuser = htmlspecialchars($nuser);
             $rssdate = date("D, j M Y H:i:s ", strtotime($ndate)) . 'UT';
-            $nlink = htmlspecialcharx(
+            $nlink = htmlspecialchars(
                 get_root_url() . "viewgame?id=$id&version=$nvsn");
             $deltas = unserializeGameDeltas($deltas);
 
@@ -167,10 +167,10 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
                 foreach ($linkDiffs as $l) {
                     $mode = $l[0];
                     $l = $l[1];
-                    $ltitles[] = htmlspecialcharx($l['title']);
-                    $d = "$mode " . htmlspecialcharx($l['title']);
+                    $ltitles[] = htmlspecialchars($l['title']);
+                    $d = "$mode " . htmlspecialchars($l['title']);
                     if ($l['desc'])
-                        $d .= " (\"" . htmlspecialcharx($l['desc']) . "\")";
+                        $d .= " (\"" . htmlspecialchars($l['desc']) . "\")";
                     $ldescs[] = $d;
                 }
 

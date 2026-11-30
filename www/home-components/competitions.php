@@ -28,15 +28,15 @@ for ($idx = 0 ; $idx <= 7; $idx++)
 
         // pull out the game news item
         $gid = $n['sourceID'];
-        $gtitle = htmlspecialcharx($n['sourceTitle']);
+        $gtitle = htmlspecialchars($n['sourceTitle'] ?? '');
         $nid = $n['newsID'];
         $ncre = $n['createdFmt'];
         $nmod = $n['modifiedFmt'];
         $nuid = $n['userID'];
-        $nuname = htmlspecialcharx($n['userName']);
+        $nuname = htmlspecialchars($n['userName']);
         $nuidOrig = $n['origUserID'];
-        $nunameOrig = htmlspecialcharx($n['origUserName']);
-        $nhead = htmlspecialcharx($n['headline']);
+        $nunameOrig = htmlspecialchars($n['origUserName']);
+        $nhead = htmlspecialchars($n['headline'] ?? '');
 
         $href = "viewcomp?id=$gid";
         $divclass = "new-comp-news";
@@ -56,7 +56,7 @@ for ($idx = 0 ; $idx <= 7; $idx++)
 
         // pull out the competition item
         $cid = $c["compid"];
-        $ctitle = htmlspecialcharx($c["title"]);
+        $ctitle = htmlspecialchars($c["title"] ?? '');
         $cdate = $c["fmtdate"];
 
 

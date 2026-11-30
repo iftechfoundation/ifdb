@@ -65,8 +65,8 @@ function displayPoll($row) {
     [$pollID, $pollTitle, $pollUserID, $pollUserName] = $row;
 
     // format for HTML
-    $pollTitle = htmlspecialcharx($pollTitle);
-    $pollUserName = htmlspecialcharx($pollUserName);
+    $pollTitle = htmlspecialchars($pollTitle);
+    $pollUserName = htmlspecialchars($pollUserName);
 
     // display it
     echo "<div>"

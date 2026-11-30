@@ -167,11 +167,11 @@ if ($rowcnt == 0) {
 
         // get the row data, formatted for display
         $id = $row['id'];
-        $title = htmlspecialcharx($row['title']);
-        $author = htmlspecialcharx($row['author']);
+        $title = htmlspecialchars($row['title']);
+        $author = htmlspecialchars($row['author']);
         $author = collapsedAuthors($author);
         $stars = showStars($row['avgrating']);
-        $year = htmlspecialcharx($row['pubyear']);
+        $year = htmlspecialchars($row['pubyear'] ?? '');
         $art = $row['hasart'];
         $pagevsn = $row['pagevsn'];
         $dev = $row['ratingdev'];

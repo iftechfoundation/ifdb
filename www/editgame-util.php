@@ -475,7 +475,7 @@ function saveGameChanges($db, $adminPriv, $apiMode,
                 // validate for column length
                 if (strlen($ifid) > $dblen) {
                     $errDetail['ifids'][] =
-                        "The IFID " . htmlspecialcharx($ifid) . " is too "
+                        "The IFID " . htmlspecialchars($ifid) . " is too "
                         . "long - IFIDs are limited to $dblen characters.";
                 }
 
@@ -491,14 +491,14 @@ function saveGameChanges($db, $adminPriv, $apiMode,
                             where id = '$otherid'", $db);
                         if ($result && mysql_num_rows($result) > 0) {
                             $otherTitle = mysql_result($result, 0, "title");
-                            $otherTitle = "<i>" . htmlspecialcharx($otherTitle)
+                            $otherTitle = "<i>" . htmlspecialchars($otherTitle)
                                           . "</i>";
                         } else {
                             $otherTitle = "View Game";
                         }
 
                         $errDetail['ifids'][] =
-                            "The IFID " . htmlspecialcharx($ifid)
+                            "The IFID " . htmlspecialchars($ifid)
                              . " is already assigned to another game:
                               <a target=\"_blank\"
                                 href=\"viewgame?id=$otherid\">$otherTitle</a>.
@@ -538,7 +538,7 @@ function saveGameChanges($db, $adminPriv, $apiMode,
             if (preg_match("#if\.illuminion\.de/infocom/#i", $url)
                 || preg_match("#xs4all.nl/~pot/infocom/.*\.z\d#i", $url)) {
                 $errDetail["links"][] =
-                    htmlspecialcharx($url) . ": links to this site "
+                    htmlspecialchars($url) . ": links to this site "
                     . "aren't allowed by the IFDB <a href=\" "
                     . "tos\">terms of service</a>, because the site "
                     . "illegally contains "
@@ -572,14 +572,14 @@ function saveGameChanges($db, $adminPriv, $apiMode,
                 && strlen($title) > $ml) {
                 $errDetail["links"][] =
                     "The link title \""
-                    . htmlspecialcharx(substr($title, 0, 50))
+                    . htmlspecialchars(substr($title, 0, 50))
                     . "...\" is too long - the limit is $ml characters.";
             }
             if (($ml = $dbLens['links.compressedprimary'])
                 && strlen($cmppri) > $ml) {
                 $errDetail["links"][] =
                     "The main filename \""
-                    . htmlspecialcharx(substr($cmppri, 0, 50))
+                    . htmlspecialchars(substr($cmppri, 0, 50))
                     . "...\" is too long - the limit is $ml characters.";
             }
         }
@@ -610,14 +610,14 @@ function saveGameChanges($db, $adminPriv, $apiMode,
                 && strlen($src) > $ml) {
                 $errDetail["extreviews"][] =
                     "The source name \""
-                    . htmlspecialcharx(substr($src, 0, 50))
+                    . htmlspecialchars(substr($src, 0, 50))
                     . "...\" is too long - the limit is $ml characters.";
             }
 
             if (($ml = $dbLens['reviews.summary']) != 0
                        && strlen($headline) > $ml) {
                 $errDetail["extreviews"][] =
-                    "The title \"" . htmlspecialcharx(substr($src, 0, 50))
+                    "The title \"" . htmlspecialchars(substr($src, 0, 50))
                     . "...\" is too long - the limit is $ml characters.";
             }
         }
@@ -1830,12 +1830,12 @@ function safeRollbackBannedUserLatestEdit($db, $gameid, $userid, $adminPriv)
     if (!$ok) {
         $detail = $saveErrMsg ? $saveErrMsg : "The rollback could not be saved.";
         if ($saveErrCode)
-            $detail .= " (code: " . htmlspecialcharx($saveErrCode) . ")";
+            $detail .= " (code: " . htmlspecialchars($saveErrCode) . ")";
         if (count($errDetail)) {
             $detail .= "<ul>";
             foreach ($errDetail as $field => $msgs) {
                 foreach ($msgs as $m)
-                    $detail .= "<li>" . htmlspecialcharx($field) . ": "
+                    $detail .= "<li>" . htmlspecialchars($field) . ": "
                         . $m . "</li>";
             }
             $detail .= "</ul>";

@@ -164,13 +164,13 @@ function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
              $muted] = $row;
 
         // html-ify some of the items
-        $cuname = htmlspecialcharx($cuname);
-        $rgtitle = htmlspecialcharx($rgtitle);
-        $runame = htmlspecialcharx($runame);
-        $uuname = htmlspecialcharx($uuname);
-        $ltitle = htmlspecialcharx($ltitle);
-        $ptitle = htmlspecialcharx($ptitle);
-        $puname = htmlspecialcharx($puname);
+        $cuname = htmlspecialchars($cuname);
+        $rgtitle = htmlspecialchars($rgtitle ?? '');
+        $runame = htmlspecialchars($runame ?? '');
+        $uuname = htmlspecialchars($uuname ?? '');
+        $ltitle = htmlspecialchars($ltitle ?? '');
+        $ptitle = htmlspecialchars($ptitle ?? '');
+        $puname = htmlspecialchars($puname ?? '');
 
         // build the item title and link, which vary by source type
         $title = "$cuname on ";
@@ -396,7 +396,7 @@ function showComment($db,$commentPage, $itemAuthor, $cidx, $coutlst, $i)
 
     // quote the items
     $ctxt = fixDesc($ctxt, FixDescSpoiler);
-    $cusername = htmlspecialcharx($cusername);
+    $cusername = htmlspecialchars($cusername);
 
     // start with the reply control
     $ctls = "<a href=\"$commentPage&replyto=$cid\">"

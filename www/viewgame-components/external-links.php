@@ -92,9 +92,9 @@ if (count($links) == 0 && $dlnotes == "") {
         $zipped = (strcasecmp(substr($url, -4), ".zip") == 0);
         $fmtisgame = $link['isgame'];
         $linktitle = zeroWidthSpaceUnderscores(
-            htmlspecialcharx($link['title']
+            htmlspecialchars($link['title']
         ));
-        $linkdesc = htmlspecialcharx($link['desc']);
+        $linkdesc = htmlspecialchars($link['desc'] ?? '');
         $fmtid = $link['fmtid'] ?? '';
         $fmtexternid = $link['fmtexternid'] ?? '';
         $fmtos = $link['osid'] ?? '';
@@ -105,7 +105,7 @@ if (count($links) == 0 && $dlnotes == "") {
         $fmtclass = $link['fmtclass'] ?? '';
         $fmtcomp = $link['compression'];
         $compPri = zeroWidthSpaceUnderscores(
-            htmlspecialcharx($link['compressedprimary'])
+            htmlspecialchars($link['compressedprimary'] ?? '')
         );
         $osname = isset($link['osname']) ? $link['osname'] : "";
         $osvsnname = isset($link['osvsnname']) ? $link['osvsnname'] : "";
@@ -124,7 +124,7 @@ if (count($links) == 0 && $dlnotes == "") {
         // if there's no title, use the base name from the URL as the title
         if ($linktitle == "") {
             $prsurl = parse_url($url);
-            $linktitle = htmlspecialcharx(basename($prsurl['path']));
+            $linktitle = htmlspecialchars(basename($prsurl['path']));
         }
 
         // map the URL to the user's selected IF Archive mirror, if

@@ -58,13 +58,13 @@ for ($idx = 0 ; $idx <= 5 ; $idx++)
 
     if (is_null($r['special']))
         echo "<a href=\"showuser?id={$r['userid']}\"><b>"
-            . htmlspecialcharx($r['username'])
+            . htmlspecialchars($r['username'])
             . "</b></a> reviews ";
     else
         echo "A new review of ";
 
     echo "<a href=\"viewgame?id={$r['gameid']}\"><i><b>"
-        . htmlspecialcharx($r['title'])
+        . htmlspecialchars($r['title'])
         . "</b></i></a>";
 
     if (!is_null($r['special'])) {
@@ -73,7 +73,7 @@ for ($idx = 0 ; $idx <= 5 ; $idx++)
         echo " - " . mysql_result($result, 0, "name");
     } else {
         echo ": \""
-            . htmlspecialcharx($r['summary'])
+            . htmlspecialchars($r['summary'] ?? '')
             . "\" ";
     }
 

@@ -82,8 +82,8 @@ if ($sourceType == 'G') {
 
         // build the source item reference
         [$gtitle, $gauthor] = mysql_fetch_row($result);
-        $gtitle = htmlspecialcharx($gtitle);
-        $gauthor = htmlspecialcharx($gauthor);
+        $gtitle = htmlspecialchars($gtitle);
+        $gauthor = htmlspecialchars($gauthor);
 
         $sourceInfo = ($newsID ? "This news item is" :
                        "You're adding a news item")
@@ -145,7 +145,7 @@ if ($sourceType == 'G') {
 
         // build the source item reference
         [$ctitle] = mysql_fetch_row($result);
-        $ctitle = htmlspecialcharx($ctitle);
+        $ctitle = htmlspecialchars($ctitle ?? '');
 
         $sourceInfo = ($newsID ? "This news item is" :
                        "You're adding a news item")
@@ -263,25 +263,25 @@ function hiddenFields($all)
 
     // add the main fields
     $str = "<input type=\"hidden\" name=\"newsid\" value=\""
-           . htmlspecialcharx($newsID)
+           . htmlspecialchars($newsID)
            . "\"><input type=\"hidden\" name=\"reinstate\" value=\""
-           . htmlspecialcharx($reinstateID)
+           . htmlspecialchars($reinstateID)
            . "\"><input type=\"hidden\" name=\"type\" value=\""
-           . htmlspecialcharx($sourceType)
+           . htmlspecialchars($sourceType)
            . "\"><input type=\"hidden\" name=\"source\" value=\""
-           . htmlspecialcharx($sourceID)
+           . htmlspecialchars($sourceID)
            . "\"><input type=\"hidden\" name=\"xactid\" value=\""
-           . htmlspecialcharx($xactid)
+           . htmlspecialchars($xactid)
            . "\"><input type=\"hidden\" name=\"srcpage\" value=\""
-           . htmlspecialcharx($srcpage)
+           . htmlspecialchars($srcpage)
            . "\">";
 
     // if desired, add the headline and body as well
     if ($all)
         $str .= "<input type=\"hidden\" name=\"headline\" value=\""
-                . htmlspecialcharx($headline)
+                . htmlspecialchars($headline)
                 . "\"><input type=\"hidden\" name=\"body\" value=\""
-                . htmlspecialcharx($body)
+                . htmlspecialchars($body)
                 . "\">";
 
     return $str;
@@ -308,17 +308,17 @@ function showItem()
 
     // figure the byline
     $byline = "Posted by <a href=\"showuser?id=$origUserID\">"
-              . htmlspecialcharx($origUserName)
+              . htmlspecialchars($origUserName)
               . "</a> on $postDate";
 
     if ($origUserID != $curuser)
         $byline .= " (edited by <a href=\"showuser?id=$curuser\">"
-                   . htmlspecialcharx($curuserName)
+                   . htmlspecialchars($curuserName)
                    . "</a> on " . date("M j, Y") . ")";
 
 
     // show it
-    echo "<b>" . htmlspecialcharx($headline) . "</b><br>"
+    echo "<b>" . htmlspecialchars($headline ?? '') . "</b><br>"
         . fixDesc($body, FixDescSpoiler)
         . "<div class=smallfoot><span class=details>$byline</span></div>";
 
@@ -472,7 +472,7 @@ if ($delete && $deleteConfirm) {
         . "<form method=\"post\" action=\"editnews\">"
         . hiddenFields(false)
         . "<input type=\"hidden\" name=\"delete\" value=\""
-        . htmlspecialcharx("Y$sourceID") . "\">"
+        . htmlspecialchars("Y$sourceID") . "\">"
         . "<p><button>Yes, delete it</button></form>"
         . "<p><a href=\"$hrefCancel\">No, keep it</a>";
 
@@ -606,7 +606,7 @@ if ($show == "form") {
 
        <b>Headline:</b><br>
        <input type="text" size=100 name="headline" id="headline" value="<?php
-           echo htmlspecialcharx($headline) ?>">
+           echo htmlspecialchars($headline ?? '') ?>">
 
        <p>
        <table border=0 cellspacing=0 cellpadding=0>
@@ -618,7 +618,7 @@ if ($show == "form") {
           <tr>
              <td colspan=2>
                 <textarea rows=15 cols=80 name="body"><?php
-                   echo htmlspecialcharx($body);
+                   echo htmlspecialchars($body ?? '');
                 ?></textarea>
              </td>
           </tr>

@@ -212,7 +212,7 @@ $extraLinkMap = [
 ];
 if ($extraLink && isset($extraLinkMap[$extraLink])) {
     $hiddenXL = "<input type=\"hidden\" name=\"xlink\" value=\""
-                . htmlspecialcharx($extraLink) . "\">";
+                . htmlspecialchars($extraLink) . "\">";
     $urlXL = "&xlink=$extraLink";
     $extraLinkA = $extraLinkMap[$extraLink];
 } else {
@@ -497,7 +497,7 @@ function showSearchBox() {
 
     <form name="advsearch" method="get" action="search" role="search">
        <input type="search" name="searchfor" id="searchfor" size=70
-              value="<?php echo htmlspecialcharx($term) ?>">
+              value="<?php echo htmlspecialchars($term) ?>">
        <input type="submit" name="searchgo"
              value="<?php echo $searchButton ?>">
        <?php echo $hiddenTypeField ?>
@@ -1199,7 +1199,7 @@ else if ($term || $browse)
         // show where we are in the results
         echo ($term == "" ? "<div class=\"browseLabel\">Browsing</div>" : "")
             . "<div class=\"browseBar\"><span>"
-            . ($term != "" ? "Results for <b>" . htmlspecialcharx($term) . "</b>" : "")
+            . ($term != "" ? "Results for <b>" . htmlspecialchars($term) . "</b>" : "")
             . $otherBrowse
             . "</span><div class=\"browseSummary\">$range</div></div>";
 
@@ -1343,11 +1343,11 @@ else if ($term || $browse)
                 if (!$showFlagged && $shouldHide) {
                     break;
                 }
-                $title = htmlspecialcharx($row['title']);
-                $author = htmlspecialcharx($row['author']);
+                $title = htmlspecialchars($row['title']);
+                $author = htmlspecialchars($row['author']);
                 $author = collapsedAuthors($author);
                 $stars = $shouldHide ? "" : showStars($row['avgrating']);
-                $year = htmlspecialcharx($row['pubyear']);
+                $year = htmlspecialchars($row['pubyear'] ?? '');
                 $art = $row['hasart'];
                 $rcnt = $row['ratingcnt'];
                 $rdev = $row['ratingdev'];
@@ -1393,7 +1393,7 @@ else if ($term || $browse)
                         $sep = "<span class=details>Tags matched: ";
                         foreach ($tagsMatched as $t => $v) {
                             $tu = urlencode($t);
-                            $td = htmlspecialcharx($t);
+                            $td = htmlspecialchars($t);
                             $tagDisp .= "$sep<a href=\"search?searchfor="
                                         . "tag:$tu$urlXL\">$td</a>";
                             $sep = ", ";
@@ -1451,11 +1451,11 @@ else if ($term || $browse)
             case "list":
                 // get the row data
                 $id = $row['id'];
-                $title = htmlspecialcharx($row['title']);
+                $title = htmlspecialchars($row['title']);
                 $descInfo = summarizeHtml($row['desc'], 240);
                 $desc = fixDesc($descInfo[0]);
                 $userid = $row['userid'];
-                $username = htmlspecialcharx($row['username']);
+                $username = htmlspecialchars($row['username']);
                 $items = $row['itemcount'];
 
                 // show the listing
@@ -1472,11 +1472,11 @@ else if ($term || $browse)
 
             case "poll":
                 $id = $row['id'];
-                $title = htmlspecialcharx($row['title']);
+                $title = htmlspecialchars($row['title']);
                 $descInfo = summarizeHtml($row['desc'], 240);
                 $desc = fixDesc($descInfo[0]);
                 $userid = $row['userid'];
-                $username = htmlspecialcharx($row['username']);
+                $username = htmlspecialchars($row['username']);
                 $votecnt = $row['votecnt'];
                 $gamecnt = $row['gamecnt'];
                 $created = $row['createdfmt'];
@@ -1500,7 +1500,7 @@ else if ($term || $browse)
 
             case "comp":
                 $id = $row['compid'];
-                $title = htmlspecialcharx($row['title']);
+                $title = htmlspecialchars($row['title'] ?? '');
                 $descInfo = summarizeHtml($row['desc'], 240);
                 $desc = fixDesc($descInfo[0]);
                 $adate = $row['awarddate'];
@@ -1519,8 +1519,8 @@ else if ($term || $browse)
             case "member":
                 // get the row data
                 $id = $row['id'];
-                $name = htmlspecialcharx($row['name']);
-                $loc = htmlspecialcharx($row['location']);
+                $name = htmlspecialchars($row['name']);
+                $loc = htmlspecialchars($row['location']);
                 $profileInfo = summarizeHtml($row['profile'], 140);
                 $profile = fixDesc($profileInfo[0]);
                 $created = $row['createdfmt'];

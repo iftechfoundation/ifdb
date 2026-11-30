@@ -267,7 +267,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
     $reviewid = $rec['reviewid'];
     $qreviewid = mysql_real_escape_string($reviewid, $db);
     $rating = $rec['rating'];
-    $summary = htmlspecialcharx($rec['summary']);
+    $summary = htmlspecialchars($rec['summary'] ?? '');
     if (strcmp($rec['moddate'], '2025-08-30') < 0) {
         $review = fixDesc($rec['review'], FixDescSpoiler | FixDescDemoteHeadings);
     } else {
@@ -288,8 +288,8 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
     $specialName = isset($rec['specialname']) ? $rec['specialname'] : false;
     $specialID = $rec['special'];
     $userid = $rec['userid'];
-    $username = htmlspecialcharx($rec['username']);
-    $location = htmlspecialcharx($rec['location']);
+    $username = htmlspecialchars($rec['username'] ?? '');
+    $location = htmlspecialchars($rec['location'] ?? '');
     $helpful = $rec['helpful'] ?? 0;
     $unhelpful = $rec['unhelpful'] ?? 0;
     $totalvotes = $helpful + $unhelpful;
@@ -314,7 +314,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
             "select url, sourcename, sourceurl from extreviews
              where reviewid = '$qreviewid'", $db);
         [$xurl, $xsrc, $xsrcurl] = mysql_fetch_row($result);
-        $xsrc = htmlspecialcharx($xsrc);
+        $xsrc = htmlspecialchars($xsrc ?? '');
     }
 
     // it's a special review if it has a special review name
@@ -399,7 +399,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
         $sep = "";
         foreach ($tags as $t) {
             $tu = urlencode($t);
-            $td = htmlspecialcharx($t);
+            $td = htmlspecialchars($t);
             echo "$sep<a href=\"allreviews?id=$userid&tag=$tu\">$td</a>";
             $sep = ", ";
         }

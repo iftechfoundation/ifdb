@@ -54,7 +54,7 @@ if (isset($_REQUEST['search']))
           }
        ?>
        <input type="text" name="searchFor" size=60 value="<?php
-          echo htmlspecialcharx($searchFor);
+          echo htmlspecialchars($searchFor);
        ?>">
        <input type="submit" name="searchGo" value="Search">
     </form>
@@ -73,7 +73,7 @@ if (isset($_REQUEST['search']))
             $rowcnt = 1;
 
         // show the results
-        $term = htmlspecialcharx($searchFor);
+        $term = htmlspecialchars($searchFor);
         if ($errMsg)
         {
             echo "<span class=errmsg>$errMsg</span>";
@@ -127,8 +127,8 @@ if (isset($_REQUEST['search']))
             {
                 $row = $rows[$i];
                 $id = $row['id'];
-                $title = htmlspecialcharx($row['title']);
-                $author = htmlspecialcharx($row['author']);
+                $title = htmlspecialchars($row['title']);
+                $author = htmlspecialchars($row['author']);
                 $author = collapsedAuthors($author);
 
                 echo "<p><a href=\"editgame?id=$id\"><i>$title</i></a>, "
@@ -234,27 +234,27 @@ function addHiddenFields()
     // add hidden fields for the main field list
     for ($i = 0 ; $i < count($fields) ; $i++) {
         $col = $fields[$i][1];
-        $val = htmlspecialcharx($req[$col]);
+        $val = htmlspecialchars($req[$col] ?? '');
         echo "<input type=\"hidden\" name=\"$col\" value=\"$val\">";
     }
 
     // add the original page version
     echo "<input type=\"hidden\" name=\"pagevsn\" value=\""
-        . htmlspecialcharx($req['pagevsn']) . "\">";
+        . htmlspecialchars($req['pagevsn']) . "\">";
 
     // add the download links
     $links = $req['links'];
     for ($i = 0 ; $i < count($links) ; $i++) {
         $link = $links[$i];
-        $url = htmlspecialcharx($link['url']);
-        $attrs = htmlspecialcharx($link['attrs']);
-        $title = htmlspecialcharx($link['title']);
-        $desc = htmlspecialcharx($link['desc']);
-        $fmt = htmlspecialcharx($link['fmtid']);
-        $os = htmlspecialcharx($link['osid']);
-        $vsn = htmlspecialcharx($link['osvsn']);
-        $cmp = htmlspecialcharx($link['compression']);
-        $cmppri = htmlspecialcharx($link['compressedprimary']);
+        $url = htmlspecialchars($link['url']);
+        $attrs = htmlspecialchars($link['attrs']);
+        $title = htmlspecialchars($link['title']);
+        $desc = htmlspecialchars($link['desc']);
+        $fmt = htmlspecialchars($link['fmtid']);
+        $os = htmlspecialchars($link['osid']);
+        $vsn = htmlspecialchars($link['osvsn']);
+        $cmp = htmlspecialchars($link['compression']);
+        $cmppri = htmlspecialchars($link['compressedprimary']);
         echo "<input type=\"hidden\" name=\"linkurl$i\"
                 value=\"$url\">
               <input type=\"hidden\" name=\"linktitle$i\"
@@ -279,12 +279,12 @@ function addHiddenFields()
     $revs = $req['extreviews'];
     for ($i = 0 ; $i < count($revs) ; $i++) {
         $r = $revs[$i];
-        $rurl = htmlspecialcharx($r['url']);
-        $rsrc = htmlspecialcharx($r['sourcename']);
-        $rsrcurl = htmlspecialcharx($r['sourceurl']);
-        $rrating = htmlspecialcharx($r['rating']);
-        $rhead = htmlspecialcharx($r['headline']);
-        $rsum = htmlspecialcharx($r['summary']);
+        $rurl = htmlspecialchars($r['url']);
+        $rsrc = htmlspecialchars($r['sourcename']);
+        $rsrcurl = htmlspecialchars($r['sourceurl']);
+        $rrating = htmlspecialchars($r['rating']);
+        $rhead = htmlspecialchars($r['headline']);
+        $rsum = htmlspecialchars($r['summary']);
 
         echo "<input type=\"hidden\" name=\"extrevUrl$i\" value=\"$rurl\">"
             . "<input type=\"hidden\" name=\"extrevSource$i\" value=\"$rsrc\">"
@@ -299,9 +299,9 @@ function addHiddenFields()
     $xrefs = $req['xrefs'];
     for ($i = 0 ; $i < count($xrefs) ; $i++) {
         $x = $xrefs[$i];
-        $rtype = htmlspecialcharx($x['reftype']);
-        $rid = htmlspecialcharx($x['toID']);
-        $rtitle = htmlspecialcharx($x['toTitle']);
+        $rtype = htmlspecialchars($x['reftype']);
+        $rid = htmlspecialchars($x['toID']);
+        $rtitle = htmlspecialchars($x['toTitle']);
 
         echo "<input type=\"hidden\" name=\"xrefReftype$i\" value=\"$rtype\">"
             . "<input type=\"hidden\" name=\"xrefID$i\" value=\"$rid\">"
@@ -361,7 +361,7 @@ if ($errMsg) {
     if ($id == "new")
         $pagetitle = "New Game Listing";
     else
-        $pagetitle = htmlspecialcharx($rec['title']) . " - Edit Details";
+        $pagetitle = htmlspecialchars($rec['title']) . " - Edit Details";
 
     // if we're saving or adding a new link, load $rec from the request -
     // we have updates that we want to keep
@@ -1049,7 +1049,7 @@ function setExtRevRating(rating)
     action="editgame?id=<?php echo $id ?>">
 
    <input type="hidden" name="pagevsn" value="<?php
-      echo htmlspecialcharx($rec['pagevsn'] ?? '') ?>">
+      echo htmlspecialchars($rec['pagevsn'] ?? '') ?>">
 
    <table class="gamedataform" border=0>
 
@@ -1092,13 +1092,13 @@ for ($i = 0 ; $i < count($fields) ; $i++) {
     } else if ($colname == "cover_art_description") {
         // multiline field for cover art description
         echo "<textarea name=\"$colname\" id=\"$colname\"
-            rows=2 cols=$len>" . htmlspecialcharx($curval)
+            rows=2 cols=$len>" . htmlspecialchars($curval)
             . "</textarea>";
 
     } else if ($colname == "desc") {
         // multiline field for description
         echo "<textarea name=\"$colname\" id=\"$colname\"
-            rows=15 cols=$len>" . htmlspecialcharx($curval)
+            rows=15 cols=$len>" . htmlspecialchars($curval)
             . "</textarea>";
 
     } else if (!is_null($vals)) {
@@ -1107,7 +1107,7 @@ for ($i = 0 ; $i < count($fields) ; $i++) {
     } else {
         // ordinary text input field - draw it
         echo "<input type=\"text\" name=\"$colname\" id=\"$colname\"
-               size=$len value=\"" . htmlspecialcharx($curval) . "\">";
+               size=$len value=\"" . htmlspecialchars($curval) . "\">";
     }
 
     // add the error details, if applicable
@@ -1337,7 +1337,7 @@ function echoGridField($link, $fld, $isFirst = false)
 // write out the GAME formats
 foreach ($linkfmts as $lf) {
     $fmtid = $lf['id'];
-    $fmtname = htmlspecialcharx($lf['fmtname']);
+    $fmtname = htmlspecialchars($lf['fmtname']);
     $fmtclass = $lf['fmtclass'];
     if ($fmtclass == 'G' || $fmtclass == 'X')
         echo "<option value=\"$fmtid\">$fmtname</option>";
@@ -1353,7 +1353,7 @@ foreach ($linkfmts as $lf) {
 // write out the NON-GAME formats
 foreach ($linkfmts as $lf) {
     $fmtid = $lf['id'];
-    $fmtname = htmlspecialcharx($lf['fmtname']);
+    $fmtname = htmlspecialchars($lf['fmtname']);
     $fmtclass = $lf['fmtclass'];
     if ($fmtclass != 'G' && $fmtclass != 'Z')
         echo "<option value=\"$fmtid\">$fmtname</option>";
@@ -1365,7 +1365,7 @@ foreach ($linkfmts as $lf) {
                         <?php
 foreach ($oslist as $os) {
     $osid = $os['id'] . '.' . $os['vsnid'];
-    $osname = htmlspecialcharx(
+    $osname = htmlspecialchars(
         $os['vsnname'] == "" ? $os['osname'] : $os['vsnname']);
     echo "<option value=\"$osid\">$osname</option>";
 }
@@ -1400,7 +1400,7 @@ foreach ($oslist as $os) {
 // write out the compression formats
 foreach ($linkfmts as $lf) {
     $fmtid = $lf['id'];
-    $fmtname = htmlspecialcharx($lf['fmtname']);
+    $fmtname = htmlspecialchars($lf['fmtname']);
     $fmtclass = $lf['fmtclass'];
     if ($fmtclass == 'Z')
         echo "<option value=\"$fmtid\">$fmtname</option>";
@@ -2049,9 +2049,9 @@ for ($i = 0 ; $i < count($reftypes) ; ++$i) {
             <br><br><span class=details>
                <i>Your changes will be attributed to you as
                   "<?php
-                      echo htmlspecialcharx($username);
+                      echo htmlspecialchars($username);
                       if ($userloc != "")
-                          echo " (" . htmlspecialcharx($userloc) . ")"
+                          echo " (" . htmlspecialchars($userloc) . ")"
                    ?>."
                    <a href="<?php echo switch_user_url() ?>">
                       Click here</a> to log in as a different user

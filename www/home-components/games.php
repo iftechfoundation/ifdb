@@ -68,9 +68,9 @@ for ($idx = 0 ; $idx <= 5; $idx++)
         // summarize this game
         echo "<div class=\"new-game\">"
             . "<a $eager href=\"viewgame?id={$g['id']}\"><b><i>"
-            . htmlspecialcharx($g['title'])
+            . htmlspecialchars($g['title'])
             . "</i></b></a>, by "
-            . htmlspecialcharx($g['author']);
+            . htmlspecialchars($g['author']);
 
         if ($g['devsys']) echo " <div class=details>{$g['devsys']}</div>";
 
@@ -83,15 +83,15 @@ for ($idx = 0 ; $idx <= 5; $idx++)
 
         // pull out the game news item
         $gid = $n['sourceID'];
-        $gtitle = htmlspecialcharx($n['sourceTitle']);
+        $gtitle = htmlspecialchars($n['sourceTitle']);
         $nid = $n['newsID'];
         $ncre = $n['createdFmt'];
         $nmod = $n['modifiedFmt'];
         $nuid = $n['userID'];
-        $nuname = htmlspecialcharx($n['userName']);
+        $nuname = htmlspecialchars($n['userName']);
         $nuidOrig = $n['origUserID'];
-        $nunameOrig = htmlspecialcharx($n['origUserName']);
-        $nhead = htmlspecialcharx($n['headline']);
+        $nunameOrig = htmlspecialchars($n['origUserName']);
+        $nhead = htmlspecialchars($n['headline'] ?? '');
 
         $divclass = "new-game-news";
         $href = "viewgame?id=$gid";

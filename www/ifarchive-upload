@@ -211,7 +211,7 @@ uploadForm.addEventListener('submit', function (event) {
  $tuid = $_GET['tuid'] ?? null;
  if ($tuid && $tuid != "new") {
     ?>
-    <input type="hidden" name="tuid" value="<?= htmlspecialcharx($tuid) ?>"/>
+    <input type="hidden" name="tuid" value="<?= htmlspecialchars($tuid) ?>"/>
     <?php
  }
  ?>
@@ -278,13 +278,13 @@ uploadForm.addEventListener('submit', function (event) {
      </td></tr>
   <tr><td align=right>Your name:</td><td>&nbsp;</td>
     <td><input type="text" name="name" size="35" maxlength="50"
-         value="<?php echo htmlspecialcharx($username) ?>"/></td></tr>
+         value="<?php echo htmlspecialchars($username) ?>"/></td></tr>
   <tr><td align=right>Your email address:</td><td>&nbsp;</td>
     <td><input type="text" name="email" size="35" maxlength="50"
-         value="<?php echo htmlspecialcharx($email) ?>"/></td></tr>
+         value="<?php echo htmlspecialchars($email) ?>"/></td></tr>
   <tr><td align=right>About this file<br />(including version, license, etc.):</td><td>&nbsp;</td>
     <td><textarea name="filedesc" rows="5" cols="35"><?php
-        echo htmlspecialcharx($desc);
+        echo htmlspecialchars($desc);
     ?></textarea></td></tr>
   <tr><td align="right">Right to use:</td><td>&nbsp;</td>
     <td><input type="radio" name="rights" value="author">

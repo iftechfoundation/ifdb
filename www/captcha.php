@@ -139,7 +139,7 @@ function captchaMaskEmail($email, $maskMsg)
             $email = substr($user, 0, 2) . "...@"
                      . substr($domain, 0, 2) . "...";
 
-            $email = htmlspecialcharx($email);
+            $email = htmlspecialchars($email);
         }
     }
 

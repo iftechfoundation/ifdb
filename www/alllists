@@ -48,7 +48,7 @@ if ($gameid) {
         $errMsg = "The requested game was not found in the database.";
     } else {
         [$gameTitle] = mysql_fetch_row($result);
-        $gameTitle = htmlspecialcharx($gameTitle);
+        $gameTitle = htmlspecialchars($gameTitle);
 
         $pageTitle = "Recommended Lists with $gameTitle";
     }
@@ -65,7 +65,7 @@ if ($gameid) {
         $errMsg = "The requested user was not found in the database.";
     } else {
         [$username] = mysql_fetch_row($result);
-        $username = htmlspecialcharx($username);
+        $username = htmlspecialchars($username);
 
         $pageTitle = "All Recommended Lists by $username";
     }
@@ -168,10 +168,10 @@ if ($errMsg) {
                 $itemcnt] = mysql_fetch_row($result);
 
             // fix up fields for display
-            $title = htmlspecialcharx($title);
+            $title = htmlspecialchars($title);
             [$desc, $desclen, $desctrunc] = summarizeHtml($desc, 140);
             $desc = fixDesc($desc);
-            $authname = htmlspecialcharx($authname);
+            $authname = htmlspecialchars($authname);
 
             // show the summary
             echo "<a href=\"viewlist?id=$listid\">$title</a>"
