@@ -90,7 +90,7 @@ $returnLink = "";
 if ($sourceType == "G") {
 
     // game source
-    $hrefReturn = "viewgame?id=$sourceID";
+    $hrefReturn = "viewgame?id=" . urlencode($sourceID);
     $sourceTypeName = "game";
 
     // look up the game
@@ -104,7 +104,7 @@ if ($sourceType == "G") {
         $gtitle = htmlspecialchars($gtitle);
         $gauthor = htmlspecialchars($gauthor);
 
-        $ginfo = "<a href=\"viewgame?id=$sourceID\"><i>$gtitle</i><a>, "
+        $ginfo = "<a href=\"viewgame?id=" . urlencode($sourceID) . "\"><i>$gtitle</i><a>, "
                  . "by $gauthor";
 
         if ($histp) {
@@ -117,7 +117,7 @@ if ($sourceType == "G") {
                            . "newest to oldest.";
         }
 
-        $returnLink = "<a href=\"viewgame?id=$sourceID\">Go to "
+        $returnLink = "<a href=\"viewgame?id=" . urlencode($sourceID) . "\">Go to "
                       . "the game's main page</a>";
 
     } else {
@@ -128,7 +128,7 @@ if ($sourceType == "G") {
 } else if ($sourceType == "C") {
 
     // competition source
-    $hrefReturn = "viewcomp?id=$sourceID";
+    $hrefReturn = "viewcomp?id=" . urlencode($sourceID);
     $sourceTypeName = "competition";
 
     // look up the comp
@@ -141,7 +141,7 @@ if ($sourceType == "G") {
         [$ctitle] = mysql_fetch_row($result);
         $ctitle = htmlspecialchars($ctitle ?? '');
 
-        $cinfo = "<a href=\"viewcomp?id=$sourceID\">$ctitle<a>";
+        $cinfo = "<a href=\"viewcomp?id=" . urlencode($sourceID) . "\">$ctitle<a>";
 
         if ($histp) {
             $sourceInfo .= " ($cinfo)";
@@ -153,7 +153,7 @@ if ($sourceType == "G") {
                            . "newest to oldest.";
         }
 
-        $returnLink = "<a href=\"viewcomp?id=$sourceID\">Go to "
+        $returnLink = "<a href=\"viewcomp?id=" . urlencode($sourceID) . "\">Go to "
                       . "the competition's main page</a>";
 
     } else {
@@ -168,7 +168,8 @@ if ($sourceType == "G") {
 }
 
 if ($histp) {
-    $returnLink = "<a href=\"newslog?type=$sourceType&source=$sourceID\">"
+    $returnLink = "<a href=\"newslog?type=" . urlencode($sourceType)
+                  . "&source=" . urlencode($sourceID) . "\">"
                   . "View the full news list</a><br>$returnLink";
 }
 
