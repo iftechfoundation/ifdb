@@ -603,7 +603,8 @@ up your existing review for further editing.
                 $t = mysql_real_escape_string($t, $db);
                 $result = mysql_query(
                     "insert into reviewtags (reviewid, tag)
-                     values ('$reviewID', '$t')", $db);
+                     values ('$reviewID', '$t')
+                     on duplicate key update tag = tag", $db);
 
                 if (!$result)
                     break;

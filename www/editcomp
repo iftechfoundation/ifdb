@@ -685,7 +685,8 @@ function parseProfileLinks(&$newRec, $field, &$errDetail)
     }
 
     // success
-    $newRec["{$field}-links"] = $proList;
+    $newRec["{$field}-links"] =
+        array_values(array_unique(array_map('strtolower', $proList)));
     return true;
 }
 

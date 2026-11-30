@@ -660,7 +660,8 @@ function saveUpdates($db, $adminPriv, $apiMode,
         }
 
         // save the profile list in the update record for insertion
-        $changesNew['profileLinks'] = $proList;
+        $changesNew['profileLinks'] =
+            array_values(array_unique(array_map('strtolower', $proList)));
     }
 
 
@@ -1117,7 +1118,8 @@ function insert_xref($db, $qid, $xrefs, $idx)
     return mysql_query(
         "insert into gamexrefs
          (fromid, toid, reftype, displayorder)
-         select '$qid', id, '$reftype', '$idx' from games where id = '$toid'", $db);
+         select '$qid', id, '$reftype', '$idx' from games where id = '$toid'
+         on duplicate key update displayorder = displayorder", $db);
 }
 
 // ------------------------------------------------------------------------
@@ -1900,13 +1902,14 @@ function lockGameDeletionTables($db)
            unwishlists write, unwishlists as uw2 read,
            reclistitems write, reclistitems as rl2 read,
            reviews write, reviews as r1 read, reviews as r2 read,
-           extreviews write, gamelinks write, gameprofilelinks write,
+           extreviews write, gamelinks write,
+           gameprofilelinks write, gameprofilelinks as gpl2 read,
            games_history write, ifids write, ifids as if2 read,
-           crossrecs write,
+           crossrecs write, crossrecs as cr2 read,
            playertimes write, playertimes as pt2 read,
            gamexrefs write, gamexrefs as gx2 read,
            pollvotes write, pollvotes as pv2 read,
-           pollcomments write, ucomments write,
+           pollcomments write, pollcomments as pc2 read, ucomments write,
            reviewflags write, reviewtags write, reviewvotes write,
            news write, compgames write", $db);
 }
@@ -1940,9 +1943,13 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     $steps[] = $fwd
         ? ["LNK5202", "update gamelinks set gameid = ? where gameid = ?", $ids]
         : ["LNK5202", "delete from gamelinks where gameid = ?", $id];
-    $steps[] = $fwd
-        ? ["PRO5203", "update gameprofilelinks set gameid = ? where gameid = ?", $ids]
-        : ["PRO5203", "delete from gameprofilelinks where gameid = ?", $id];
+    if ($fwd)
+        $steps[] = ["PRO5203.u",
+            "update gameprofilelinks set gameid = ?
+             where gameid = ?
+               and userid not in (select userid
+                 from gameprofilelinks as gpl2 where gpl2.gameid = ?)", $merge];
+    $steps[] = ["PRO5203.d", "delete from gameprofilelinks where gameid = ?", $id];
     if ($fwd)
         $steps[] = ["IFI5204.u",
             "update ifids set gameid = ?
@@ -2027,14 +2034,23 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
 
         if ($fwd) {
             $steps[] = ["CRS5255.1",
-                "update crossrecs set fromgame = ? where fromgame = ?", $ids];
+                "update crossrecs set fromgame = ?
+                 where fromgame = ? and togame <> ?
+                   and not exists (select 1 from crossrecs as cr2
+                     where cr2.fromgame = ? and cr2.togame = crossrecs.togame
+                       and cr2.userid <=> crossrecs.userid)",
+                [$fwdid, $gameid, $fwdid, $fwdid]];
             $steps[] = ["CRS5255.2",
-                "update crossrecs set togame = ? where togame = ?", $ids];
-        } else {
-            $steps[] = ["CRS5255.3",
-                "delete from crossrecs where fromgame = ? or togame = ?",
-                [$gameid, $gameid]];
+                "update crossrecs set togame = ?
+                 where togame = ? and fromgame <> ?
+                   and not exists (select 1 from crossrecs as cr2
+                     where cr2.togame = ? and cr2.fromgame = crossrecs.fromgame
+                       and cr2.userid <=> crossrecs.userid)",
+                [$fwdid, $gameid, $fwdid, $fwdid]];
         }
+        $steps[] = ["CRS5255.3",
+            "delete from crossrecs where fromgame = ? or togame = ?",
+            [$gameid, $gameid]];
 
         if ($fwd)
             $steps[] = ["PLV5256.u",
@@ -2043,9 +2059,13 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                    and (pollid, userid) not in (select pollid, userid
                      from pollvotes as pv2 where pv2.gameid = ?)", $merge];
         $steps[] = ["PLV5256.d", "delete from pollvotes where gameid = ?", $id];
-        $steps[] = $fwd
-            ? ["PLC5256", "update pollcomments set gameid = ? where gameid = ?", $ids]
-            : ["PLC5256", "delete from pollcomments where gameid = ?", $id];
+        if ($fwd)
+            $steps[] = ["PLC5256.u",
+                "update pollcomments set gameid = ?
+                 where gameid = ?
+                   and pollid not in (select pollid
+                     from pollcomments as pc2 where pc2.gameid = ?)", $merge];
+        $steps[] = ["PLC5256.d", "delete from pollcomments where gameid = ?", $id];
         $steps[] = $fwd
             ? ["CMG5256", "update compgames set gameid = ? where gameid = ?", $ids]
             : ["CMG5256", "delete from compgames where gameid = ?", $id];
