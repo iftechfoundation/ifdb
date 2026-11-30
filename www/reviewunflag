@@ -50,9 +50,9 @@ $flaggerName = htmlspecialchars($flaggerName);
 $notes = htmlspecialchars($notes ?? '');
 
 $flagNames = ['S' => "Spoilers"];
-$flagName = $flagNames[$flagType];
+$flagName = $flagNames[$flagType] ?? false;
 
-if (!$flagName) $errMsg = "Invalid flag type.";
+$errMsg = $flagName ? false : "Invalid flag type.";
 
 // we can only delete flags on our own reviews
 if ($reviewOwner != $curuser)

@@ -23,7 +23,7 @@ $missingFields = [];
 $isOldReview = false;
 
 // get the game ID
-$id = $_REQUEST['id'];
+$id = $_REQUEST['id'] ?? null;
 
 if (!empty($_REQUEST['userid']) && check_admin_privileges($db, $userid)) {
     $result = mysqli_execute_query($db, "select id from users where id = ?", [$_REQUEST['userid']]);

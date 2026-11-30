@@ -264,7 +264,7 @@ if ($geticon) {
                 // if we have a version ID in the record, it's an update;
                 // otherwise it's an insertion of a new record
                 if ($vsnid == "") {
-                    $progress = "inserting version record #$i ($newvsnid)";
+                    $progress = "inserting version record #$i";
                     $result = mysqli_execute_query($db,
                         "insert into osversions (osid, externid, name, seq)
                          values (?, ?, ?, ?)",
@@ -272,7 +272,7 @@ if ($geticon) {
 
                     // update our internal record of the version ID
                     if ($result)
-                        $versions[$i][0] = $vsnextid;
+                        $versions[$i][0] = mysql_insert_id($db);
                 } else {
                     $progress = "updating version record #$i";
                     $result = mysqli_execute_query($db,
