@@ -41,8 +41,8 @@ if ($userid && isset($_REQUEST['delPoll'])) {
 
     if (mysql_num_rows($result) > 0) {
         [$title, $desc, $authid] = mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
-        $desc = htmlspecialcharx($desc);
+        $title = htmlspecialchars($title);
+        $desc = htmlspecialchars($desc ?? '');
         if ($authid == $userid) {
 
             // start the page
@@ -152,9 +152,9 @@ if ($userid && isset($_REQUEST['editPoll'])) {
 
     if (mysql_num_rows($result) > 0) {
         [$title, $keywords, $desc, $flags, $authid] = mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
-        $keywords = htmlspecialcharx($keywords);
-        $desc = htmlspecialcharx($desc);
+        $title = htmlspecialchars($title);
+        $keywords = htmlspecialchars($keywords ?? '');
+        $desc = htmlspecialchars($desc ?? '');
         $locked = $flags & POLL_FLAG_LOCKED;
         if ($authid == $userid) {
 
@@ -314,9 +314,9 @@ if (isset($_POST['newPollGo'])) {
             . "<p>Your poll has been successfully created as follows:</p>"
             . "<div class=indented>"
             . "<a href=\"showuser?id=$userid\">$username</a> is looking for "
-            . "<b>" . htmlspecialcharx($newTitle) . "</b><br>"
-            . htmlspecialcharx($newDesc)
-            . "<br><b>Keywords:</b> " . htmlspecialcharx($newKeywords)
+            . "<b>" . htmlspecialchars($newTitle) . "</b><br>"
+            . htmlspecialchars($newDesc)
+            . "<br><b>Keywords:</b> " . htmlspecialchars($newKeywords)
             . "</div>"
             . "<p>Your new poll will appear on the IFDB home page, "
             . "inviting members to offer their suggestions.</p>"
@@ -471,12 +471,12 @@ if ($userid && $id && isset($_REQUEST['delVote'])) {
     if (mysql_num_rows($result) > 0) {
         [$quickQuote, $notes, $pollTitle, $flags, $gameTitle, $gameAuthor] =
             mysql_fetch_row($result);
-        $quickQuote = htmlspecialcharx($quickQuote);
-        $notes = htmlspecialcharx($notes);
-        $pollTitle = htmlspecialcharx($pollTitle);
+        $quickQuote = htmlspecialchars($quickQuote ?? '');
+        $notes = htmlspecialchars($notes ?? '');
+        $pollTitle = htmlspecialchars($pollTitle);
         $locked = $flags & POLL_FLAG_LOCKED;
-        $gameTitle = htmlspecialcharx($gameTitle);
-        $gameAuthor = htmlspecialcharx($gameAuthor);
+        $gameTitle = htmlspecialchars($gameTitle);
+        $gameAuthor = htmlspecialchars($gameAuthor);
     } else {
         $formErrMsg = "Your voting information for this game was not "
                       . "found in the database. If you haven't already "
@@ -576,8 +576,8 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
              where id = '$gameid'", $db);
         if (mysql_num_rows($result) > 0) {
             [$gameTitle, $gameAuthor, $gArt] = mysql_fetch_row($result);
-            $gameTitle = htmlspecialcharx($gameTitle);
-            $gameAuthor = htmlspecialcharx($gameAuthor);
+            $gameTitle = htmlspecialchars($gameTitle);
+            $gameAuthor = htmlspecialchars($gameAuthor);
         } else {
             pageHeader("Game Not Found");
             echo "The selected game was not found in the database.<p>"
@@ -619,7 +619,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
                 . "if the problem persists.</span><p>";
         }
 
-        echo "<b>Poll: " . htmlspecialcharx($title) . "</b><br>"
+        echo "<b>Poll: " . htmlspecialchars($title) . "</b><br>"
             . "<b>Game: <i>$gameTitle</i>, by $gameAuthor</b>"
             . "<form name=\"voteForm\" method=\"post\" action=\"poll\">"
             . "<input type=hidden name=id value=\"$id\">"
@@ -629,7 +629,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
             . "like this game - like the kind of review quote they'd "
             . "put on a movie poster. <i>Optional</i><br>"
             . "<input type=text name=quickQuote size=50 value=\""
-            . htmlspecialcharx($voteQuote). "\">"
+            . htmlspecialchars($voteQuote ?? ''). "\">"
             . "<p><b>Details:</b> Explain why you think this is a good "
             . "recommendation for the poll.  Just a sentence or two - "
             . "no need to write a full review here. <i>Optional</i>"
@@ -637,7 +637,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
             . helpWinLink("help-formatting", "Formatting Hints"). ")"
             . "</span>"
             . "<br><textarea name=voteDesc rows=3 cols=70>"
-            . htmlspecialcharx($voteDesc) . "</textarea>"
+            . htmlspecialchars($voteDesc ?? '') . "</textarea>"
             . "<p><input type=submit name=voteButton value=\"Submit My Vote!\">"
             . "<p><a href=\"poll?id=$id\">Return to the poll's main page</a> "
             . "($noChangeMsg)"
@@ -700,16 +700,16 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 
         pageHeader("Vote for a game");
         echo "<h1>Vote for a game</h1>";
-        echo "<b>Poll: " . htmlspecialcharx($title) . "</b><p>";
+        echo "<b>Poll: " . htmlspecialchars($title) . "</b><p>";
 
         // title match - present the list of matches for confirmation (in
         // the case of a single match) or selection (if multiple matches)
-        echo "Title search for <b>" . htmlspecialcharx($gameTitle)
+        echo "Title search for <b>" . htmlspecialchars($gameTitle)
             . "</b><br>";
 
         if ($cnt == 0) {
             echo "Sorry, there are no games in the database matching \""
-                . htmlspecialcharx($gameTitle)
+                . htmlspecialchars($gameTitle)
                 . "\". You might try checking the spelling and searching "
                 . "again.<p>";
         } else if ($cnt == 1)
@@ -727,15 +727,15 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
                     . "<input type=hidden name=submitVote value=1>"
                     . "<button type=submit>Vote anonymously</button> =&gt; "
                     . "<a href=\"viewgame?id={$match['id']}\" "
-                    . "target=\"_blank\">" . htmlspecialcharx($match['title'])
-                    . "</a>, by " . htmlspecialcharx($match['author'])
+                    . "target=\"_blank\">" . htmlspecialchars($match['title'])
+                    . "</a>, by " . htmlspecialchars($match['author'])
                     . "</form>";
             } else {
                 echo "<p><a href=\"poll?addVote&id=$id&game={$match['id']}\">"
                     . "Vote</a> =&gt; "
                     . "<a href=\"viewgame?id={$match['id']}\" "
-                    . "target=\"_blank\">" . htmlspecialcharx($match['title'])
-                    . "</a>, by " . htmlspecialcharx($match['author']);
+                    . "target=\"_blank\">" . htmlspecialchars($match['title'])
+                    . "</a>, by " . htmlspecialchars($match['author']);
             }
         }
 
@@ -761,7 +761,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
             . "<input type=hidden name=id value=\"$id\">"
             . "<input type=hidden name=addVote value=1>"
             . "Search again for: <input type=text name=addTitle size=60 "
-            . "value=\"" . htmlspecialcharx($gameTitle) . "\"> "
+            . "value=\"" . htmlspecialchars($gameTitle) . "\"> "
             . "<input type=submit value=\"Search\" name=\"addVoteBtn\">"
             . "</form>"
             . "<p><a href=\"poll?id=$id\">Return to the poll's main page</a> "
@@ -790,11 +790,11 @@ if ($userid && isset($_REQUEST['comment'])) {
     if (mysql_num_rows($result) > 0) {
         [$title, $desc, $authid, $gameTitle, $gameAuthor, $comment] =
             mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
-        $desc = htmlspecialcharx($desc);
-        $gameTitle = htmlspecialcharx($gameTitle);
-        $gameAuthor = htmlspecialcharx($gameAuthor);
-        $comment = htmlspecialcharx($comment);
+        $title = htmlspecialchars($title);
+        $desc = htmlspecialchars($desc ?? '');
+        $gameTitle = htmlspecialchars($gameTitle);
+        $gameAuthor = htmlspecialchars($gameAuthor);
+        $comment = htmlspecialchars($comment ?? '');
 
         if ($authid == $userid) {
 
@@ -913,7 +913,7 @@ completes the thought, "I'm looking for..."
 "Cave-crawl puzzle fests"</span>
 
 <br><input type="text" size=70 name="title" value="<?php
-    echo htmlspecialcharx($newTitle)?>">
+    echo htmlspecialchars($newTitle)?>">
 
 <p><b>2. Explain in a little more detail what you're looking for.</b>
 Tell everyone in a couple of sentences more specifically what you're
@@ -921,7 +921,7 @@ interested in, to help respondents fine-tune their suggestions.
 &nbsp; <span class=details>(<?php echo helpWinLink("help-formatting", "Formatting Hints")
 ?>)</span>
 <br><textarea name="desc" rows=4 cols=70><?php
-    echo htmlspecialcharx($newDesc)
+    echo htmlspecialchars($newDesc)
 ?></textarea>
 
 <p><b>3. Add search keywords.</b> You can make it easier for other
@@ -929,7 +929,7 @@ people to find your poll by entering some keywords for the search
 engine to match.
 
 <br><input type="text" size=70 name="keywords" value="<?php
-    echo htmlspecialcharx($newKeywords)?>">
+    echo htmlspecialchars($newKeywords)?>">
 
 <p><b>4. Choose public or anonymous voting.</b> In public polls,
 everyone can see who voted for each item in the poll. In anonymous
@@ -969,8 +969,8 @@ administrators can see who voted for what.)
     // fetch the poll row
     [$title, $desc, $created, $flags, $authid, $authname] =
         mysql_fetch_row($result);
-    $title = htmlspecialcharx($title);
-    $authname = htmlspecialcharx($authname);
+    $title = htmlspecialchars($title);
+    $authname = htmlspecialchars($authname);
     $anonymous = $flags & POLL_FLAG_ANONYMOUS;
     $locked = $flags & POLL_FLAG_LOCKED;
 
@@ -1016,7 +1016,7 @@ administrators can see who voted for what.)
              order by
                v.votedate desc", $db);
 
-        $pollUrl = rss_encode(htmlspecialcharx(
+        $pollUrl = rss_encode(htmlspecialchars(
             get_root_url() . "poll?id=$id"));
 
         // send the rows
@@ -1025,11 +1025,11 @@ administrators can see who voted for what.)
             [$authID, $authName, $gameID, $gameTitle, $gameAuthor,
                 $quickQuote, $notes, $voteDate] = mysql_fetch_row($result);
 
-            $authName = rss_encode(htmlspecialcharx($authName));
-            $gameTitle = rss_encode(htmlspecialcharx($gameTitle));
-            $gameAuthor = rss_encode(htmlspecialcharx($gameAuthor));
-            $quickQuote = rss_encode(htmlspecialcharx($quickQuote));
-            $notes = rss_encode(htmlspecialcharx($notes));
+            $authName = rss_encode(htmlspecialchars($authName));
+            $gameTitle = rss_encode(htmlspecialchars($gameTitle));
+            $gameAuthor = rss_encode(htmlspecialchars($gameAuthor));
+            $quickQuote = rss_encode(htmlspecialchars($quickQuote ?? ''));
+            $notes = rss_encode(htmlspecialchars($notes ?? ''));
             $voteDate = rss_encode(
                 date("D, j M Y H:i:s ", strtotime($voteDate))) . 'UT';
             if ($anonymous) {
@@ -1225,10 +1225,10 @@ function expandVote(id)
                     $comments,
                     $reviewID, $hasReviewText, $rating] = $rows[$i];
 
-                $voteUserName = htmlspecialcharx($voteUserName);
-                $gameTitle = htmlspecialcharx($gameTitle);
-                $gameAuthor = htmlspecialcharx($gameAuthor);
-                $quickQuote = htmlspecialcharx($quickQuote);
+                $voteUserName = htmlspecialchars($voteUserName ?? '');
+                $gameTitle = htmlspecialchars($gameTitle);
+                $gameAuthor = htmlspecialchars($gameAuthor);
+                $quickQuote = htmlspecialchars($quickQuote ?? '');
                 $notes = fixDesc($notes);
                 $comments = fixDesc($comments);
             } else {

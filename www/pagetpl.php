@@ -318,7 +318,7 @@ function addSiblingEventListeners($listeners) {
 //
 function checkboxWrite($id, $label, $checked, $onUpdateFunc)
 {
-    $label = htmlspecialcharx($label);
+    $label = htmlspecialchars($label);
     echo "<label class=\"cklabel\">"
         . "<input type=\"checkbox\" class=\"ckbox\" id=\"ckBox$id\"" . ($checked ? " checked" : "") . "><div class=\"ckboxImg\" aria-hidden=\"true\"></div> "
         . "<span><a class=silent href=\"needjs\">$label</a></span>"

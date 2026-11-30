@@ -250,7 +250,7 @@ if ($showList) {
             'K' => 'Muted'];
         for ($i = 0 ; $i < $rowcnt ; $i++) {
             [$fuid, $funame, $ftype] = mysql_fetch_row($result);
-            $funame = htmlspecialcharx($funame);
+            $funame = htmlspecialchars($funame);
             $ftypename = $typeMap[$ftype];
 
             echo "<p><a href=\"showuser?id=$fuid\">$funame</a>: $ftypename"

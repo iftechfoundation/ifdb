@@ -213,7 +213,7 @@ if (!$errMsg) {
 
     // set the page title to the comp title
     if (is_array($rec) && isset($rec["title"])) {
-        $pageTitle = htmlspecialcharx($rec["title"]) . " - Details";
+        $pageTitle = htmlspecialchars($rec["title"]) . " - Details";
     }
 }
 
@@ -271,10 +271,10 @@ if ($rss)
     {
         // decode this history row
         [$hEd, $hEdName, $hMod, $hVsn, $deltas, $hModRaw] = $history[$i];
-        $hEdName = htmlspecialcharx($hEdName);
+        $hEdName = htmlspecialchars($hEdName ?? '');
         $rssdate = date("D, j M Y H:i:s ", strtotime($hModRaw)) . 'UT';
         $dn = deltaDesc($deltas);
-        $nlink = htmlspecialcharx(
+        $nlink = htmlspecialchars(
             get_root_url() . "viewcomp?id=$compID&vsn=$hVsn");
 
         // generate this item
@@ -315,21 +315,21 @@ if ($errMsg) {
 }
 
 // pull out the display fields
-$title = htmlspecialcharx($rec["title"]);
-$series = htmlspecialcharx($rec["series"]);
+$title = htmlspecialchars($rec["title"] ?? '');
+$series = htmlspecialchars($rec["series"] ?? '');
 $desc = fixDesc($rec["desc"], FixDescSpoiler);
-$keywords = htmlspecialcharx($rec["keywords"]);
-$organizersExt = htmlspecialcharx($rec["organizersExt"]);
-$judgesExt = htmlspecialcharx($rec["judgesExt"]);
+$keywords = htmlspecialchars($rec["keywords"] ?? '');
+$organizersExt = htmlspecialchars($rec["organizersExt"] ?? '');
+$judgesExt = htmlspecialchars($rec["judgesExt"] ?? '');
 $qualopen = $rec["qualopen"];
 $qualclose = $rec["qualclose"];
 $awarddate = $rec["awarddate"];
 $editorID = $rec["editedby"];
-$editorName = htmlspecialcharx($rec["editedbyName"]);
+$editorName = htmlspecialchars($rec["editedbyName"] ?? '');
 $moddate = $rec["moddate"];
 
 $href = preg_replace("/\"/", "%22", $rec["url"]);
-$url = htmlspecialcharx($rec["url"]);
+$url = htmlspecialchars($rec["url"] ?? '');
 if (!preg_match("/^[a-z]{3,10}:\/\//i", $href))
     $href = "http://$href";
 
@@ -352,7 +352,7 @@ function decodeProfiles($t)
 
         // make it into a profile link, if we found a match
         if ($pname) {
-            $pname = htmlspecialcharx($pname);
+            $pname = htmlspecialchars($pname);
             $pname = "<a href=\"showuser?id=$pid\" class=authorProfileLink "
                      . "title=\"View $pname's profile\">profile</a>";
         }
@@ -427,7 +427,7 @@ for ($i = 0 ; $i < count($divs) ; $i++) {
     // decode the division record
     $div = $divs[$i];
     $divid = $div["divid"];
-    $divname = htmlspecialcharx($div["divname"]);
+    $divname = htmlspecialchars($div["divname"] ?? '');
     $divdesc = fixDesc($div["divdesc"], FixDescSpoiler);
 
     // show the division header, unless it's "Main"
@@ -446,9 +446,9 @@ for ($i = 0 ; $i < count($divs) ; $i++) {
 
         // decode this game record
         $gameid = $game["gameid"];
-        $gameplace = htmlspecialcharx($game["place"]);
-        $gametitle = htmlspecialcharx($game["title"]);
-        $gameauthor = htmlspecialcharx($game["author"]);
+        $gameplace = htmlspecialchars($game["place"] ?? '');
+        $gametitle = htmlspecialchars($game["title"] ?? '');
+        $gameauthor = htmlspecialchars($game["author"] ?? '');
         $gameauthor = collapsedAuthors($gameauthor);
 
         // display it
@@ -478,7 +478,7 @@ if ($historyView) {
 
     // start with the current database version of the page
     $curEd = $curRec["editedby"];
-    $curEdName = htmlspecialcharx($curRec["editedbyName"]);
+    $curEdName = htmlspecialchars($curRec["editedbyName"] ?? '');
     $curVsn = $curRec["pagevsn"];
     $curMod = $curRec["histdate"];
 
@@ -497,7 +497,7 @@ if ($historyView) {
     {
         // decode this row
         [$hEd, $hEdName, $hMod, $hVsn, $deltas, $hModRaw] = $history[$i];
-        $hEdName = htmlspecialcharx($hEdName);
+        $hEdName = htmlspecialchars($hEdName ?? '');
         $dn = deltaDesc($deltas);
 
         // Show the updates.  Each history item records the OLD data for

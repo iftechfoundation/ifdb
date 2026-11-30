@@ -127,12 +127,12 @@ echo "<p>" . count($output) . " files on IF Archive have TUIDs without a matchin
 echo "<table border=1><tr><th>TUID</th><th>Game Title</th><th>IF Archive Path</th><th>Description</th></tr>\n";
 
 foreach($output as $row) {
-    $xtuid = htmlspecialcharx($row['tuid']);
+    $xtuid = htmlspecialchars($row['tuid']);
     echo "<tr>";
     echo "<td><a href='/viewgame?id=$xtuid'>$xtuid</a></td>";
-    echo "<td>" . htmlspecialcharx($row['title']) . "</td>";
-    echo "<td>" . htmlspecialcharx($row['path']) . "</td>";
-    echo "<td>" . htmlspecialcharx($row['description']) . "</td>";
+    echo "<td>" . htmlspecialchars($row['title'] ?? '') . "</td>";
+    echo "<td>" . htmlspecialchars($row['path']) . "</td>";
+    echo "<td>" . htmlspecialchars($row['description']) . "</td>";
     echo "</tr>\n";
 }
 

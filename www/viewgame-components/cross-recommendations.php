@@ -51,8 +51,8 @@
 
                     // format the data for display
                     $crid = mysql_real_escape_string($c['id'], $db);
-                    $crtitle = htmlspecialcharx($c['title']);
-                    $crauthor = htmlspecialcharx($c['author']);
+                    $crtitle = htmlspecialchars($c['title']);
+                    $crauthor = htmlspecialchars($c['author']);
                     $crdescInfo = summarizeHtml($c['desc'], 240);
                     $crdesc = fixDesc($crdescInfo[0]);
                     $crart = $c['hasart'];
@@ -117,11 +117,11 @@
                     // format the list data for display
                     $l = $lists[$i];
                     $listid = $l['listid'];
-                    $listname = htmlspecialcharx($l['title']);
+                    $listname = htmlspecialchars($l['title']);
                     $listdescInfo = summarizeHtml($l['desc'], 240);
                     $listdesc = fixDesc($listdescInfo[0]);
                     $listuserid = $l['userid'];
-                    $listusername = htmlspecialcharx($l['username']);
+                    $listusername = htmlspecialchars($l['username']);
 
                     // display it
                     echo "<p><a href=\"viewlist?id=$listid\">"
@@ -149,11 +149,11 @@
                     // format the poll data for display
                     $p = $polls[$i];
                     $pollid = $p['pollid'];
-                    $pollname = htmlspecialcharx($p['title']);
+                    $pollname = htmlspecialchars($p['title']);
                     $polldescInfo = summarizeHtml($p['desc'], 240);
                     $polldesc = fixDesc($polldescInfo[0]);
                     $polluserid = $p['userid'];
-                    $pollusername = htmlspecialcharx($p['username']);
+                    $pollusername = htmlspecialchars($p['username']);
 
                     // display it
                     echo "<p><a href=\"poll?id=$pollid\"><b>$pollname</b></a>"

@@ -238,7 +238,7 @@ if ($userid == $curuser
         // the next upload
         if ($result) {
             $mainSuccMsg = "The image \""
-                           . htmlspecialcharx($uploadFilename)
+                           . htmlspecialchars($uploadFilename)
                            . "\" has been added to your collection.";
             $uploadFilename = false;
             $uploadDesc = false;
@@ -335,8 +335,8 @@ if (isset($_REQUEST['delete']) && $userid == $curuser) {
             echo "<h1>Confirm Deletion</h1>"
                 . "<center>"
                 . "<img src=\"showimage?id=$imgpic\"><br><b>"
-                . htmlspecialcharx($fname) . "</b><br><span class=notes>"
-                . htmlspecialcharx($imgdesc) . "</span>"
+                . htmlspecialchars($fname) . "</b><br><span class=notes>"
+                . htmlspecialchars($imgdesc ?? '') . "</span>"
                 . "<p><b>Do you really want to delete this image?</b>"
                 . "<br><br>"
                 . "<a href=\"stylepics?delete=$fnameUrl&confirm=$confID\">"
@@ -477,7 +477,7 @@ function validateImageForm()
 //-->
 </script>
 
-<h1><?php echo htmlspecialcharx($oldfname); ?> - Edit Image</h1>
+<h1><?php echo htmlspecialchars($oldfname); ?> - Edit Image</h1>
 
 <?php
 if ($mainErrMsg)
@@ -495,7 +495,7 @@ if ($mainErrMsg)
 
    <input type="hidden" name="formid" value="edit">
    <input type="hidden" name="oldfname" value="<?php
-      echo htmlspecialcharx($oldfname); ?>">
+      echo htmlspecialchars($oldfname); ?>">
 
    <img src="showimage?id=<?php echo $imgpic ?>"><br><br>
    <b>Filename:</b><br>
@@ -503,12 +503,12 @@ if ($mainErrMsg)
          up to 128 characters; do not use:
          spaces, /\:*?"'[]{}%&amp;</span><br>
       <input type="text" size=60 id="newfname" name="newfname"
-             value="<?php echo htmlspecialcharx($fname) ?>"><br><br>
+             value="<?php echo htmlspecialchars($fname) ?>"><br><br>
 
    <b>Description:</b><br>
    <span class=notes>Optional</span><br>
    <textarea name="newdesc" id="newdesc" rows=3 cols=60><?php
-      echo htmlspecialcharx($imgdesc); ?></textarea>
+      echo htmlspecialchars($imgdesc ?? ''); ?></textarea>
 
    <br><br>
    <input type="submit" value="Save Changes" name="editSave">
@@ -608,8 +608,8 @@ if ($rowcnt == 0) {
         [$iName, $iDesc, $iPic, $iBytes] = mysql_fetch_row($result);
         $totBytes += $iBytes;
         $iNameUrl = urlencode($iName);
-        $iName = htmlspecialcharx($iName);
-        $iDesc = htmlspecialcharx($iDesc);
+        $iName = htmlspecialchars($iName);
+        $iDesc = htmlspecialchars($iDesc ?? '');
         if ($col == 5) {
             echo "</tr><tr>";
             $col = 0;
@@ -725,12 +725,12 @@ function applyDefaultFilename()
           up to 128 characters; do not use:
           spaces, /\:*?"'[]{}%&amp;</span><br>
        <input type="text" size=60 id="imagefname" name="imagefname"
-              value="<?php echo htmlspecialcharx($uploadFilename) ?>">
+              value="<?php echo htmlspecialchars($uploadFilename) ?>">
 
        <br><br><b>3. Description:</b><br>
        <span class=notes>Optional</span><br>
        <textarea name="imagedesc" id="imagedesc" rows=3 cols=60><?php
-          echo htmlspecialcharx($uploadDesc); ?></textarea>
+          echo htmlspecialchars($uploadDesc); ?></textarea>
 
        <br><br><input type="submit" value="Upload" name="imageupload">
 

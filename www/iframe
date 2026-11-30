@@ -2,7 +2,7 @@
 
 include_once "util.php";
 
-$target = htmlspecialcharx($_REQUEST['t']);
+$target = htmlspecialchars($_REQUEST['t'] ?? '');
 
 $target = get_root_url() . $target;
 

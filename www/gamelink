@@ -12,8 +12,8 @@ $titleForm =
 
 if (isset($_REQUEST['id'])) {
 
-    $id = htmlspecialcharx($_REQUEST['id']);
-    $title = htmlspecialcharx(get_req_data('title'));
+    $id = htmlspecialchars($_REQUEST['id']);
+    $title = htmlspecialchars(get_req_data('title'));
 
     smallPageHeader("Hyperlink to a Game");
     echo "<h1>Hyperlink to a Game</h1>
@@ -53,7 +53,7 @@ if (isset($_REQUEST['id'])) {
     } else if ($rowcnt == 1) {
 
         $id = mysql_result($result, 0, "id");
-        $title = htmlspecialcharx(mysql_result($result, 0, "title"));
+        $title = htmlspecialchars(mysql_result($result, 0, "title"));
 
         smallPageHeader("Hyperlink to a Game");
         echo "<h1>Hyperlink to a Game</h1>
@@ -78,9 +78,9 @@ if (isset($_REQUEST['id'])) {
 
         for ($i = 0 ; $i < $rowcnt ; $i++) {
             $id = mysql_result($result, $i, "id");
-            $title = htmlspecialcharx(mysql_result($result, $i, "title"));
+            $title = htmlspecialchars(mysql_result($result, $i, "title"));
             $titleParam = urlencode(mysql_result($result, $i, "title"));
-            $author = htmlspecialcharx(mysql_result($result, $i, "author"));
+            $author = htmlspecialchars(mysql_result($result, $i, "author"));
             $author = collapsedAuthors($author);
             echo "<a href=\"gamelink?id=$id&title=$titleParam\">"
                 . "$title</a>, by $author<br>";
@@ -93,7 +93,7 @@ if (isset($_REQUEST['id'])) {
 
 } else {
 
-    $title = htmlspecialcharx(get_req_data('title'));
+    $title = htmlspecialchars(get_req_data('title'));
     smallPageHeader("Hyperlink to a Game");
 
 ?>

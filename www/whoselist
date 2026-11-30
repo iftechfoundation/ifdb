@@ -34,8 +34,8 @@ if (mysql_num_rows($result) == 0) {
     $pageTitle = "Members Listing a Game";
 } else {
     [$gtitle, $gauthor] = mysql_fetch_row($result);
-    $gtitle = htmlspecialcharx($gtitle);
-    $gauthor = htmlspecialcharx($gauthor);
+    $gtitle = htmlspecialchars($gtitle);
+    $gauthor = htmlspecialchars($gauthor);
     $pageTitle = "Members Listing $gtitle";
 }
 
@@ -143,7 +143,7 @@ if ($errMsg) {
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             // retrieve the result
             [$uid, $uname, $upic, $dateAdded] = mysql_fetch_row($result);
-            $uname = htmlspecialcharx($uname);
+            $uname = htmlspecialchars($uname);
 
             // display the user information
             echo "<p>";

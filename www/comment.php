@@ -279,7 +279,7 @@ if ($errMsg) {
     } else {
 
         // prepare the results for display
-        $authorName = htmlspecialcharx($authorName);
+        $authorName = htmlspecialchars($authorName);
         $oldText = fixDesc($oldText, FixDescSpoiler);
         $time = ($created == $modified
                  ? $created : "$created (last updated $modified)");
@@ -556,7 +556,7 @@ echo helpWinLink("help-formatting?comment#spoilertags", "&lt;SPOILER&gt; tag")
                 = $parentRow;
 
             // prepare the results for display
-            $pUserName = htmlspecialcharx($pUserName);
+            $pUserName = htmlspecialchars($pUserName);
             $pComment = fixDesc($pComment, FixDescSpoiler);
             $pTime = ($pCreated == $pMod
                       ? $pCreated : "$pCreated (last updated $pMod)");
@@ -587,7 +587,7 @@ echo helpWinLink("help-formatting?comment#spoilertags", "&lt;SPOILER&gt; tag")
             . "Private message</label></label><br>"
             . "<span class=details>If you check this box, the message will "
             . "only be visible to you, "
-            . htmlspecialcharx($privateToName)
+            . htmlspecialchars($privateToName)
             . ", and IFDB administrators.</span>";
     }
 
@@ -607,7 +607,7 @@ echo helpWinLink("help-formatting?comment#spoilertags", "&lt;SPOILER&gt; tag")
         . "<span class=details>"
         . helpWinLink("help-formatting?comment", "Formatting Hints")
         . "</span><br><textarea rows=10 cols=80 name=text id=commentField>"
-        . htmlspecialcharx($commentText)
+        . htmlspecialchars($commentText ?? '')
         . "</textarea>"
 
         . $privateCheckbox;

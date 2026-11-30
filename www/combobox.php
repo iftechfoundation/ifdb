@@ -24,7 +24,7 @@ function makeComboBox($name, $textlen, $curval, $vals, $onSet = "null")
 {
     // write the input field
     $txt = "<span class='nobr'><input type=\"text\" name=\"$name\" id=\"$name\" "
-           . "size=$textlen value=\"" . htmlspecialcharx($curval)
+           . "size=$textlen value=\"" . htmlspecialchars($curval)
            . "\">"
            . addSiblingEventListeners([
                 ["keydown", "return comboFieldKey(event,'$name','{$name}CBSel','D');"],
