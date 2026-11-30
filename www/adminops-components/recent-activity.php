@@ -70,7 +70,7 @@ if (isset($_REQUEST['recentactivity'])) {
         foreach ($rows as $r) {
             $review_date = $r['reviewdate'];
             $reviewer_id = $r['reviewerid'];
-            $reviewer_name = $r['reviewername'];
+            $reviewer_name = htmlspecialchars($r['reviewername'] ?? '');
             $external_review = $r['externalreview'];
             $action = $r['action'];
             $rating = "";
@@ -87,8 +87,8 @@ if (isset($_REQUEST['recentactivity'])) {
                 $rating_or_review = "rating";
             }
             $game_id = $r['gameid'];
-            $game_title = shortenString($r['gametitle']);
-            $game_author = shortenString($r['gameauthor']);
+            $game_title = htmlspecialchars(shortenString($r['gametitle']));
+            $game_author = htmlspecialchars(shortenString($r['gameauthor']));
 
             // If the current rating/review has a different 
             // date than the last rating/review we printed, 
@@ -159,7 +159,7 @@ if (isset($_REQUEST['recentactivity'])) {
             $review_id = $r['reviewid'];
             $game_id = $r['gameid'];
             $reviewer_id = $r['reviewerid'];
-            $reviewer_name = shortenString($r['reviewername']);
+            $reviewer_name = htmlspecialchars(shortenString($r['reviewername']));
             
             // If the current vote has a different 
             // date than the last vote we printed, 
@@ -212,10 +212,10 @@ if (isset($_REQUEST['recentactivity'])) {
         foreach ($rows as $r) {
             $edit_date = $r['editdate'];
             $editor_id = $r['editorid'];
-            $editor_name = $r['editorname'];
+            $editor_name = htmlspecialchars($r['editorname'] ?? '');
             $game_id = $r['gameid'];
-            $game_title = shortenString($r['gametitle']);
-            $game_author = shortenString($r['gameauthor']);
+            $game_title = htmlspecialchars(shortenString($r['gametitle']));
+            $game_author = htmlspecialchars(shortenString($r['gameauthor']));
 
             // If this page edit has a different date
             // than the last page edit we printed, 
@@ -266,10 +266,10 @@ if (isset($_REQUEST['recentactivity'])) {
         foreach ($rows as $r) {
             $tag_date = $r['tagdate'];
             $tagger_id = $r['taggerid'];
-            $tag = $r['tag'];
+            $tag = htmlspecialchars($r['tag'] ?? '');
             $game_id = $r['gameid'];
-            $game_title = shortenString($r['gametitle']);
-            $game_author = shortenString($r['gameauthor']);
+            $game_title = htmlspecialchars(shortenString($r['gametitle']));
+            $game_author = htmlspecialchars(shortenString($r['gameauthor']));
 
             // If this tagging action has a different date
             // than the last tagging action we printed, 
@@ -331,14 +331,14 @@ if (isset($_REQUEST['recentactivity'])) {
         foreach ($rows as $r) {
             $vote_date = $r['votedate'];
             $voter_id = $r['voterid'];
-            $voter_name = $r['votername'];
-            $quick_quote = $r['quickquote'];
-            $notes = $r['notes'];
+            $voter_name = htmlspecialchars($r['votername'] ?? '');
+            $quick_quote = htmlspecialchars($r['quickquote'] ?? '');
+            $notes = htmlspecialchars($r['notes'] ?? '');
             $game_id = $r['gameid'];
-            $game_title = shortenString($r['gametitle']);
-            $game_author = shortenString($r['gameauthor']);
+            $game_title = htmlspecialchars(shortenString($r['gametitle']));
+            $game_author = htmlspecialchars(shortenString($r['gameauthor']));
             $poll_id = $r['pollid'];
-            $poll_title = shortenString($r['polltitle']);
+            $poll_title = htmlspecialchars(shortenString($r['polltitle']));
             $vote_is_anonymous = ($r['voteisanonymous']);
 
             // If this poll vote has a different date
