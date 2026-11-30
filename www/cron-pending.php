@@ -77,7 +77,10 @@ for ($i = 0 ; $i < $rowcnt ; $i++)
         $url = mysql_real_escape_string($url, $db);
         $linkTitle = mysql_real_escape_string($linkTitle, $db);
         $ord = mysql_real_escape_string($ord, $db);
-        $updres = mysql_query(
+        $updres = with_transaction($db, fn($db) =>
+            mysqli_execute_query($db,
+                "select id from games where id = ? for update", [$gameID])
+            && mysql_query(
             "update gamelinks
              set attrs = '$newAttrs'
              where
@@ -85,11 +88,11 @@ for ($i = 0 ; $i < $rowcnt ; $i++)
                and url = '$url'
                and title = '$linkTitle'
                and displayorder = '$ord'
-               and attrs = '$attrs'", $db);
+               and attrs = '$attrs'", $db), $error);
 
         if (!$updres) {
             $showOutput = true;
-            $output[] = "MySQL Error in UPDATE: " . mysql_error($db);
+            $output[] = "MySQL Error in UPDATE: " . $error;
         }
     }
 
