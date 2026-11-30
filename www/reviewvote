@@ -44,23 +44,25 @@ $result = mysql_query("select vote from reviewvotes
 if (mysql_num_rows($result) > 0)
     $oldvote = mysql_result($result, 0, "vote");
 
-// delete any past vote by the same user for the same review
-mysql_query("delete from reviewvotes
-    where reviewid = '$qid' and userid = '$userid'", $db);
+// replace any past vote by the same user for the same review
+$result = with_transaction($db, function ($db) use ($qid, $userid, $vote) {
+    $result = mysql_query("select id from users where id = '$userid'
+        for update", $db)
+        && mysql_query("select id from reviews where id = '$qid'
+            lock in share mode", $db)
+        && mysql_query("delete from reviewvotes
+            where reviewid = '$qid' and userid = '$userid'", $db);
+    if ($result && strstr("YN", $vote))
+        $result = mysql_query("insert into reviewvotes
+            (reviewid, userid, vote) values ('$qid', '$userid', '$vote')", $db);
+    return $result;
+});
 
-// insert a new vote
-
-if (strstr("YN", $vote)) {
-    $result = mysql_query("insert into reviewvotes
-        (reviewid, userid, vote) values ('$qid', '$userid', '$vote')", $db);
-
-    // explain what happened
-    if ($result) {
-        send_action_response("Vote Recorded - Thanks!");
-    } else {
-        send_action_response("Not Saved", "An error occurred updating the database. "
-                     . "Please try again later.");
-    }
+if (!$result) {
+    send_action_response("Not Saved", "An error occurred updating the database. "
+                 . "Please try again later.");
+} else if (strstr("YN", $vote)) {
+    send_action_response("Vote Recorded - Thanks!");
 } else {
     // Reset Vote result
     send_action_response("Vote Removed - Thanks!");

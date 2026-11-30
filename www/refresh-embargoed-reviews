@@ -47,17 +47,30 @@ include_once "util.php";
 
 $db = dbConnect();
 
-$result = mysql_query(
-    "update reviews r1
-    join reviews r2 using (id)
-    set r1.embargopastdate = now(),
-        r1.moddate = r2.moddate
-    where
-        r1.embargodate < now()
+$result = with_transaction($db, function ($db) {
+    $unembargoed = "r1.embargodate < @now
         and (
             r1.embargopastdate is null
             or r1.embargopastdate < r1.embargodate
-    )", $db);
+        )";
+    $result = mysql_query("set @now = now()", $db)
+        && ($games = mysql_query(
+            "select id from games where id in
+               (select gameid from reviews r1 where $unembargoed)
+             for update", $db));
+    if (!$result)
+        return false;
+    $ids = array_column(mysqli_fetch_all($games), 0);
+    if (!$ids)
+        return true;
+    $marks = implode(",", array_fill(0, count($ids), "?"));
+    return mysqli_execute_query($db,
+        "update reviews r1
+        join reviews r2 using (id)
+        set r1.embargopastdate = @now,
+            r1.moddate = r2.moddate
+        where $unembargoed and r1.gameid in ($marks)", $ids);
+}, $error);
 
-if (!$result) throw new Exception(mysql_error($db));
+if (!$result) throw new Exception($error);
 ?>
