@@ -1845,6 +1845,34 @@ function endLockedTransaction($db, $ok = false)
 
 // ------------------------------------------------------------------------
 //
+// Record a merge's changes to the target game as a new version
+//
+function recordMergedVersion($db, $id, $before)
+{
+    if (!$before)
+        return false;
+    [$after] = loadGameRecord($db, $id);
+    if (!$after)
+        return false;
+    [$changesOld] = calcDeltas($before, $after);
+    $changesOld = array_intersect_key($changesOld,
+        array_flip(['ifids', 'links', 'extreviews', 'xrefs']));
+    if (!$changesOld)
+        return true;
+
+    return mysqli_execute_query($db,
+            "insert into games_history (id, pagevsn, editedby, moddate, deltas)
+             values (?, ?, ?, ?, ?)",
+            [$id, $before['pagevsn'], $before['editedby'],
+             $before['moddate'], serialize($changesOld)])
+        && mysqli_execute_query($db,
+            "update games set pagevsn = pagevsn + 1, editedby = ?,
+               moddate = now()
+             where id = ?", [current_user_id(), $id]);
+}
+
+// ------------------------------------------------------------------------
+//
 // Lock the tables that deleteGameListing reads or writes
 //
 function lockGameDeletionTables($db)
@@ -1883,6 +1911,7 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     $id = [$gameid];
     $ids = [$fwdid, $gameid];
     $merge = [$fwdid, $gameid, $fwdid];
+    $target = $fwd ? loadGameRecord($db, $fwdid)[0] : null;
 
     $steps = [];
     $steps[] = $fwd
@@ -2046,10 +2075,14 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
 
     $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
     $steps[] = ["GME5206", "delete from games where id = ?", $id];
+    if ($fwd)
+        $steps[] = ["HST5261", null, null];
     $steps[] = ["CTX5260", "commit", []];
 
     foreach ($steps as [$progress, $sql, $params]) {
-        if (!mysqli_execute_query($db, $sql, $params)) {
+        if (!($sql === null
+                ? recordMergedVersion($db, $fwdid, $target)
+                : mysqli_execute_query($db, $sql, $params))) {
             $sqlerr = $includeSqlError
                 ? "; database error: " . htmlspecialchars(mysql_error($db))
                 : "";
