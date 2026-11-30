@@ -122,7 +122,7 @@ function sendImage($imgData, $imgFmt, $thumbnail, $flags = 0)
 
         if (!is_null($thumbnail)) {
             // they want a thumbanil - simply send the TTF icon
-            $imgData = file_get_contents("ttf_icon.gif");
+            $imgData = file_get_contents("img/ttf_icon.gif");
             $thumbnail = null;
             $imgFmt = "gif";
             $mimeType = "image/gif";
