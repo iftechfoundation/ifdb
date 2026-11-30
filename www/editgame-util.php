@@ -487,8 +487,9 @@ function saveGameChanges($db, $adminPriv, $apiMode,
                     if ($id != $otherid) {
                         // found a duplicate - flag the error; get the
                         // title of the conflicting game for better reporting
-                        $result = mysql_query("select title from games
-                            where id = '$otherid'", $db);
+                        $result = mysqli_execute_query($db,
+                            "select title from games where id = ?",
+                            [$otherid]);
                         if ($result && mysql_num_rows($result) > 0) {
                             $otherTitle = mysql_result($result, 0, "title");
                             $otherTitle = "<i>" . htmlspecialchars($otherTitle)
@@ -650,11 +651,11 @@ function saveGameChanges($db, $adminPriv, $apiMode,
              preg_match("/\{([a-z0-9]+)\}/i", $au, $match,
                         PREG_OFFSET_CAPTURE, $ofs) ; $ofs = $match[0][1]+1) {
             // pull out this match and add it to the list
-            $proList[] = $pro = mysql_real_escape_string($match[1][0], $db);
+            $proList[] = $pro = $match[1][0];
 
             // validate it
-            $result = mysql_query(
-                "select id from users where id='$pro'", $db);
+            $result = mysqli_execute_query($db,
+                "select id from users where id = ?", [$pro]);
             if (mysql_num_rows($result) == 0) {
                 $errDetail['eAuthor'][] =
                     "The profile ID {{$pro}} doesn't refer to any existing user.";
@@ -1030,72 +1031,72 @@ function calcDeltas($oldRec, $newRec)
 //
 // save a gamelink row
 //
-function insert_gamelink($db, $qid, $link, $idx)
+function insert_gamelink($db, $gameid, $link, $idx)
 {
     global $fmtmap;
 
     // initialize the link format map, if we haven't already done so
     init_link_formats($db);
 
-    // get the fields, quoting special characters
-    $url = mysql_real_escape_string($link['url'], $db);
-    $fmt = mysql_real_escape_string($link['fmtid'], $db);
+    // get the fields
+    $url = $link['url'];
+    $fmt = $link['fmtid'];
     $attrs = (int)$link['attrs'];
-    $title = mysql_real_escape_string($link['title'], $db);
-    $desc = mysql_real_escape_string($link['desc'], $db);
+    $title = $link['title'];
+    $desc = $link['desc'];
     $fmtclass = $fmtmap[$fmt][1];
-    $os = mysql_real_escape_string($link['osid'], $db);
-    $osvsn = mysql_real_escape_string($link['osvsn'], $db);
-    $cmp = mysql_real_escape_string($link['compression'], $db);
-    $cmppri = mysql_real_escape_string($link['compressedprimary'], $db);
+    $os = $link['osid'];
+    $osvsn = $link['osvsn'];
+    $cmp = $link['compression'];
+    $cmppri = $link['compressedprimary'];
 
-    // quote-or-null the nullable fields
-    $desc = ($desc == "" ? "null" : "'$desc'");
-    $os = ($os == "" || $fmtclass != 'X' ? "null"
-        : "(select id from operatingsystems where id = '$os')");
-    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? "null"
-        : "(select vsnid from osversions where vsnid = '$osvsn')");
-    $cmp = ($cmp == "" ? "null"
-        : "(select id from filetypes where id = '$cmp')");
-    $cmppri = ($cmppri == "" || $cmp == "" ? "null" : "'$cmppri'");
+    // null out the empty nullable fields
+    $desc = ($desc == "" ? null : $desc);
+    $os = ($os == "" || $fmtclass != 'X' ? null : $os);
+    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? null : $osvsn);
+    $cmp = ($cmp == "" ? null : $cmp);
+    $cmppri = ($cmppri == "" ? null : $cmppri);
 
     // insert the row
-    return mysql_query(
+    return mysqli_execute_query($db,
         "insert into gamelinks
           (gameid, title, `desc`, url, attrs,
            fmtid, osid, osvsn,
            compression, compressedprimary, displayorder)
-          values ('$qid', '$title', $desc, '$url', '$attrs',
-                  '$fmt', $os, $osvsn,
-                  $cmp, $cmppri, $idx)",
-        $db);
+          values (?, ?, ?, ?, ?,
+                  ?, (select id from operatingsystems where id = ?),
+                  (select vsnid from osversions where vsnid = ?),
+                  (select id from filetypes where id = ?), ?, ?)",
+        [$gameid, $title, $desc, $url, $attrs,
+         $fmt, $os, $osvsn,
+         $cmp, $cmppri, $idx]);
 }
 
 // ------------------------------------------------------------------------
 //
 // save an external review row
 //
-function insert_extrev($db, $qid, $rev, $idx)
+function insert_extrev($db, $gameid, $rev, $idx)
 {
-    // get the fields, quoting special characters
-    $url = mysql_real_escape_string($rev['url'], $db);
-    $src = mysql_real_escape_string($rev['sourcename'], $db);
-    $srcurl = mysql_real_escape_string($rev['sourceurl'], $db);
-    $rating = mysql_real_escape_string($rev['rating'], $db);
-    $headline = mysql_real_escape_string($rev['headline'], $db);
-    $summary = mysql_real_escape_string($rev['summary'], $db);
+    // get the fields
+    $url = $rev['url'];
+    $src = $rev['sourcename'];
+    $srcurl = $rev['sourceurl'];
+    $rating = $rev['rating'];
+    $headline = $rev['headline'];
+    $summary = $rev['summary'];
 
-    // quote-or-null the nullable fields
-    $srcurl = ($srcurl == "" ? "null" : "'$srcurl'");
-    $rating = ($rating == "" || $rating == "0" ? "null" : "'$rating'");
-    $headline = ($headline == "" ? "null" : "'$headline'");
+    // null out the empty nullable fields
+    $srcurl = ($srcurl == "" ? null : $srcurl);
+    $rating = ($rating == "" || $rating == "0" ? null : $rating);
+    $headline = ($headline == "" ? null : $headline);
 
     // insert the REVIEWS row (SPECIAL code 4 = EXTERNAL)
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "insert into reviews
          (summary, review, rating, userid, createdate, special, gameid)
-         values ($headline, '$summary', $rating, null,
-                 now(), '4', '$qid')", $db);
+         values (?, ?, ?, null,
+                 now(), '4', ?)", [$headline, $summary, $rating, $gameid]);
 
     // if that failed, give up
     if (!$result)
@@ -1105,10 +1106,11 @@ function insert_extrev($db, $qid, $rev, $idx)
     $revID = mysql_insert_id($db);
 
     // insert the EXTREVIEWS row
-    return mysql_query(
+    return mysqli_execute_query($db,
         "insert into extreviews
           (gameid, reviewid, url, sourcename, sourceurl, displayorder)
-          values ('$qid', '$revID', '$url', '$src', $srcurl, '$idx')", $db);
+          values (?, ?, ?, ?, ?, ?)",
+        [$gameid, $revID, $url, $src, $srcurl, $idx]);
 }
 
 
@@ -1136,38 +1138,32 @@ function delete_extrevs($db, $gameid)
 //
 // save a cross-reference row
 //
-function insert_xref($db, $qid, $xrefs, $idx)
+function insert_xref($db, $gameid, $xrefs, $idx)
 {
-    // get the fields, quoting special characters
-    $reftype = mysql_real_escape_string($xrefs['reftype'], $db);
-    $toid = mysql_real_escape_string($xrefs['toID'], $db);
-
     // insert the row
-    return mysql_query(
+    return mysqli_execute_query($db,
         "insert into gamexrefs
          (fromid, toid, reftype, displayorder)
-         select '$qid', id, '$reftype', '$idx' from games where id = '$toid'
-         on duplicate key update displayorder = displayorder", $db);
+         select ?, id, ?, ? from games where id = ?
+         on duplicate key update displayorder = displayorder",
+        [$gameid, $xrefs['reftype'], $idx, $xrefs['toID']]);
 }
 
 // ------------------------------------------------------------------------
 //
 // save a profile link
 //
-function insert_profile_link($db, $qid, $l)
+function insert_profile_link($db, $gameid, $l)
 {
-    // quote the profile ID
-    $l = mysql_real_escape_string($l, $db);
-
     // insert the row
-    return mysql_query(
+    return mysqli_execute_query($db,
         "insert into gameprofilelinks (gameid, userid, moddate)
-         select '$qid', id, now() from users where id = '$l'", $db)
+         select ?, id, now() from users where id = ?", [$gameid, $l])
         && mysqli_affected_rows($db) > 0;
 }
 
 // update a profile link set
-function update_profile_links($db, $qgameid, $plNew, &$progress)
+function update_profile_links($db, $gameid, $plNew, &$progress)
 {
     // make a table keyed by new profile user ID
     $plNewTab = [];
@@ -1175,7 +1171,7 @@ function update_profile_links($db, $qgameid, $plNew, &$progress)
         $plNewTab[$p] = true;
 
     // query the old profile links
-    $result = mysql_query("select userid from gameprofilelinks where gameid = '$qgameid'", $db);
+    $result = mysqli_execute_query($db, "select userid from gameprofilelinks where gameid = ?", [$gameid]);
     for ($i = 0, $n = mysql_num_rows($result), $plOldTab = [] ; $i < $n ; $i++) {
         [$p] = mysql_fetch_row($result);
         $plOldTab[$p] = true;
@@ -1199,16 +1195,17 @@ function update_profile_links($db, $qgameid, $plNew, &$progress)
     $result = true;
     if (count($plOldOnly) > 0) {
         $progress = "DLP0721";
-        $result = mysql_query(
-            "delete from gameprofilelinks where gameid = '$qgameid' and userid in ('"
-            . implode("','", $plOldOnly) . "')", $db);
+        $result = mysqli_execute_query($db,
+            "delete from gameprofilelinks where gameid = ? and userid in ("
+            . implode(",", array_fill(0, count($plOldOnly), "?")) . ")",
+            [$gameid, ...$plOldOnly]);
     }
 
     // insert the new profile links
     for ($i = 0 ; $i < count($plNewOnly) ; $i++) {
         if ($result) {
             $progress = "IPL0721.$i";
-            $result = insert_profile_link($db, $qgameid, $plNewOnly[$i]);
+            $result = insert_profile_link($db, $gameid, $plNewOnly[$i]);
         }
     }
 
@@ -1273,6 +1270,7 @@ function saveNewGame($db, $adminPriv, $apiMode,
     // build the INSERT statement clauses
     $collist = [];
     $vallist = [];
+    $params = [];
     foreach ($changesNew as $key => $val) {
         // skip IFIDs, links, external reviews, or anything else that's
         // represented here as an array - these are stored in separate tables
@@ -1280,10 +1278,12 @@ function saveNewGame($db, $adminPriv, $apiMode,
             continue;
 
         // generate the value in the proper format
-        if ($val == "")
+        if ($val == "") {
             $outval = "NULL";
-        else
-            $outval = "'" . mysql_real_escape_string($val, $db) . "'";
+        } else {
+            $outval = "?";
+            $params[] = $val;
+        }
 
         // add the column name and value to the respective lists
         $collist[] = "`$key`";
@@ -1295,7 +1295,8 @@ function saveNewGame($db, $adminPriv, $apiMode,
     $vallist[] = "1";
 
     $collist[] = "editedby";
-    $vallist[] = "'$userid'";
+    $vallist[] = "?";
+    $params[] = $userid;
 
     // turn each list into a comma-separated string for the INSERT syntax
     $cols = implode(",", $collist);
@@ -1319,14 +1320,13 @@ function saveNewGame($db, $adminPriv, $apiMode,
 
     // use the new TUID as the new ID
     $newid = $tuid;
-    $qnewid = mysql_real_escape_string($tuid, $db);
 
     // run the INSERT
     if ($result) {
         $progress = "IGR1908";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into games (id, created, moddate, $cols)
-            values ('$qnewid', now(), now(), $vals)", $db);
+            values (?, now(), now(), $vals)", [$newid, ...$params]);
     }
 
     // insert the IFIDs, if any
@@ -1335,9 +1335,9 @@ function saveNewGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($ifids) ; $i++) {
             if ($result) {
                 $progress = "IIF190A.$i";
-                $ifid = mysql_real_escape_string(strtoupper($ifids[$i]), $db);
-                $result = mysql_query("insert into ifids
-                    (gameid, ifid) values ('$qnewid','$ifid')", $db);
+                $result = mysqli_execute_query($db, "insert into ifids
+                    (gameid, ifid) values (?, ?)",
+                    [$newid, strtoupper($ifids[$i])]);
             }
         }
     }
@@ -1348,7 +1348,7 @@ function saveNewGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($links) ; $i++) {
             if ($result) {
                 $progress = "ILN190B.$i";
-                $result = insert_gamelink($db, $qnewid, $links[$i], $i);
+                $result = insert_gamelink($db, $newid, $links[$i], $i);
             }
         }
     }
@@ -1359,7 +1359,7 @@ function saveNewGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($revs) ; $i++) {
             if ($result) {
                 $progress = "IRV190C.$i";
-                $result = insert_extrev($db, $qnewid, $revs[$i], $i);
+                $result = insert_extrev($db, $newid, $revs[$i], $i);
             }
         }
     }
@@ -1370,7 +1370,7 @@ function saveNewGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($pl) ; $i++) {
             if ($result) {
                 $progress = "IPL190D.$i";
-                $result = insert_profile_link($db, $qnewid, $pl[$i]);
+                $result = insert_profile_link($db, $newid, $pl[$i]);
             }
         }
     }
@@ -1381,7 +1381,7 @@ function saveNewGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($xrefs) ; $i++) {
             if ($result) {
                 $progress = "IXF190E.$i";
-                $result = insert_xref($db, $qnewid, $xrefs[$i], $i);
+                $result = insert_xref($db, $newid, $xrefs[$i], $i);
             }
         }
     }
@@ -1408,7 +1408,6 @@ function saveOldGame($db, $adminPriv, $apiMode,
 
     // the ID of an existing game will not change
     $newid = $id;
-    $qnewid = $qid = mysql_real_escape_string($id, $db);
 
     // The first step in saving is to figure out what's changed,
     // and save a history record for each modified field.  The
@@ -1545,6 +1544,7 @@ function saveOldGame($db, $adminPriv, $apiMode,
         // assemble the list of new values for the update -
         // these are the changed columns set to their $req values
         $varlist = [];
+        $params = [];
         foreach ($changesNew as $key => $val) {
             // skip IFIDs, links, reviews, cross-references, and
             // profile links - these are stored in separate tables
@@ -1559,10 +1559,12 @@ function saveOldGame($db, $adminPriv, $apiMode,
             $ele = "`$key`=";
 
             // set to the new value, or NULL if applicable
-            if ($val == "")
+            if ($val == "") {
                 $ele .= "NULL";
-            else
-                $ele .= "'" . mysql_real_escape_string($val, $db) . "'";
+            } else {
+                $ele .= "?";
+                $params[] = $val;
+            }
 
             // add it to the variable list
             $varlist[] = $ele;
@@ -1570,8 +1572,8 @@ function saveOldGame($db, $adminPriv, $apiMode,
 
         // add the updates for the page version, modifier, and timestamp
         $newpagevsn = $pagevsn + 1;
-        $varlist[] = "pagevsn='$newpagevsn'";
-        $varlist[] = "editedby='$userid'";
+        $varlist[] = "pagevsn=?";
+        $varlist[] = "editedby=?";
         $varlist[] = "moddate=now()";
 
         // turn it into a SET list (a=b,c=d,...)
@@ -1584,8 +1586,8 @@ function saveOldGame($db, $adminPriv, $apiMode,
         if ($varlist != "") {
             // send the update
             $progress = "UGR070D";
-            $result = mysql_query("update games set $varlist
-                where id = '$qid'", $db);
+            $result = mysqli_execute_query($db, "update games set $varlist
+                where id = ?", [...$params, $newpagevsn, $userid, $id]);
         }
     }
 
@@ -1593,8 +1595,8 @@ function saveOldGame($db, $adminPriv, $apiMode,
     if ($result && isset($changesNew['ifids'])) {
         // delete the existing IFIDs for the game
         $progress = "DIF070E";
-        $result = mysql_query("delete from ifids
-            where gameid = '$qid'", $db);
+        $result = mysqli_execute_query($db, "delete from ifids
+            where gameid = ?", [$id]);
 
         // now insert the new IFID list
         $ifids = $changesNew['ifids'];
@@ -1602,9 +1604,9 @@ function saveOldGame($db, $adminPriv, $apiMode,
             if ($result) {
                 if ($ifids[$i] == '') continue;
                 $progress = "IIF070F.$i";
-                $ifid = mysql_real_escape_string(strtoupper($ifids[$i]), $db);
-                $result = mysql_query("insert into ifids
-                    (gameid, ifid) values ('$qid','$ifid')", $db);
+                $result = mysqli_execute_query($db, "insert into ifids
+                    (gameid, ifid) values (?, ?)",
+                    [$id, strtoupper($ifids[$i])]);
             }
         }
     }
@@ -1613,15 +1615,15 @@ function saveOldGame($db, $adminPriv, $apiMode,
     if ($result && isset($changesNew['links'])) {
         // delete the existing links
         $progress = "DLN0710";
-        $result = mysql_query(
-            "delete from gamelinks where gameid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from gamelinks where gameid = ?", [$id]);
 
         // insert the new links
         $links = $changesNew['links'];
         for ($i = 0 ; $i < count($links) ; $i++) {
             if ($result) {
                 $progress = "ILN0711.$i";
-                $result = insert_gamelink($db, $qid, $links[$i], $i);
+                $result = insert_gamelink($db, $id, $links[$i], $i);
             }
         }
     }
@@ -1636,7 +1638,7 @@ function saveOldGame($db, $adminPriv, $apiMode,
         for ($i = 0 ; $i < count($revs) ; $i++) {
             if ($result) {
                 $progress = "IRV0721.$i";
-                $result = insert_extrev($db, $qnewid, $revs[$i], $i);
+                $result = insert_extrev($db, $newid, $revs[$i], $i);
             }
         }
     }
@@ -1645,22 +1647,22 @@ function saveOldGame($db, $adminPriv, $apiMode,
     if ($result && isset($changesNew['xrefs'])) {
         // delete the existing GAMEXREFS rows
         $progress = "DLX0720";
-        $result = mysql_query(
-            "delete from gamexrefs where fromid = '$qid'", $db);
+        $result = mysqli_execute_query($db,
+            "delete from gamexrefs where fromid = ?", [$id]);
 
         // insert the new rows
         $xrefs = $changesNew['xrefs'];
         for ($i = 0 ; $i < count($xrefs) ; $i++) {
             if ($result) {
                 $progress = "IXR0721.$i";
-                $result = insert_xref($db, $qnewid, $xrefs[$i], $i);
+                $result = insert_xref($db, $newid, $xrefs[$i], $i);
             }
         }
     }
 
     // update the profile links, if any
     if ($result && isset($changesNew['profileLinks'])) {
-        $result = update_profile_links($db, $qnewid, $changesNew['profileLinks'], $progress);
+        $result = update_profile_links($db, $newid, $changesNew['profileLinks'], $progress);
     }
 
     // note the error if in diagnostic mode

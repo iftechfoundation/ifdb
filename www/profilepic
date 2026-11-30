@@ -14,8 +14,7 @@ if (is_null($id))
     exit("No user ID was specified in the request.");
 
 // look up the game
-$qid = mysql_real_escape_string($id, $db);
-$result = mysql_query("select picture from users where id = '$qid'", $db);
+$result = mysqli_execute_query($db, "select picture from users where id = ?", [$id]);
 if (mysql_num_rows($result) == 0)
     exit("No picture found for user ID");
 

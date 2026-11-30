@@ -60,22 +60,22 @@ if (isset($_REQUEST['browse']))
     {
         // Look up games the player has (a) rated but not reviewed, and (b)
         // put on their play list.
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select sql_calc_found_rows
                g.id, g.title, g.author, p.gameid, r.rating
              from
                games as g
                left outer join playedgames as p
-                  on p.gameid = g.id and p.userid = '$userid'
+                  on p.gameid = g.id and p.userid = ?
                left outer join reviews as r
-                  on r.gameid = g.id and r.userid = '$userid'
+                  on r.gameid = g.id and r.userid = ?
              where
                (p.gameid is not null or r.rating is not null)
                and ifnull(r.review, '') = ''
              order by
                greatest(ifnull(p.date_added, '1900-01-01'),
                         ifnull(r.moddate, '1900-01-01')) desc
-             limit 0, 20", $db);
+             limit 0, 20", [$userid, $userid]);
 
         // if we found any results, show them
         $suggcnt = mysql_num_rows($result);
@@ -194,9 +194,8 @@ if (is_null($id))
     errExit("No game was specified in the request.");
 
 // verify that the ID is valid
-$qid = mysql_real_escape_string($id, $db);
-$result = mysql_query("select title, author from games
-    where id = '$qid'", $db);
+$result = mysqli_execute_query($db, "select title, author from games
+    where id = ?", [$id]);
 if (mysql_num_rows($result) == 0)
     errExit("The requested game isn't in the database.");
 
@@ -206,8 +205,8 @@ $author = htmlspecialchars(mysql_result($result, 0, "author"));
 $author = collapsedAuthors($author);
 
 // get the logged-in username
-$result = mysql_query("select name, location, `privileges` from users
-    where id = '$userid'", $db);
+$result = mysqli_execute_query($db,
+    "select name, location, `privileges` from users where id = ?", [$userid]);
 $username = htmlspecialchars(mysql_result($result, 0, "name"));
 $userloc = htmlspecialchars(mysql_result($result, 0, "location"));
 $userpriv = mysql_result($result, 0, "privileges");
@@ -268,10 +267,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['delete'])) {
           <b>This deletes the entire existing review,</b> not just your
           current changes.</b><p><div class=indented>";
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select summary, review, rating, RFlags
          from reviews
-         where gameid = '$qid' and userid = '$userid'", $db);
+         where gameid = ? and userid = ?", [$id, $userid]);
     if (mysql_num_rows($result)) {
         [$oldsummary, $oldreview, $oldrating, $oldFlags] =
             mysql_fetch_row($result);
@@ -321,13 +320,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
     $notFound = false;
     $progress = "DEL1722";
     $result = with_transaction($db, function ($db)
-        use ($qid, $userid, &$notFound, &$progress) {
-        $result = mysql_query(
-            "select id from games where id = '$qid' for update", $db);
+        use ($id, $userid, &$notFound, &$progress) {
+        $result = mysqli_execute_query($db,
+            "select id from games where id = ? for update", [$id]);
         if ($result)
-            $result = mysql_query("select id from reviews
-                where gameid = '$qid' and userid = '$userid'
-                for update", $db);
+            $result = mysqli_execute_query($db, "select id from reviews
+                where gameid = ? and userid = ?
+                for update", [$id, $userid]);
         if (!$result)
             return false;
         if (mysql_num_rows($result) == 0) {
@@ -336,13 +335,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
         }
         $revid = mysql_result($result, 0, "id");
 
-        foreach (["DEL1727" => "delete from ucomments where reviewid = '$revid'",
-                  "DEL1726" => "delete from reviewflags where reviewid='$revid'",
-                  "DEL1724" => "delete from reviewvotes where reviewid='$revid'",
-                  "DEL1725" => "delete from reviewtags where reviewid='$revid'",
-                  "DEL1723" => "delete from reviews where id='$revid'"]
+        foreach (["DEL1727" => "delete from ucomments where reviewid = ?",
+                  "DEL1726" => "delete from reviewflags where reviewid=?",
+                  "DEL1724" => "delete from reviewvotes where reviewid=?",
+                  "DEL1725" => "delete from reviewtags where reviewid=?",
+                  "DEL1723" => "delete from reviews where id=?"]
                  as $progress => $sql) {
-            if (!mysql_query($sql, $db))
+            if (!mysqli_execute_query($db, $sql, [$revid]))
                 return false;
         }
         return true;
@@ -502,26 +501,21 @@ up your existing review for further editing.
         // if $special is zero, it means "none", so make it null
         $qspecial = (int)$special;
         if (is_null($qspecial) || $qspecial == 0)
-            $qspecial = 'NULL';
+            $qspecial = null;
 
         // if $embargoDate is empty, it means a null embargo date
         $qembargoDate =
-            ($embargoDate == "" ? "NULL" :
-             '\''
-             . mysql_real_escape_string(parseDateVal($embargoDate), $db)
-             . '\'');
+            ($embargoDate == "" ? null : parseDateVal($embargoDate));
 
-        // quote the fields - make the text fields null if they're empty
-        $qsummary = mysql_real_escape_string($summary, $db);
-        $qsummary = (trim($qsummary) == "" ? "NULL" : "'$qsummary'");
+        // make the text fields null if they're empty
+        $qsummary = (trim($summary) == "" ? null : $summary);
 
-        $qreview = mysql_real_escape_string($reviewbody, $db);
-        $qreview = (trim($qreview) == "" ? "NULL" : "'$qreview'");
+        $qreview = (trim($reviewbody) == "" ? null : $reviewbody);
 
         // if the rating is zero, it means NULL
         $qrating = (int)$rating;
         if ($qrating == 0)
-            $qrating = 'NULL';
+            $qrating = null;
 
         // set up the new flags
         $qrflags = ($oldVersion ? RFLAG_OLD_VERSION : 0)
@@ -531,20 +525,20 @@ up your existing review for further editing.
         // same review from another connection
         $progress = "LKT675A";
         $result = with_transaction($db, function ($db)
-            use ($qid, $userid, $qsummary, $qreview, $qrating, $qspecial,
+            use ($id, $userid, $qsummary, $qreview, $qrating, $qspecial,
                  $qembargoDate, $qrflags, $tagList, &$progress) {
-            $result = mysql_query(
-                "select id from games where id = '$qid' for update", $db);
+            $result = mysqli_execute_query($db,
+                "select id from games where id = ? for update", [$id]);
             if (!$result || mysql_num_rows($result) == 0)
                 return false;
 
             // look up any existing review by the same user for the same game
             $progress = "SLR675B";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select id, (review is not null) as has_review
                 from reviews
-                where gameid = '$qid' and userid = '$userid'
-                for update", $db);
+                where gameid = ? and userid = ?
+                for update", [$id, $userid]);
             if (!$result)
                 return false;
 
@@ -567,32 +561,36 @@ up your existing review for further editing.
 
                 // update the existing review
                 $progress = "UPD675C";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update reviews
-                       set summary=$qsummary, review=$qreview,
-                         rating=$qrating, special=$qspecial,
-                         embargodate=$qembargoDate, RFlags='$qrflags'
+                       set summary=?, review=?,
+                         rating=?, special=?,
+                         embargodate=?, RFlags=?
                          $setCreateDate
-                       where id='$reviewID'", $db);
+                       where id=?",
+                    [$qsummary, $qreview, $qrating, $qspecial,
+                     $qembargoDate, $qrflags, $reviewID]);
 
                 // if that succeeded, delete any prior tags
                 if ($result) {
                     $progress = "DEL675F";
-                    $result = mysql_query(
-                        "delete from reviewtags where reviewid='$reviewID'", $db);
+                    $result = mysqli_execute_query($db,
+                        "delete from reviewtags where reviewid=?", [$reviewID]);
                 }
 
             } else {
 
                 // no existing review- insert a new row
                 $progress = "INS675D";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "insert into reviews
                        (userid, createdate, moddate, embargodate,
                         summary, review, rating, special, gameid, RFlags)
-                       values ('$userid', now(), now(), $qembargoDate,
-                          $qsummary, $qreview,
-                          $qrating, $qspecial, '$qid', '$qrflags')", $db);
+                       values (?, now(), now(), ?,
+                          ?, ?,
+                          ?, ?, ?, ?)",
+                    [$userid, $qembargoDate, $qsummary, $qreview,
+                     $qrating, $qspecial, $id, $qrflags]);
 
                 // get the new review ID
                 $reviewID = mysql_insert_id($db);
@@ -602,11 +600,11 @@ up your existing review for further editing.
             if ($result && $reviewID) {
                 foreach ($tagList as $t) {
                     $progress = "INS675E";
-                    $t = mysql_real_escape_string($t, $db);
-                    $result = mysql_query(
+                    $result = mysqli_execute_query($db,
                         "insert into reviewtags (reviewid, tag)
-                         values ('$reviewID', '$t')
-                         on duplicate key update tag = tag", $db);
+                         values (?, ?)
+                         on duplicate key update tag = tag",
+                        [$reviewID, $t]);
 
                     if (!$result)
                         break;
@@ -621,7 +619,7 @@ up your existing review for further editing.
         if ($result) {
 
             // if it contains any links, send an admin email about it for spam detection
-            send_admin_email_if_links($reviewbody, "Review of $title by $author", "viewgame?id=$qid");
+            send_admin_email_if_links($reviewbody, "Review of $title by $author", "viewgame?id=$id");
 
             // success - redirect back to the game page
             header("HTTP/1.1 301 Moved Permanently");
@@ -647,11 +645,11 @@ up your existing review for further editing.
 } else {
     // showing the form anew - query up any existing review by this user
     // of this same game
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            id, summary, review, rating, special, embargodate, RFlags
         from reviews
-        where gameid = '$qid' and userid = '$userid'", $db);
+        where gameid = ? and userid = ?", [$id, $userid]);
     if (mysql_num_rows($result)) {
         $rec = mysql_fetch_array($result, MYSQL_ASSOC);
         $isOldReview = 1;
@@ -668,8 +666,8 @@ up your existing review for further editing.
             $embargoDate = date("j-M-Y", strtotime($embargoDate));
 
         // query the tags
-        $result = mysql_query(
-            "select tag from reviewtags where reviewid='$reviewID'", $db);
+        $result = mysqli_execute_query($db,
+            "select tag from reviewtags where reviewid=?", [$reviewID]);
         for ($i = 0, $tags = [] ; $i < mysql_num_rows($result) ; $i++)
             $tags[] = mysql_result($result, $i, "tag");
         $tags = implode(", ", $tags);
@@ -705,7 +703,7 @@ If you haven't written reviews here before, please read our <?php
 
 <?php
 // check for flags
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select
        f.flagger, u.name, f.flagtype, f.notes,
        date_format(f.created, '%M %e, %Y'), r.id
@@ -715,7 +713,7 @@ $result = mysql_query(
        join reviewflags as f on f.reviewid = r.id
        join users as u on u.id = f.flagger
      where
-       f.flagtype = 'S' and g.id = '$qid' and r.userid = '$userid'", $db);
+       f.flagtype = 'S' and g.id = ? and r.userid = ?", [$id, $userid]);
 
 $flagRows = false;
 $rowcnt = mysql_num_rows($result);

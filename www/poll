@@ -12,7 +12,7 @@ include_once "dbconnect.php";
 $db = dbConnect();
 
 // get the poll ID, if provided
-$id = mysql_real_escape_string(get_req_data('id'), $db);
+$id = get_req_data('id');
 
 // we have to be logged in to create, edit, or vote
 $userid = current_user_id();
@@ -36,8 +36,8 @@ $formSuccMsg = false;
 if ($userid && isset($_REQUEST['delPoll'])) {
 
     // retrieve the poll data
-    $result = mysql_query(
-        "select title, `desc`, userid from polls where pollid = '$id'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, `desc`, userid from polls where pollid = ?", [$id]);
 
     if (mysql_num_rows($result) > 0) {
         [$title, $desc, $authid] = mysql_fetch_row($result);
@@ -54,35 +54,35 @@ if ($userid && isset($_REQUEST['delPoll'])) {
                 $progress = "LKT6101";
                 $result = with_transaction($db, function ($db) use ($id, &$progress) {
                     // lock the poll before deleting what refers to it
-                    $result = mysql_query(
-                        "select pollid from polls where pollid = '$id'
-                         for update", $db);
+                    $result = mysqli_execute_query($db,
+                        "select pollid from polls where pollid = ?
+                         for update", [$id]);
 
                     // delete the votes
                     if ($result) {
                         $progress = "DEL6103";
-                        $result = mysql_query(
-                            "delete from pollvotes where pollid = '$id'", $db);
+                        $result = mysqli_execute_query($db,
+                            "delete from pollvotes where pollid = ?", [$id]);
                     }
 
                     if ($result) {
                         $progress = "DEL6105";
-                        $result = mysql_query(
-                            "delete from pollcomments where pollid = '$id'", $db);
+                        $result = mysqli_execute_query($db,
+                            "delete from pollcomments where pollid = ?", [$id]);
                     }
 
                     // delete comments on the poll
                     if ($result) {
                         $progress = "DEL6104";
-                        $result = mysql_query(
+                        $result = mysqli_execute_query($db,
                             "delete from ucomments
-                             where source = 'P' and sourceid = '$id'", $db);
+                             where source = 'P' and sourceid = ?", [$id]);
                     }
 
                     if ($result) {
                         $progress = "DEL6102";
-                        $result = mysql_query(
-                            "delete from polls where pollid = '$id'", $db);
+                        $result = mysqli_execute_query($db,
+                            "delete from polls where pollid = ?", [$id]);
                     }
                     return $result;
                 });
@@ -146,9 +146,9 @@ if ($userid && isset($_REQUEST['delPoll'])) {
 if ($userid && isset($_REQUEST['editPoll'])) {
 
     // retrieve the poll data
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select title, keywords, `desc`, flags, userid
-         from polls where pollid = '$id'", $db);
+         from polls where pollid = ?", [$id]);
 
     if (mysql_num_rows($result) > 0) {
         [$title, $keywords, $desc, $flags, $authid] = mysql_fetch_row($result);
@@ -170,21 +170,16 @@ if ($userid && isset($_REQUEST['editPoll'])) {
                     $flags &= ~POLL_FLAG_LOCKED;
                 }
 
-                // quote them for SQL
-                $qtitle = mysql_real_escape_string($title, $db);
-                $qkeywords = mysql_real_escape_string($keywords, $db);
-                $qdesc = mysql_real_escape_string($desc, $db);
-
                 // try applying changes
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update polls
                      set
-                       title = '$qtitle',
-                       `desc` = '$qdesc',
-                       keywords = '$qkeywords',
-                       flags = $flags
+                       title = ?,
+                       `desc` = ?,
+                       keywords = ?,
+                       flags = ?
                      where
-                       pollid = '$id'", $db);
+                       pollid = ?", [$title, $desc, $keywords, $flags, $id]);
 
                 if ($result) {
                     $formSuccMsg = "Your changes were successfully saved.";
@@ -263,9 +258,6 @@ if (isset($_POST['newPollGo'])) {
     $newKeywords = trim(get_req_data('keywords'));
     $newDesc = get_req_data('desc');
     $newFlags = (get_req_data('anonymous') == 'anonymous') ? POLL_FLAG_ANONYMOUS : 0;
-    $title = mysql_real_escape_string($newTitle, $db);
-    $keywords = mysql_real_escape_string($newKeywords, $db);
-    $desc = mysql_real_escape_string($newDesc, $db);
 
     // validate the form data
     $progress = false;
@@ -293,11 +285,11 @@ if (isset($_POST['newPollGo'])) {
     // create the poll row
     if ($result) {
         $progress = "INS8103";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into polls
              (pollid, title, keywords, `desc`, created, userid, flags)
-             values ('$tuid', '$title', '$keywords', '$desc',
-                     now(), '$userid', $newFlags)", $db);
+             values (?, ?, ?, ?, now(), ?, ?)",
+            [$tuid, $newTitle, $newKeywords, $newDesc, $userid, $newFlags]);
     }
 
     if ($result) {
@@ -307,7 +299,7 @@ if (isset($_POST['newPollGo'])) {
         $url = get_root_url() . "poll?id=$tuid";
 
         // get my user name
-        $result = mysql_query("select name from users where id='$userid'", $db);
+        $result = mysqli_execute_query($db, "select name from users where id=?", [$userid]);
         [$username] = mysql_fetch_row($result);
 
         echo "<h1>New poll created!</h1>"
@@ -366,21 +358,17 @@ if ($userid && $id && isset($_POST['submitVote'])) {
     // final submission form
 
     // get the parameters
-    $gameID = mysql_real_escape_string(get_req_data('gameID'), $db);
+    $gameID = get_req_data('gameID');
     $voteQuote = get_req_data('quickQuote');
     $voteDesc = get_req_data('voteDesc');
 
-    // generate quoted versions
-    $qquote = mysql_real_escape_string($voteQuote, $db);
-    $qdesc = mysql_real_escape_string($voteDesc, $db);
-
     $progress = "LKT7601";
     $result = with_transaction($db, function ($db)
-        use ($id, $gameID, $userid, $qquote, $qdesc, &$progress, &$formErrMsg) {
+        use ($id, $gameID, $userid, $voteQuote, $voteDesc, &$progress, &$formErrMsg) {
         // check that the game exists
         $progress = "VGM7602";
-        $result = mysql_query(
-            "select id from games where id = '$gameID'", $db);
+        $result = mysqli_execute_query($db,
+            "select id from games where id = ?", [$gameID]);
         if (!$result)
             return false;
         if (mysql_num_rows($result) == 0) {
@@ -392,9 +380,9 @@ if ($userid && $id && isset($_POST['submitVote'])) {
 
         // check that the poll exists
         $progress = "VPL7603";
-        $result = mysql_query(
-            "select pollid, flags from polls where pollid = '$id'
-             for update", $db);
+        $result = mysqli_execute_query($db,
+            "select pollid, flags from polls where pollid = ?
+             for update", [$id]);
         if (!$result)
             return false;
         if (mysql_num_rows($result) == 0) {
@@ -414,22 +402,22 @@ if ($userid && $id && isset($_POST['submitVote'])) {
         // if there's already a vote for this user+poll+game, delete it,
         // so that the new vote replaces the old one
         $progress = "RDL7604";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "delete from pollvotes
              where
-                pollid = '$id'
-                and userid = '$userid'
-                and gameid = '$gameID'", $db);
+                pollid = ?
+                and userid = ?
+                and gameid = ?", [$id, $userid, $gameID]);
 
         // if we're good so far, insert the new row
         if ($result) {
             $progress = "INS7605";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "insert into pollvotes
                    (pollid, gameid, userid, quickquote, notes, votedate)
                  values
-                   ('$id', '$gameID', '$userid', '$qquote', '$qdesc', now())",
-                $db);
+                   (?, ?, ?, ?, ?, now())",
+                [$id, $gameID, $userid, $voteQuote, $voteDesc]);
         }
         return $result;
     });
@@ -456,17 +444,17 @@ if ($userid && $id && isset($_POST['submitVote'])) {
 // check for a delete-vote request
 if ($userid && $id && isset($_REQUEST['delVote'])) {
     // get the vote information
-    $gameID = mysql_real_escape_string(get_req_data('delVote'), $db);
-    $result = mysql_query(
+    $gameID = get_req_data('delVote');
+    $result = mysqli_execute_query($db,
         "select v.quickquote, v.notes, p.title, p.flags, g.title, g.author
          from
            pollvotes as v
            join polls as p on p.pollid = v.pollid
            join games as g on g.id = v.gameid
          where
-           v.userid = '$userid'
-           and v.pollid = '$id'
-           and v.gameid = '$gameID'", $db);
+           v.userid = ?
+           and v.pollid = ?
+           and v.gameid = ?", [$userid, $id, $gameID]);
 
     if (mysql_num_rows($result) > 0) {
         [$quickQuote, $notes, $pollTitle, $flags, $gameTitle, $gameAuthor] =
@@ -492,12 +480,12 @@ if ($userid && $id && isset($_REQUEST['delVote'])) {
     // if this is a confirmation request, delete the row, otherwise prompt
     if (!$formErrMsg && ($_POST['confirm'] ?? '') == $gameID) {
 
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "delete from pollvotes
              where
-               userid = '$userid'
-               and pollid = '$id'
-               and gameid = '$gameID'", $db);
+               userid = ?
+               and pollid = ?
+               and gameid = ?", [$userid, $id, $gameID]);
 
         if ($result)
             $formSuccMsg = "Your vote for <i>$gameTitle</i> has been deleted.";
@@ -543,8 +531,8 @@ if ($userid && $id && isset($_REQUEST['delVote'])) {
 if ($userid && $id && isset($_REQUEST['addVote'])) {
 
     // add a game or vote for a game - get the poll info
-    $result = mysql_query(
-        "select title, flags from polls where pollid = '$id'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, flags from polls where pollid = ?", [$id]);
     if (mysql_num_rows($result) == 0) {
         pageHeader("Poll not found");
         echo "<h1>Poll not found</h1>"
@@ -568,12 +556,12 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
     // check for an explicit game TUID in the request
     if (isset($_REQUEST['game'])) {
         // get the game TUID from the request
-        $gameid = mysql_real_escape_string(get_req_data('game'), $db);
+        $gameid = get_req_data('game');
 
         // look up the game
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select title, author, coverart from games
-             where id = '$gameid'", $db);
+             where id = ?", [$gameid]);
         if (mysql_num_rows($result) > 0) {
             [$gameTitle, $gameAuthor, $gArt] = mysql_fetch_row($result);
             $gameTitle = htmlspecialchars($gameTitle);
@@ -587,15 +575,15 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
         }
 
         // look up the existing vote
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                quickquote, notes
              from
                pollvotes
              where
-               pollid = '$id'
-               and gameid = '$gameid'
-               and userid = '$userid'", $db);
+               pollid = ?
+               and gameid = ?
+               and userid = ?", [$id, $gameid, $userid]);
 
         if (mysql_num_rows($result) != 0) {
             // found it - we're editing an existing vote
@@ -647,18 +635,17 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
         // there's no TUID in the request, so we're looking up a title
         $matches = [];
         $gameTitle = get_req_data('addTitle');
-        $qTitle = mysql_real_escape_string($gameTitle, $db);
 
         // try looking up the title as a TUID first
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select id, title, author, coverart from games
-             where id='$qTitle'", $db);
+             where id=?", [$gameTitle]);
         if (mysql_num_rows($result) != 0)
             $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
         // if that didn't work, try it as an IFID
         if (count($matches) == 0) {
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select
                    games.id as games, games.title as title,
                    games.author as author, games.coverart as coverart
@@ -666,7 +653,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
                    ifids
                    join games on games.id = ifids.gameid
                  where
-                   ifids.ifid = '$qTitle'", $db);
+                   ifids.ifid = ?", [$gameTitle]);
 
             if (mysql_num_rows($result) != 0)
                 $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
@@ -674,21 +661,22 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 
         // if that still didn't work, try it as a full-text search, using the
         // words in the title as a list of mandatory boolean-search terms
-        $titleMatch = mysql_real_escape_string(fulltextAllWords($gameTitle, fulltextStopwords($db)), $db);
-        $titleLike = mysql_real_escape_string(quoteSqlLike($gameTitle), $db);
+        $titleMatch = fulltextAllWords($gameTitle, fulltextStopwords($db));
+        $titleLike = quoteSqlLike($gameTitle);
 
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                id, title, author, coverart
              from games
              where
-               title like '%$titleLike'
-               or match (title) against ('$titleMatch' in boolean mode)
+               title like ?
+               or match (title) against (? in boolean mode)
              order by
-               if(title like '$titleLike', 0, 1),
-               if(title like '%$titleLike%', 0, 1),
-               match (title) against ('$titleMatch' in boolean mode) desc",
-            $db);
+               if(title like ?, 0, 1),
+               if(title like ?, 0, 1),
+               match (title) against (? in boolean mode) desc",
+            ["%$titleLike", $titleMatch, $titleLike, "%$titleLike%",
+             $titleMatch]);
 
         $cnt = mysql_num_rows($result);
         for ($i = 0 ; $i < $cnt ; $i++)
@@ -776,16 +764,16 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 if ($userid && isset($_REQUEST['comment'])) {
 
     // retrieve the poll and game data
-    $gameid = mysql_real_escape_string(get_req_data('game'), $db);
-    $result = mysql_query(
+    $gameid = get_req_data('game');
+    $result = mysqli_execute_query($db,
         "select
            p.title, p.`desc`, p.userid, g.title, g.author, c.comments
          from
            polls as p
-           join games as g on g.id = '$gameid'
+           join games as g on g.id = ?
            left outer join pollcomments as c
-             on c.pollid = p.pollid and c.gameid = '$gameid'
-         where p.pollid = '$id'", $db);
+             on c.pollid = p.pollid and c.gameid = ?
+         where p.pollid = ?", [$gameid, $gameid, $id]);
 
     if (mysql_num_rows($result) > 0) {
         [$title, $desc, $authid, $gameTitle, $gameAuthor, $comment] =
@@ -804,20 +792,18 @@ if ($userid && isset($_REQUEST['comment'])) {
                 // use the updated comment from the request
                 $comment = get_req_data('commentText');
 
-                // quote it for SQL
-                $qcomment = mysql_real_escape_string($comment, $db);
-
-                if ($qcomment) {
-                    $result = mysql_query(
+                if ($comment) {
+                    $result = mysqli_execute_query($db,
                         "insert into pollcomments
                            (pollid, gameid, comments)
                          values
-                           ('$id', '$gameid', '$qcomment')
-                         on duplicate key update comments = '$qcomment'", $db);
+                           (?, ?, ?)
+                         on duplicate key update comments = ?",
+                        [$id, $gameid, $comment, $comment]);
                 } else {
-                    $result = mysql_query(
+                    $result = mysqli_execute_query($db,
                         "delete from pollcomments
-                         where pollid = '$id' and gameid = '$gameid'", $db);
+                         where pollid = ? and gameid = ?", [$id, $gameid]);
                 }
 
                 if ($result) {
@@ -949,14 +935,14 @@ administrators can see who voted for what.)
     // View a poll (either human-readable or as RSS)
 
     // look up the poll information
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            p.title, p.`desc`,
            date_format(p.created, '%M %e, %Y'), p.flags, p.userid, u.name
          from
            polls as p
            left outer join users as u on u.id = p.userid
-         where p.pollid = '$id'", $db);
+         where p.pollid = ?", [$id]);
 
     if (mysql_num_rows($result) == 0) {
         pageHeader("Poll not found");
@@ -1000,7 +986,7 @@ administrators can see who voted for what.)
 <?php
 
         // retrieve the votes, newest first
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                v.userid, u.name,
                v.gameid, g.title, g.author,
@@ -1011,10 +997,10 @@ administrators can see who voted for what.)
                join users as u on u.id = v.userid
                join games as g on g.id = v.gameid
              where
-               v.pollid = '$id'
+               v.pollid = ?
                and not u.sandbox
              order by
-               v.votedate desc", $db);
+               v.votedate desc", [$id]);
 
         $pollUrl = rss_encode(htmlspecialchars(
             get_root_url() . "poll?id=$id"));
@@ -1116,7 +1102,8 @@ function expandVote(id)
             . "<hr class=dots><p>";
 
         // add a join for votes by the current user, if there is one
-        $curUserVoteExpr = ($userid ? "sum(v2.userid = '$userid')" : "0");
+        $curUserVoteExpr = ($userid ? "sum(v2.userid = ?)" : "0");
+        $curUserVoteParams = ($userid ? [$userid] : []);
 
         if (isset($_REQUEST['comments'])) {
 
@@ -1134,7 +1121,7 @@ function expandVote(id)
         // if the user is logged in, look up their sandbox
         $curuser = current_user_id();
         if ($curuser) {
-            $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+            $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
             [$sandbox] = mysql_fetch_row($result);
         }
 
@@ -1142,7 +1129,7 @@ function expandVote(id)
         // we're using a tricky self-join from pollvotes v to pollvotes v2 to compute `votecount`
         // for more detail, see https://github.com/iftechfoundation/ifdb-suggestion-tracker/issues/474#issuecomment-2298046695
         // Note that we won't use `votecount` for each row, but only on the first vote for each new game
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                v.userid, u.name, $curUserVoteExpr,
                v.gameid, g.title, g.author, count(v2.gameid) as votecount,
@@ -1163,16 +1150,16 @@ function expandVote(id)
                  on v2.pollid = v.pollid and v2.gameid = v.gameid
                join users as u2 on u2.id = v2.userid
              where
-               v.pollid = '$id'
-               and u.Sandbox in (0, $sandbox)
-               and u2.Sandbox in (0, $sandbox)
+               v.pollid = ?
+               and u.Sandbox in (0, ?)
+               and u2.Sandbox in (0, ?)
              group by
                v.gameid, v.userid
              order by
                votecount desc,
                v.gameid,
                if(ifnull(v.quickquote, '') <> '', 1, 2),
-               v.votedate", $db);
+               v.votedate", [...$curUserVoteParams, $id, $sandbox, $sandbox]);
 
         // fetch all the votes
         for ($i = 0, $cnt = mysql_num_rows($result), $rows = [] ;
@@ -1186,7 +1173,7 @@ function expandVote(id)
         // Structure the query so that the fields are the same as in the
         // vote query, so that we can essentially 'union' the results
         // into the vote results.
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                null, null, 0,
                c.gameid, g.title, g.author, 0,
@@ -1201,8 +1188,8 @@ function expandVote(id)
                left outer join pollvotes as v
                  on v.pollid = c.pollid and v.gameid = c.gameid
              where
-               c.pollid = '$id'
-               and v.pollid is null", $db);
+               c.pollid = ?
+               and v.pollid is null", [$id]);
 
         // fetch all the voteless comments
         for ($i = 0, $cnt2 = mysql_num_rows($result) ; $i < $cnt2 ; $i++)

@@ -16,7 +16,7 @@ $errMsg = false;
 $pageTitle = "Competition Details";
 
 // get the competition ID
-$compID = mysql_real_escape_string(get_req_data("id"), $db);
+$compID = get_req_data("id");
 if (!$compID) {
     $errMsg = "The competition ID is missing from the page request. The "
               . "link you followed to reach this page might be broken.";
@@ -37,7 +37,7 @@ $history = [];
 
 // query the competition's database records
 if (!$errMsg) {
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            c.title as title,
            c.series as series,
@@ -60,7 +60,7 @@ if (!$errMsg) {
            competitions as c
            left outer join users as u on u.id = c.editedby
          where
-           c.compid = '$compID'", $db);
+           c.compid = ?", [$compID]);
 
     if (mysql_num_rows($result) > 0) {
 
@@ -77,21 +77,21 @@ if (!$errMsg) {
     }
 
     // query the divisions
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            divid, divno, divname, divdesc
          from
            compdivs
          where
-           compid = '$compID'
+           compid = ?
          order by
-           divno", $db);
+           divno", [$compID]);
 
     for ($i = 0, $divs = [] ; $i < mysql_num_rows($result) ; $i++)
         $divs[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
     // query the games
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            c.divid as divid, c.gameid as gameid, c.place as place,
            g.title as title, g.author as author
@@ -99,9 +99,9 @@ if (!$errMsg) {
            compgames as c
            left outer join games as g on g.id = c.gameid
          where
-           c.compid = '$compID'
+           c.compid = ?
          order by
-           c.seqno", $db);
+           c.seqno", [$compID]);
 
     for ($i = 0, $games = [] ; $i < mysql_num_rows($result) ; $i++)
         $games[] = mysql_fetch_array($result, MYSQL_ASSOC);
@@ -117,7 +117,7 @@ if (!$errMsg) {
     if ($rss || $historyView || $pagevsn) {
 
         // query the history
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                h.editedby, u.name,
                date_format(h.moddate, '%e-%b-%Y %H:%i'),
@@ -127,9 +127,9 @@ if (!$errMsg) {
                comps_history as h
                left outer join users as u on u.id = h.editedby
              where
-               h.compid = '$compID'
+               h.compid = ?
              order by
-               h.pagevsn desc", $db);
+               h.pagevsn desc", [$compID]);
 
         // load the history records
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++)
@@ -191,11 +191,11 @@ if (!$errMsg) {
 
                 // pull out this game ID
                 $g = $games[$i];
-                $gameid = mysql_real_escape_string($g["gameid"], $db);
+                $gameid = $g["gameid"];
 
                 // look it up
-                $result = mysql_query(
-                    "select title, author from games where id='$gameid'", $db);
+                $result = mysqli_execute_query($db,
+                    "select title, author from games where id=?", [$gameid]);
                 [$title, $author] = mysql_fetch_row($result);
 
                 // patch up the record
@@ -343,11 +343,11 @@ function decodeProfiles($t)
                     PREG_OFFSET_CAPTURE, $ofs) ; )
     {
         // pull out this profile ID
-        $pid = mysql_real_escape_string($match[1][0], $db);
+        $pid = $match[1][0];
 
         // look up this user ID
-        $result = mysql_query(
-            "select name from users where id = '$pid'", $db);
+        $result = mysqli_execute_query($db,
+            "select name from users where id = ?", [$pid]);
         [$pname] = mysql_fetch_row($result);
 
         // make it into a profile link, if we found a match
@@ -538,11 +538,10 @@ if (!$historyView) {
     if ($userid && $userid == $editorID)
     {
         // look for other users in the version history
-        $qedby = mysql_real_escape_string($editorID, $db);
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select count(*) from comps_history
-             where compid = '$compID'
-             and ifnull(editedby, '') <> '$qedby'", $db);
+             where compid = ?
+             and ifnull(editedby, '') <> ?", [$compID, $editorID]);
         [$edcnt] = mysql_fetch_row($result);
         if ($edcnt == 0) {
             $deletePageLink =

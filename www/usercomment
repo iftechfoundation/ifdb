@@ -20,11 +20,10 @@ function getCommentReferencePage($srcID) {
 
 function getCommentReference($db, $srcID)
 {
-    $quid = mysql_real_escape_string($srcID, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select id, name, picture, location
          from users
-         where id = '$quid'", $db);
+         where id = ?", [$srcID]);
 
     if (mysql_num_rows($result) == 0)
         return [false, false, false, true,

@@ -37,7 +37,7 @@ function getNewItems($db, $limit = 10, $itemTypes = NEWITEMS_ALLITEMS, $options 
 
     $sandbox = "(0)";
     if ($curuser) {
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0)
             $sandbox = "(0,$mysandbox)";
@@ -640,8 +640,8 @@ function showNewItemList($db, $first, $last, $items, $options)
                 . "</b></i></a>";
 
             if (!is_null($r['special'])) {
-                $result = mysql_query("select name from specialreviewers
-                    where id = '{$r['special']}'", $db);
+                $result = mysqli_execute_query($db, "select name from specialreviewers
+                    where id = ?", [$r['special']]);
                 echo " - " . mysql_result($result, 0, "name");
             } else {
                 echo ": \""

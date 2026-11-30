@@ -35,11 +35,11 @@ if (isset($_REQUEST['id'])) {
 
     // generate the title in the form "+word1 +word2 ..."
     $title = get_req_data('title');
-    $qtitle = mysql_real_escape_string(fulltextAllWords($title, fulltextStopwords($db)), $db);
+    $ftitle = fulltextAllWords($title, fulltextStopwords($db));
 
     // look up games matching the title
-    $result = mysql_query("select id, title, author from games
-        where match (title) against ('$qtitle' in boolean mode)", $db);
+    $result = mysqli_execute_query($db, "select id, title, author from games
+        where match (title) against (? in boolean mode)", [$ftitle]);
     $rowcnt = mysql_num_rows($result);
 
     if ($rowcnt == 0) {

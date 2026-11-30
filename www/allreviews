@@ -26,12 +26,10 @@ include "reviews.php";
 $specialNames = initSpecialNames($db);
 
 $uid = get_req_data('id');
-$quid = mysql_real_escape_string($uid, $db);
 $errMsg = false;
 $ratings = get_req_data('ratings');
 
 $reqTag = get_req_data('tag');
-$qtag = mysql_real_escape_string($reqTag, $db);
 
 $perPage = 10;
 [$pgAll, $pg] = parse_page(get_req_data('pg'));
@@ -51,8 +49,8 @@ $sortList = [
 $pageTitle = ($ratings == "only" ? "Ratings" :
               ($ratings == "yes" ? "Ratings and Reviews" :
                "Reviews"));
-$result = mysql_query(
-    "select name, location from users where id='$quid'", $db);
+$result = mysqli_execute_query($db,
+    "select name, location from users where id=?", [$uid]);
 if (mysql_num_rows($result) == 0) {
     $errMsg = "The requested user was not found in the database.";
 } else {
@@ -95,12 +93,12 @@ if ($errMsg) {
     echo "</span></div>";
 
     // query this user's review tags
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select distinct tag
          from reviewtags
          join reviews on reviewtags.reviewid = reviews.id
-         where reviews.userid = '$quid'
-         order by tag", $db);
+         where reviews.userid = ?
+         order by tag", [$uid]);
     if (($rowcnt = mysql_num_rows($result)) > 0) {
         // fetch the tags
         for ($tags = [], $i = 0 ; $i < $rowcnt ; $i++)
@@ -114,7 +112,7 @@ if ($errMsg) {
             echo "<span><a href=\"allreviews?id=$uid&tag=$tu\">$td</a></span> ";
         }
 
-        if ($qtag)
+        if ($reqTag)
             echo "<br>...or see <a href=\"allreviews?id=$uid\">"
                 . "all reviews</a> by this member";
 
@@ -127,9 +125,11 @@ if ($errMsg) {
                      "and ifnull(now() >= embargodate, 1)");
 
     $joinTag = $whereTag = "";
-    if ($qtag) {
+    $tagParams = [];
+    if ($reqTag) {
         $joinTag = "join reviewtags on reviewtags.reviewid = reviews.id";
-        $whereTag = "and reviewtags.tag = '$qtag'";
+        $whereTag = "and reviewtags.tag = ?";
+        $tagParams = [$reqTag];
     }
 
     // determine whether we're showing reviews, ratings, or both
@@ -139,11 +139,11 @@ if ($errMsg) {
 
     // determine the total number of reviews this user has written
     // matching our criteria
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
        "select count(*) as c
        from reviews $joinTag
-       where userid = '$quid'
-         $whereReview $whereEmbargo $whereTag", $db);
+       where userid = ?
+         $whereReview $whereEmbargo $whereTag", [$uid, ...$tagParams]);
     $revcnt = mysql_result($result, 0, "c");
 
     if ($pgAll && $revcnt > 0) {
@@ -173,7 +173,7 @@ if ($errMsg) {
     {
         // get my sandbox
         $mysandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0)
             $sandbox = "(0,$mysandbox)";
@@ -215,16 +215,17 @@ if ($errMsg) {
            $joinTag
            left outer join reviewflags on reviewflags.reviewid = reviews.id
          where
-           reviews.userid = '$quid'
+           reviews.userid = ?
            and games.id = reviews.gameid
            $whereReview
            $whereTag
            $whereEmbargo
          group by reviews.id
          order by {$ord[0]}
-         limit $firstOnPage," . $perPage;
+         limit ?, ?";
 
-    $result = mysql_query($sql, $db);
+    $result = mysqli_execute_query($db, $sql,
+        [$uid, ...$tagParams, $firstOnPage, $perPage]);
 
     if (mysql_num_rows($result) == 0) {
         echo "<p><i>This member hasn't written any reviews yet.</i><br>";

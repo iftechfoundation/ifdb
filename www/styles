@@ -474,9 +474,9 @@ if ($setID) {
                 left join users as u2 on u2.id = s.userid
               group by s.stylesheetid
               order by $orderBy
-              limit $firstOnPage, $perPage";
+              limit ?, ?";
 
-    $result = mysql_query($query, $db);
+    $result = mysqli_execute_query($db, $query, [$firstOnPage, $perPage]);
     $rowcnt = mysql_num_rows($result);
     if ($rowcnt == 0) {
         echo "There are currently no member-created style sheets available. "

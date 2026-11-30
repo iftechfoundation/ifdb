@@ -59,10 +59,10 @@
                     $crversion = $c['pagevsn'];
 
                     $gameRatingsView = getGameRatingsView($db);
-                    $result = mysql_query(
+                    $result = mysqli_execute_query($db,
                         "select avgRating, numRatingsInAvg, numRatingsTotal
                          from $gameRatingsView
-                         where gameid = '$crid'", $db);
+                         where gameid = ?", [$c['id']]);
                     if ($result)
                         [$crravg, $crrcnt, $crrtot] =
                             mysql_fetch_row($result);
@@ -178,9 +178,9 @@
             // check to see if we've reviewed this game
             $reviewIt = false;
             if ($curuser) {
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select id from reviews
-                     where gameid='$qid' and userid='$curuser'", $db);
+                     where gameid=? and userid=?", [$id, $curuser]);
                 if (mysql_num_rows($result) > 0) {
                     $reviewIt = "rating a few other games you like";
                 }

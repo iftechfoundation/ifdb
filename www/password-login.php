@@ -72,13 +72,10 @@ function check_credentials($db, $username, $password)
     if (strlen($password) > MAX_PASSWORD_LENGTH)
         return [null, 'too-long', null];
 
-    // set up a quoted version of the user ID
-    $quid = mysql_real_escape_string($username, $db);
-
     // look it up
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select id, password, pswsalt, acctstatus
-        from users where email = '$quid'", $db);
+        from users where email = ?", [$username]);
     if (mysql_num_rows($result) == 0) {
         $reason = throttled_password_check($db, null, $password, null, null);
         return [null, $reason, null];
@@ -257,13 +254,13 @@ function set_password($db, $userid, $psw, $oldhash = null)
 function record_login($db, $usernum)
 {
     // update the last-login time for the user in the database
-    mysql_query("update users set lastlogin = now()
-        where id = '$usernum'", $db);
+    mysqli_execute_query($db, "update users set lastlogin = now()
+        where id = ?", [$usernum]);
 
     // make a note of the last login time, and the incoming IP address
     $ip = $_SERVER['REMOTE_ADDR'];
-    mysql_query("insert into logins (uid, ip, `when`)
-        values ('$usernum', '$ip', now())", $db);
+    mysqli_execute_query($db, "insert into logins (uid, ip, `when`)
+        values (?, ?, now())", [$usernum, $ip]);
 }
 
 ?>

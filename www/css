@@ -11,9 +11,8 @@ header("Content-Type: text/css");
 
 $id = get_req_data('id');
 if ($id) {
-    $id = mysql_real_escape_string($id, $db);
-    $result = mysql_query(
-        "select contents from stylesheets where stylesheetid='$id'", $db);
+    $result = mysqli_execute_query($db,
+        "select contents from stylesheets where stylesheetid=?", [$id]);
     if (mysql_num_rows($result) > 0) {
         $cont = mysql_result($result, 0, "contents");
         echo $cont;

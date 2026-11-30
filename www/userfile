@@ -17,7 +17,6 @@ $db = dbConnect();
 
 // get the user ID and filename from the request parameters
 $userid = get_req_data('u');
-$userid = mysql_real_escape_string($userid, $db);
 $fname = get_req_data('f');
 
 // if there's no user or file, it's not found
@@ -78,10 +77,9 @@ if (preg_match("/^css\/ifdb\.css$/", $fname, $match)) {
 
     // it's a custom style sheet - the filename is the style sheet
     // ID number plus ".css"
-    $ssid = mysql_real_escape_string($match[1], $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select contents, unix_timestamp(modified) from stylesheets
-         where userid = '$userid' and stylesheetid = '$ssid'", $db);
+         where userid = ? and stylesheetid = ?", [$userid, $match[1]]);
     if (mysql_num_rows($result) != 0) {
         // fetch the row
         [$contents, $mtime] = mysql_fetch_row($result);
@@ -101,10 +99,9 @@ if (preg_match("/^css\/ifdb\.css$/", $fname, $match)) {
 
     // custom style sheet image - the filename is the user-specified
     // image name
-    $imgname = mysql_real_escape_string($match[1], $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select picture from stylepics
-         where userid = '$userid' and name = '$imgname'", $db);
+         where userid = ? and name = ?", [$userid, $match[1]]);
     if (mysql_num_rows($result) != 0) {
         $pic = mysql_result($result, 0, "picture");
         $ret = fetch_image($pic, true);
