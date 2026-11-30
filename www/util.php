@@ -2119,8 +2119,7 @@ function tentative_image_shutdown()
 
 // --------------------------------------------------------------------------
 // update an image's copyright status
-function update_image_copyright($id, $userid, $date,
-                                $copyStat, $copyMsg, &$errMsg)
+function update_image_copyright($id, $copyStat, $copyMsg, &$errMsg)
 {
     global $copyrightStatList;
 
@@ -2143,14 +2142,6 @@ function update_image_copyright($id, $userid, $date,
     // generate the SET clause
     $vars = [];
     $params = [];
-    if ($userid !== false) {
-        $vars[] = "userid = ?";
-        $params[] = stringOrNull($userid);
-    }
-    if ($date !== false) {
-        $vars[] = "createdate = ?";
-        $params[] = stringOrNull($date);
-    }
     if ($copyStat !== false) {
         $vars[] = "copystat = ?";
         $params[] = $copyStat;
