@@ -195,16 +195,32 @@ if ($sourceType == 'G') {
               . "that you followed to reach this page might be broken.";
 }
 
-// insert a news row while holding a share lock on its source
-function insertNews($db, $sql, &$sourceGone)
+function supersededMsg($superseder)
 {
-    global $sourceType, $sourceID;
+    global $sourceType, $sourceID, $delete;
+
+    return "The news item you're working on is no longer "
+        . "current - another user might have recently "
+        . "edited or deleted the item. "
+        . "<a href=\"editnews?newsid=$superseder"
+        . "&type=$sourceType&source=$sourceID"
+        . ($delete ? "&delete" : "")
+        . "\">Edit the updated item</a>";
+}
+
+// insert a news row while holding a share lock on its source and
+// exclusive locks on the item it supersedes and that item's original
+function insertNews($db, $sql, &$sourceGone, &$staleMsg)
+{
+    global $sourceType, $sourceID, $newsID, $original;
     $lock = [
         'G' => "select id from games where id = '$sourceID'",
         'C' => "select compid from competitions where compid = '$sourceID'",
     ][$sourceType] ?? null;
-    $sourceGone = false;
-    return with_transaction($db, function ($db) use ($lock, $sql, &$sourceGone) {
+    $sourceGone = $staleMsg = false;
+    return with_transaction($db, function ($db) use ($lock, $sql, $newsID,
+                                                     $original, &$sourceGone,
+                                                     &$staleMsg) {
         if ($lock) {
             $result = mysql_query("$lock lock in share mode", $db);
             if (!$result)
@@ -212,6 +228,29 @@ function insertNews($db, $sql, &$sourceGone)
             $sourceGone = mysql_num_rows($result) == 0;
             if ($sourceGone)
                 return false;
+        }
+        if ($newsID) {
+            $result = mysql_query(
+                "select newsid from news
+                 where newsid in ('$original', '$newsID')
+                 order by newsid for update", $db);
+            if (!$result)
+                return false;
+            if (mysql_num_rows($result) < ($original == $newsID ? 1 : 2)) {
+                $staleMsg = "The specified news item isn't in the database. "
+                            . "The link that you used to reach this page "
+                            . "might be broken.";
+                return false;
+            }
+            $result = mysql_query(
+                "select newsid from news where supersedes = '$newsID'", $db);
+            if (!$result)
+                return false;
+            if (mysql_num_rows($result) > 0) {
+                [$superseder] = mysql_fetch_row($result);
+                $staleMsg = supersededMsg($superseder);
+                return false;
+            }
         }
         return mysql_query($sql, $db);
     });
@@ -326,15 +365,8 @@ if ($newsID && !$errMsg) {
         }
 
         // if there's a superseder, we can't edit this item
-        if ($superseder) {
-            $errMsg = "The news item you're working on is no longer "
-                      . "current - another user might have recently "
-                      . "edited or deleted the item. "
-                      . "<a href=\"editnews?newsid=$superseder"
-                      . "&type=$sourceType&source=$sourceID"
-                      . ($delete ? "&delete" : "")
-                      . "\">Edit the updated item</a>";
-        }
+        if ($superseder)
+            $errMsg = supersededMsg($superseder);
 
         // can't delete an item that's already been deleted
         if ($status == 'D' && $delete) {
@@ -400,7 +432,7 @@ if ($delete && $deleteConfirm) {
             supersedes, original, status)
          values
            ('$sourceType', '$sourceID', '$created', now(), '$curuser',
-            '$newsID', '$original', 'D')", $sourceGone);
+            '$newsID', '$original', 'D')", $sourceGone, $staleMsg);
 
     $show = "status";
     if ($result) {
@@ -408,6 +440,8 @@ if ($delete && $deleteConfirm) {
         $_SESSION['editnews.xactid'] = $xactid;
     } else if ($sourceGone)
         $errMsg = $sourceGoneMsg;
+    else if ($staleMsg)
+        $errMsg = $staleMsg;
     else
         $errMsg = "A database error occurred deleting the new item.";
 
@@ -497,7 +531,7 @@ if ($delete && $deleteConfirm) {
              values
               ('$sourceType', '$sourceID', '$created', now(), '$curuser',
                '$newsID', '$original', 'A',
-               '$qHeadline', '$qBody')", $sourceGone);
+               '$qHeadline', '$qBody')", $sourceGone, $staleMsg);
 
     } else {
 
@@ -512,7 +546,7 @@ if ($delete && $deleteConfirm) {
              values
               ('$sourceType', '$sourceID', now(), now(), '$curuser',
                null, null, 'A',
-               '$qHeadline', '$qBody')", $sourceGone);
+               '$qHeadline', '$qBody')", $sourceGone, $staleMsg);
 
     }
 
@@ -522,6 +556,9 @@ if ($delete && $deleteConfirm) {
         $show = "status";
     } else if ($sourceGone) {
         $errMsg = $sourceGoneMsg;
+        $show = "status";
+    } else if ($staleMsg) {
+        $errMsg = $staleMsg;
         $show = "status";
     } else {
         $errMsg = "An error occurred adding the news item. You might "
