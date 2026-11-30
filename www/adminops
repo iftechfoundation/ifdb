@@ -698,10 +698,6 @@ if (isset($_REQUEST['showimage'])) {
     exit();
 }
 
-$filterTypeMap = [
-    "A" => "Adult Content",
-    "R" => "Review Embargo"];
-
 pageHeader("Administrator Operations");
 
 // check for requests
@@ -1606,167 +1602,6 @@ else if (isset($_REQUEST['users'])) {
 
 
 
-} else if (isset($_REQUEST['delFilter'])) {
-
-    if (isset($_POST['delFilterConfirm'])) {
-
-        echo "*** not yet implemented ***<p><hr class=dots><p>";
-
-    } else {
-
-        $result = mysqli_execute_query($db,
-            "select
-               filterID, filterName, ckBoxName, showName, endDate,
-               filterType, explanation
-             from filters
-             where filterid = ?", [get_req_data('delFilter')]);
-        if (mysql_num_rows($result) > 0) {
-            [$filterID, $filterName, $ckBoxName, $showName, $endDate,
-                $filterType, $explanation] = mysql_fetch_row($result);
-
-            echo "<p><b>Do you really want to delete this filter?</b><br><br>"
-                . "<b>Name:</b> $filterName<br>"
-                . "<b>\"Set\" checkbox label:</b> $ckBoxName<br>"
-                . "<b>\"Opt out\" checkbox label:</b> $showName<br>"
-                . "<b>\"End date:</b> " . ($endDate ? $endDate : "None") . "<br>"
-                . "<b>Filter type:</b> " . $filterTypeMap[$filterType] . "<br>"
-                . "<b>Explanation:</b> " . $explanation . "<br>";
-
-            echo "<form method=post action=\"adminops\">"
-                . "<input type=hidden name=delFilter value=\"$filterID\">"
-                . "<input type=hidden name=delFilterConfirm value=1>"
-                . "<br><button type=submit>Yes, really delete it</button>"
-                . "</form>"
-                . "<p><hr class=dots><p>";
-        }
-    }
-
-} else if (isset($_REQUEST['addFilter'])
-           || isset($_REQUEST['editFilter'])
-           || isset($_REQUEST['addfilterGo'])) {
-
-    $filterID = get_req_data('filterID');
-    $filterName = get_req_data('filterName');
-    $ckBoxName = get_req_data('ckBoxName');
-    $showName = get_req_data('showName');
-    $explanation = get_req_data('explanation');
-    $endDate = get_req_data('endDate');
-    $filterType = get_req_data('filterType');
-    if ($filterType == '')
-        $filterType = 'R';
-
-    $errMsg = false;
-    $showForm = true;
-
-    if ($filterID && !isset($_REQUEST['filterName'])) {
-        $result = mysqli_execute_query($db,
-            "select
-               filterName, ckBoxName, showName, endDate,
-               filterType, explanation
-             from filters
-             where filterid = ?", [$filterID]);
-        if (mysql_num_rows($result) > 0) {
-            [$filterName, $ckBoxName, $showName, $endDate, $filterType,
-                $explanation] = mysql_fetch_row($result);
-        } else {
-            $errMsg = "Filter not found.";
-        }
-    }
-
-    if (isset($_POST['addfilterGo'])) {
-
-        $endDateVal = ($endDate == "" ? null : parseDateVal($endDate));
-
-        if ($endDate == "''")
-            $errMsg .= "Invalid end date - use DD-MON-YYYY format. ";
-
-        if (strpos("AC", $filterType) === false)
-            $errMsg .= "Please select a filter type. ";
-
-        if (!$errMsg) {
-            if ($filterID) {
-                $result = mysqli_execute_query($db,
-                    "update filters
-                     set
-                       filterName = ?,
-                       ckBoxName = ?,
-                       showName = ?,
-                       endDate = ?,
-                       filterType = ?,
-                       explanation = ?
-                     where filterid = ?",
-                    [$filterName, $ckBoxName, $showName, $endDateVal,
-                     $filterType, $explanation, $filterID]);
-            } else {
-                $result = mysqli_execute_query($db,
-                    "insert into filters
-                     (filterName, ckBoxName, showName, endDate, filterType,
-                      explanation)
-                     values (?, ?, ?, ?, ?, ?)",
-                    [$filterName, $ckBoxName, $showName, $endDateVal,
-                     $filterType, $explanation]);
-            }
-            if ($result) {
-                $showForm = false;
-                echo "<span class=success>Filter successfully updated.</span>";
-            } else {
-                $errMsg = "Database error: " . mysql_error($db);
-            }
-        }
-    }
-
-    if ($showForm) {
-    ?>
-
-    <form name="addfilter" action="adminops" method="post">
-
-       <h1>Add a game filter</h1>
-
-       <?php
-          if ($errMsg)
-              echo "<p><span class=errmsg>$errMsg</span><p>";
-       ?>
-
-       <p>Name of the filter:<br>
-       <input type=text size=80 name=filterName
-             value="<?php echo $filterName ?>">
-
-       <p>Checkbox label for <b>setting filter</b> on game page:<br>
-       <input type=text size=80 name=ckBoxName
-             value="<?php echo $ckBoxName ?>">
-
-       <p>Checkbox label for <b>opting out</b> of the filter in a user profile:<br>
-       <input type=text size=80 name=showName
-              value="<?php echo $showName ?>">
-       <input type=hidden name=filterID value="<?php echo $filterID ?>">
-
-       <p>Explanation when the filter hides content on the game page:<br>
-       <textarea name=explanation rows=5 cols=80><?php
-          echo $explanation ?></textarea>
-
-       <p>End date, if applicable:<br>
-       <input type=text size=20 name=endDate value="<?php echo $endDate ?>">
-
-       <p>Filter type:<br>
-       <div class=indented>
-          <label><input type=radio name=filterType value=A id=filterTypeA
-             <?php if ($filterType == 'A') echo "checked" ?>>
-             <label for=filterTypeA> Adult content</label></label><br>
-          <label><input type=radio name=filterType value=R id=filterTypeR
-             <?php if ($filterType == 'R') echo "checked" ?>>
-             <label for=filterTypeR> Review embargo</label></label>
-       </div>
-
-       <p><input type=submit name=addfilterGo value="Save">
-
-    </form>
-
-    <?php
-    }
-
-    echo "<p><hr class=dots><p>";
-
-
 }
 
 else if (isset($_REQUEST['addnews'])) {
@@ -2347,7 +2182,6 @@ function cleanutf8($str)
     <li><a href="adminops?rebuildgametags">Rebuild GAMES.TAGS from GAMETAGS contents</a></li>
     <li><a href="adminops?rebuildgametags2">Rebuild GAMETAGS from GAMES.TAGS</a></li>
     <li><a href="adminops?fixbafs">Fix &lt;A HREF&gt; tags in Baf's Guide reviews</a></li>
-    <li><a href="adminops?filters">View/edit game filter list</a></li>
     <li><a href="adminops?utf8entities">Fix UTF-8 entities in database</a></li>
     <li><a href="adminops?sysinfo">Show server software versions</a></li>
 </ul>
