@@ -2,7 +2,7 @@
 // -------------------------- inbox ----------------------------
 
 // check the inbox
-if ($quid) {
+if ($uid) {
     // $inboxCnt is returned by the queryComments function, which is
     // defined in commentutil.php and called in pagetpl.php
     if ($inboxCnt) {
@@ -14,7 +14,7 @@ if ($quid) {
 
         echo "<div class='headline check-inbox__headline'>"
             . "<span class=headlineRss>"
-            . "<a class=\"rss-icon\" href=\"commentlog?user=$quid&mode=inbox&rss\">"
+            . "<a class=\"rss-icon\" href=\"commentlog?user=" . urlencode($uid) . "&mode=inbox&rss\">"
             . "Your Inbox (RSS)</a>"
             . "</span>"
             . "Your Discussions</div>";
