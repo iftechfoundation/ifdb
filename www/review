@@ -318,41 +318,37 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['confirmDelete'])) {
     // confirm delete - proceed with the deletion
     pageHeader("Delete Review");
 
-    // look up the review ID
-    $result = mysql_query("select id from reviews
-        where gameid = '$qid' and userid = '$userid'", $db);
-    if (mysql_num_rows($result) > 0) {
-        // retrieve the ID
+    $notFound = false;
+    $progress = "DEL1722";
+    $result = with_transaction($db, function ($db)
+        use ($qid, $userid, &$notFound, &$progress) {
+        $result = mysql_query(
+            "select id from games where id = '$qid' for update", $db);
+        if ($result)
+            $result = mysql_query("select id from reviews
+                where gameid = '$qid' and userid = '$userid'
+                for update", $db);
+        if (!$result)
+            return false;
+        if (mysql_num_rows($result) == 0) {
+            $notFound = true;
+            return false;
+        }
         $revid = mysql_result($result, 0, "id");
 
-        $progress = "DEL1724";
-        $result = mysql_query(
-            "delete from reviewvotes where reviewid='$revid'", $db);
-
-        if ($result) {
-            $progress = "DEL1725";
-            $result = mysql_query(
-                "delete from reviewtags where reviewid='$revid'", $db);
+        foreach (["DEL1727" => "delete from ucomments where reviewid = '$revid'",
+                  "DEL1726" => "delete from reviewflags where reviewid='$revid'",
+                  "DEL1724" => "delete from reviewvotes where reviewid='$revid'",
+                  "DEL1725" => "delete from reviewtags where reviewid='$revid'",
+                  "DEL1723" => "delete from reviews where id='$revid'"]
+                 as $progress => $sql) {
+            if (!mysql_query($sql, $db))
+                return false;
         }
+        return true;
+    });
 
-        if ($result) {
-            $progress = "DEL1726";
-            $result = mysql_query(
-                "delete from reviewflags where reviewid='$revid'", $db);
-        }
-
-        if ($result) {
-            $progress = "DEL1727";
-            $result = mysql_query(
-                "delete from ucomments where reviewid = '$revid'", $db);
-        }
-
-        if ($result) {
-            $progress = "DEL1723";
-            $result = mysql_query(
-                "delete from reviews where id='$revid'", $db);
-        }
-
+    if (!$notFound) {
         if ($result)
             echo "<h1>Deleted</h1>"
                 . "The review has been deleted as requested.";
