@@ -63,10 +63,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # History and tags without file contents, to compare with the
-          # production tag.
+          # Full history, to compare with the production tag and to merge
+          # dev's branches. Without file contents, the merges fetch them by
+          # hash, which GitHub can refuse for a force-pushed PR's old commits.
           fetch-depth: 0
-          filter: blob:none
 
       - id: plan
         env:
