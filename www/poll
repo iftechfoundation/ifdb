@@ -807,18 +807,17 @@ if ($userid && isset($_REQUEST['comment'])) {
                 // quote it for SQL
                 $qcomment = mysql_real_escape_string($comment, $db);
 
-                // first, delete any existing comment for this poll+game
-                $result = mysql_query(
-                    "delete from pollcomments
-                     where pollid = '$id' and gameid = '$gameid'", $db);
-
-                // now add the new comment, if it's non-empty
                 if ($qcomment) {
                     $result = mysql_query(
                         "insert into pollcomments
                            (pollid, gameid, comments)
                          values
-                           ('$id', '$gameid', '$qcomment')", $db);
+                           ('$id', '$gameid', '$qcomment')
+                         on duplicate key update comments = '$qcomment'", $db);
+                } else {
+                    $result = mysql_query(
+                        "delete from pollcomments
+                         where pollid = '$id' and gameid = '$gameid'", $db);
                 }
 
                 if ($result) {
