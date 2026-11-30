@@ -96,7 +96,7 @@ if ($setID) {
 
 } else if ($editID) {
     // ------------------- edit one of my style sheets ----------------------
-    $formErrCode = $formErrMsg = false;
+    $formErrCode = $formErrMsg = $formSuccMsg = false;
 
     // if this is a POST, get the values from the request parameters
     $reqTitle = false;

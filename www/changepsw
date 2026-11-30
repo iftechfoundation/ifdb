@@ -11,9 +11,9 @@ include_once "dbconnect.php";
 pageHeader("Change Password", "changepsw.oldpsw");
 
 // read the request parameters
-$oldpsw = $_REQUEST['oldpsw'];
-$psw = $_REQUEST['password'];
-$psw2 = $_REQUEST['password2'];
+$oldpsw = $_REQUEST['oldpsw'] ?? '';
+$psw = $_REQUEST['password'] ?? '';
+$psw2 = $_REQUEST['password2'] ?? '';
 
 // no errors yet
 $errFlagged = false;

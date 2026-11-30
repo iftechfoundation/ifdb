@@ -89,7 +89,10 @@ if (isset($_FILES['uplFile']))
         ];
         error_log("Image upload error: " . $_FILES['uplFile']['error'] . ' ' . $phpFileUploadErrors[$_FILES['uplFile']['error']]);
         $imgName = "";
-        $errMsg = "A network error occurred uploading the file.";
+        if (in_array($_FILES['uplFile']['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE]))
+            $errMsg = "The image you selected for upload is too large. Image uploads are limited to 256k.";
+        else
+            $errMsg = "A network error occurred uploading the file.";
     }
 
     $errMsg = preg_replace("/\\s+/", " ", (string)$errMsg);
@@ -129,6 +132,15 @@ window.parent.imageUploadReady(<?php echo jsStr($btn) ?>);
 <!--
 function uplStart()
 {
+    if (uplFile.files[0] && uplFile.files[0].size > 262144) {
+        uplFile.value = "";
+        window.parent.imageUploadDone(<?php echo jsStr($radio) ?>,
+            <?php echo jsStr($btn) ?>, <?php echo jsStr($fr) ?>,
+            <?php echo jsStr($tab) ?>, "",
+            "The image you selected for upload is too large. Image uploads are limited to 256k.",
+            [], <?php echo $col0 ?>, <?php echo $thumbSize ?>);
+        return;
+    }
     setTimeout(function() {
         document.uplUploadForm.submit();
 

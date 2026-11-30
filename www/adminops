@@ -1344,8 +1344,8 @@ else if (isset($_REQUEST['users'])) {
 
     // check if we're applying changes from the form
     if ($_SERVER['REQUEST_METHOD'] == 'POST'
-           && $_REQUEST['user'] != ""
-           && $_REQUEST['apply'] != "") {
+           && ($_REQUEST['user'] ?? "") != ""
+           && ($_REQUEST['apply'] ?? "") != "") {
 
         // get the request parameters
 
@@ -1361,7 +1361,7 @@ else if (isset($_REQUEST['users'])) {
 
         $privcode = "";
         foreach ($privMap as $k => $v) {
-            if ($_REQUEST["priv-$k"] == $k)
+            if (($_REQUEST["priv-$k"] ?? "") == $k)
                 $privcode .= $k;
         }
 
@@ -1783,6 +1783,7 @@ else if (isset($_REQUEST['addnews'])) {
 
     echo "<h1>Add a Site News item</h1>";
 
+    $title = $ldesc = "";
     if (isset($_POST['go'])) {
 
         // apply the insert
