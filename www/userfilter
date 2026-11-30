@@ -28,7 +28,7 @@ if (!$targetUser)
 if (!$srcpage)
     $srcpage = get_req_data('httpreferer');
 if (!$srcpage)
-    $srcpage = $_SERVER['HTTP_REFERER'];
+    $srcpage = $_SERVER['HTTP_REFERER'] ?? '';
 
 // get the URL-encoded version for use in parameters
 $srcpageParam = urlencode($srcpage);
