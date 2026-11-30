@@ -69,7 +69,7 @@ function getID() {
 // initialize - this fetches the database record for the original game
 function init()
 {
-    global $db, $curuser, $id, $qid, $errMsg, $errCode;
+    global $db, $curuser, $id, $errMsg, $errCode;
 
     // make sure we're connected
     if ($db == false) {
@@ -97,11 +97,7 @@ function init()
             $errMsg .= "Tip: Go to any game's page, and then change the URL to say <strong>similargames</strong> instead of <strong>viewgame</strong>";
             $errCode = "badRequest";
         }
-        return;
     }
-
-    // get the quoted ID
-    $qid = mysql_real_escape_string($id, $db);
 }
 
 //-------------END OF FUNCTIONS------------------------------------------------------
