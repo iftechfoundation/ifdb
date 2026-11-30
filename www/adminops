@@ -173,7 +173,7 @@ if (isset($_REQUEST['domains'])) {
 
             // If the domain is already set to this suspicion level, don't set it again.
             if ($suspicion_level == $new_suspicion_level) {
-                echo "The domain <b>$new_domain</b> was already marked as level ";
+                echo "The domain <b>" . htmlspecialchars($new_domain) . "</b> was already marked as level ";
                 echo "<b>$suspicion_level</b>. No changes were made.";
 
             } else if (($new_suspicion_level == "1") OR ($new_suspicion_level == "2") OR ($new_suspicion_level == "3")) {
@@ -193,7 +193,7 @@ if (isset($_REQUEST['domains'])) {
                     values (?, ?, now(), ?)",
                     [$new_domain, $new_suspicion_level, $userid]); 
 
-                echo "The domain <b>$new_domain</b> has been updated ";
+                echo "The domain <b>" . htmlspecialchars($new_domain) . "</b> has been updated ";
                 echo "to suspicion level <b>$new_suspicion_level</b>.";
 
             } else if ($new_suspicion_level == "not suspicious") {
@@ -212,7 +212,7 @@ if (isset($_REQUEST['domains'])) {
                 values (?, ?, now(), ?)",
                 [$new_domain, $new_suspicion_level, $userid]); 
                 
-                echo "The domain <b>$new_domain</b> has been deleted from ";
+                echo "The domain <b>" . htmlspecialchars($new_domain) . "</b> has been deleted from ";
                 echo "the list of suspicious domains.";
             } // else if ($new_suspicion_level == "not suspicious")
         } // foreach ($matching_suspicious_domains_rows as $row)
@@ -221,7 +221,7 @@ if (isset($_REQUEST['domains'])) {
             // User has entered a domain that's not in the current list of suspicious domains.
             if ($new_suspicion_level == "not suspicious") {
                 // The user tried to delete a domain that's not on the list.
-                echo "The domain <b>$new_domain</b> was not on the current list of ";
+                echo "The domain <b>" . htmlspecialchars($new_domain) . "</b> was not on the current list of ";
                 echo "suspicious domains, so it could not be deleted.";
             
             } else if (($new_suspicion_level == "1") OR ($new_suspicion_level == "2") OR ($new_suspicion_level == "3")) {
@@ -240,7 +240,7 @@ if (isset($_REQUEST['domains'])) {
                 values (?, ?, now(), ?)",
                 [$new_domain, $new_suspicion_level, $userid]);
 
-                echo "The domain <b>$new_domain</b> has now been added to ";
+                echo "The domain <b>" . htmlspecialchars($new_domain) . "</b> has now been added to ";
                 echo "the list of suspicious domains. Its suspicion level ";
                 echo "is <b>$new_suspicion_level</b>.";
             } // else if (($new_suspicion_level == "1") OR ($new_suspicion_level == "2") OR ($new_suspicion_level == "3"))       
