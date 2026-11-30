@@ -74,22 +74,22 @@ function showHiddenFields()
         $fmtwebsite, $fmticon, $fmtclass, $fmtext;
 
     echo "<input type=hidden name=id value=\""
-        . htmlspecialcharx($fmtid) . "\">"
+        . htmlspecialchars($fmtid) . "\">"
         . "<input type=hidden name=externid value=\""
-        . htmlspecialcharx($externid) . "\">"
+        . htmlspecialchars($externid) . "\">"
         . "<input type=hidden name=edit value=1>"
         . "<input type=hidden name=fmtname value=\""
-        . htmlspecialcharx($fmtname) . "\">"
+        . htmlspecialchars($fmtname) . "\">"
         . "<input type=hidden name=desc value=\""
-        . htmlspecialcharx($fmtdesc) . "\">"
+        . htmlspecialchars($fmtdesc) . "\">"
         . "<input type=hidden name=website value=\""
-        . htmlspecialcharx($fmtwebsite) . "\">"
+        . htmlspecialchars($fmtwebsite ?? '') . "\">"
         . "<input type=hidden name=icon value=\""
-        . htmlspecialcharx($fmticon) . "\">"
+        . htmlspecialchars($fmticon) . "\">"
         . "<input type=hidden name=extension value=\""
-        . htmlspecialcharx($fmtext) . "\">"
+        . htmlspecialchars($fmtext ?? '') . "\">"
         . "<input type=hidden name=fmtclass value=\""
-        . htmlspecialcharx($fmtclass) . "\">";
+        . htmlspecialchars($fmtclass ?? '') . "\">";
 }
 
 // get the old settings for the selected format
@@ -244,11 +244,11 @@ if ($geticon) {
         $pgtitle = ($fmtid == "new"
                     ? "New Format" : "$fmtname - Edit Format");
         ?>
-        <h1><?php echo htmlspecialcharx($pgtitle)?></h1>
+        <h1><?php echo htmlspecialchars($pgtitle)?></h1>
 
         <a href="fileformat">Return to File Format List</a><br>
         <a href="fileformat?id=<?php echo $fmtid ?>">Return to the
-           <?php echo htmlspecialcharx($fmtname) ?> overview</a><br><br><br>
+           <?php echo htmlspecialchars($fmtname) ?> overview</a><br><br><br>
 
         <form name="editfmt" id="editfmt" method="post"
               action="fileformat?id=<?php echo $fmtid ?>">
@@ -263,7 +263,7 @@ if ($geticon) {
                  <td>
                      <input type=text name=fmtname id=fmtname
                          size=50 value="<?php
-                             echo htmlspecialcharx($fmtname) ?>">
+                             echo htmlspecialchars($fmtname) ?>">
                      <br>
                      <span class=details>
                         This is the name of the file format as shown to users:
@@ -281,7 +281,7 @@ if ($geticon) {
                  </td>
                  <td>
                     <input type=text name=externid id=externid value="<?php
-                      echo htmlspecialcharx($externid)?>">
+                      echo htmlspecialchars($externid)?>">
                     <br>
                     <span class=details>
                        Alphanumeric, up to 16 characters. This is the
@@ -303,7 +303,7 @@ if ($geticon) {
                  </td>
                  <td>
                     <input type=text name=extension id=extension value="<?php
-                        echo htmlspecialcharx($fmtext)?>">
+                        echo htmlspecialchars($fmtext ?? '')?>">
                     <br>
                     <span class=details>
                        Space-separated list of filename suffixes commonly
@@ -322,7 +322,7 @@ if ($geticon) {
                  </td>
                  <td>
                     <textarea name=desc id=desc rows=5 cols=60><?php
-                        echo htmlspecialcharx($fmtdesc)
+                        echo htmlspecialchars($fmtdesc)
                     ?></textarea>
                     <br>
                     <span class=details>
@@ -343,7 +343,7 @@ if ($geticon) {
                  <td>
                     <input type=text name=website id=website
                       size=50 value="<?php
-                         echo htmlspecialcharx($fmtwebsite) ?>">
+                         echo htmlspecialchars($fmtwebsite ?? '') ?>">
                  </td>
               </tr>
 
@@ -404,10 +404,10 @@ if ($geticon) {
         // not editing - just show the format description
         pageHeader("Format Details");
         $pgtitle = "$fmtname - Details";
-        echo "<h1>" . htmlspecialcharx($pgtitle) . "</h1>"
-            . "<b>External ID:</b> " . htmlspecialcharx($externid) . "<br>"
-            . "<b>Format Name:</b> " . htmlspecialcharx($fmtname) . "<br>"
-            . "<b>Extensions:</b> " . htmlspecialcharx($fmtext) . "<br>";
+        echo "<h1>" . htmlspecialchars($pgtitle) . "</h1>"
+            . "<b>External ID:</b> " . htmlspecialchars($externid) . "<br>"
+            . "<b>Format Name:</b> " . htmlspecialchars($fmtname) . "<br>"
+            . "<b>Extensions:</b> " . htmlspecialchars($fmtext ?? '') . "<br>";
         if ($fmtclass == "G" && $externid != "tads3web" && $externid != "hypertextgame") {
             echo "<b>Description:</b> Requires " . $fmtdesc . ".<br>";
         } else {
@@ -460,9 +460,9 @@ if ($geticon) {
     $cnt = mysql_num_rows($result);
     for ($i = 0 ; $i < $cnt ; $i++) {
         $id = mysql_result($result, $i, "id");
-        $exts = htmlspecialcharx(mysql_result($result, $i, "extension"));
-        $extid = htmlspecialcharx(mysql_result($result, $i, "externid"));
-        $name = htmlspecialcharx(mysql_result($result, $i, "fmtname"));
+        $exts = htmlspecialchars(mysql_result($result, $i, "extension") ?? '');
+        $extid = htmlspecialchars(mysql_result($result, $i, "externid"));
+        $name = htmlspecialchars(mysql_result($result, $i, "fmtname"));
         $desc = mysql_result($result, $i, "desc");
         $icon = mysql_result($result, $i, "icon");
         $formatclass = mysql_result($result, $i, "fmtclass");

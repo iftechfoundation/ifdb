@@ -795,7 +795,7 @@ if (is_null(getID()) && get_req_data('ifid') != "") {
     <p>IFDB doesn't have a listing matching the <?php
 echo helpWinLink("help-ifid", "IFID");
     ?>
-    "<?php echo htmlspecialcharx(get_req_data('ifid')) ?>."  This
+    "<?php echo htmlspecialchars(get_req_data('ifid')) ?>."  This
     could mean one of several things:
 
     <ul class=doublespace>
@@ -811,8 +811,8 @@ echo helpWinLink("help-ifid", "IFID");
                echo " based on the title:<ul>";
                foreach ($titleSearch as $t) {
                    $sid = $t['id'];
-                   $stitle = htmlspecialcharx($t['title']);
-                   $sauthor = htmlspecialcharx($t['author']);
+                   $stitle = htmlspecialchars($t['title']);
+                   $sauthor = htmlspecialchars($t['author']);
                    echo "<li><a href=\"viewgame?id=$sid\">$stitle</a>, "
                        . "by $sauthor";
                }
@@ -1016,7 +1016,7 @@ foreach ($authorList as $i => $au) {
         if (mysql_num_rows($result) != 0) {
             // build this profile link
             $hpro = urlencode($pro);
-            $proName = htmlspecialcharx(mysql_result($result, 0, "name"));
+            $proName = htmlspecialchars(mysql_result($result, 0, "name"));
             $proLink .= " </b><a class=authorProfileLink "
                         . "href=\"showuser?id=$hpro\" "
                         . "title=\"View $proName's profile\">profile</a><b>";
@@ -1025,7 +1025,7 @@ foreach ($authorList as $i => $au) {
 
     // quote the author's name for display and use in the search HREF
     $uau = urlencode($au);
-    $dau = htmlspecialcharx($au);
+    $dau = htmlspecialchars($au);
 
     // show the link
     echo "$conj<a href=\"search?searchfor=author%3A$uau\">$dau</a>$proLink";
@@ -1061,13 +1061,13 @@ if (!isEmpty($genre)) {
                             if (!isEmpty($website) && $showExternalLinksAnchor) {
                                 if ($playOnlineButton) {
                                     echo "<div class=\"viewgame__externalLinksDiv\"><span class='viewgame__externalLinksAnchor'>$playOnlineButton | </span>"
-                                        . "<a href=\"".htmlspecialcharx($website)."\">Web Site</a>"
+                                        . "<a href=\"".htmlspecialchars($website)."\">Web Site</a>"
                                         . "<span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
                                 } else {
-                                    echo "<div class=\"viewgame__externalLinksDiv\"><a href=\"".htmlspecialcharx($website)."\">Web Site</a><span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
+                                    echo "<div class=\"viewgame__externalLinksDiv\"><a href=\"".htmlspecialchars($website)."\">Web Site</a><span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
                                 }
                             } else if (!isEmpty($website)) {
-                                echo "<div><a href=\"".htmlspecialcharx($website)."\">Web Site</a></div>";
+                                echo "<div><a href=\"".htmlspecialchars($website)."\">Web Site</a></div>";
                             } else {
                                 if ($playOnlineButton) {
                                     echo "<div class='viewgame__externalLinksAnchor viewgame__externalLinksDiv'>$playOnlineButton | "
@@ -1490,9 +1490,9 @@ if ($embargoCnt > 0)
             while ([$compID, $compTitle, $compDivName, $compPlace] =
                     mysql_fetch_row($result))
             {
-                $compTitle = htmlspecialcharx($compTitle);
-                $compDivName = htmlspecialcharx($compDivName);
-                $compPlace = htmlspecialcharx($compPlace);
+                $compTitle = htmlspecialchars($compTitle ?? '');
+                $compDivName = htmlspecialchars($compDivName ?? '');
+                $compPlace = htmlspecialchars($compPlace ?? '');
 
                 // build the comp link
                 $comp = "<a href=\"viewcomp?id=$compID\">$compTitle</a>";
@@ -1566,7 +1566,7 @@ if ($embargoCnt > 0)
     while ([$ivsn, $ieditor, $ieditorname, $idate, $deltas, $ispam] =
             mysql_fetch_row($result)) {
         // make the user name safe for display
-        $ieditorname = htmlspecialcharx($ieditorname);
+        $ieditorname = htmlspecialchars($ieditorname ?? '');
 
         // set up the linked user name
         if ($ieditor)
@@ -1787,11 +1787,11 @@ if ($embargoCnt > 0)
             foreach ($srevs as $srev) {
                 // get this row
                 $rating = $srev['rating'];
-                $headline = htmlspecialcharx($srev['headline']);
+                $headline = htmlspecialchars($srev['headline'] ?? '');
                 $review = $srev['summary'];
                 $specialname = $srev['specialname'];
                 $code = $srev['code'];
-                $xsrc = htmlspecialcharx($srev['sourcename']);
+                $xsrc = htmlspecialchars($srev['sourcename'] ?? '');
                 $xsrcurl = $srev['sourceurl'];
                 $xurl = $srev['url'];
 

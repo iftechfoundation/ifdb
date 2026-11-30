@@ -50,8 +50,8 @@ if (mysql_num_rows($result) == 0) {
 }
 
 [$flaggerName, $notes, $reviewOwner] = mysql_fetch_row($result);
-$flaggerName = htmlspecialcharx($flaggerName);
-$notes = htmlspecialcharx($notes);
+$flaggerName = htmlspecialchars($flaggerName);
+$notes = htmlspecialchars($notes ?? '');
 
 $flagNames = ['S' => "Spoilers"];
 $flagName = $flagNames[$flagType];

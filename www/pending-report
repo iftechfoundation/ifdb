@@ -71,8 +71,8 @@ varPageHeader("IF Archive Pending Links", false, false);
 foreach ($results as $result) {
     ?>
         <tr>
-            <td><a href="/viewgame?id=<?=$result['gameid']?>"><?= htmlspecialcharx($result['title']) ?></a></td>
-            <td><?= htmlspecialcharx($result['file']) ?></td>
+            <td><a href="/viewgame?id=<?=$result['gameid']?>"><?= htmlspecialchars($result['title'] ?? '') ?></a></td>
+            <td><?= htmlspecialchars($result['file']) ?></td>
             <td><?= $result['moddate'] ?></td>
             <td><?= $result['url'] ?></td>
         </tr>

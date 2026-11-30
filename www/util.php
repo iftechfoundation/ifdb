@@ -80,7 +80,7 @@ function serialize_xml($array) {
         if ($attrs = $value['_attrs'] ?? null) {
             $attrs_parts = [];
             foreach ($attrs as $akey => $avalue) {
-                $avalue = htmlspecialcharx($avalue);
+                $avalue = htmlspecialchars($avalue);
                 $attrs_parts[] = " {$akey}=\"{$avalue}\"";
             }
             $attrs_str = implode('', $attrs_parts);
@@ -101,7 +101,7 @@ function serialize_xml($array) {
             $parts[] = serialize_xml($value);
         } else {
             if (is_string($value)) {
-                $value = htmlspecialcharx($value);
+                $value = htmlspecialchars($value);
             } else if (is_bool($value)) {
                 $value = $value ? 'yes' : 'no';
             }
@@ -125,16 +125,6 @@ function approx_utf8($str)
             "\xEF\xBF\xBDs"],
         ["'", "'", " - ", "...", "'s"],
         $str);
-}
-
-/**
- * htmlspecialchars() replacement that also coerces null to ''.
- *
- * @deprecated Use htmlspecialchars() instead. TODO delete.
- */
-function htmlspecialcharx($str)
-{
-    return htmlspecialchars($str ?? '');
 }
 
 // sometimes we want to display long file names containing underscores
@@ -540,18 +530,18 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
 <html>
 <head>
    <?php echoStylesheetLink(); ?>
-   <title><?php echo htmlspecialcharx($page_title) ?></title>
+   <title><?php echo htmlspecialchars($page_title) ?></title>
 </head>
 <body>
 <div class=main>
-   <img src="showimage?id=<?php echo urlencode($imageID) ?>" alt="<?php echo htmlspecialcharx($large_cover_alt_text) ?>">
+   <img src="showimage?id=<?php echo urlencode($imageID) ?>" alt="<?php echo htmlspecialchars($large_cover_alt_text) ?>">
    <?php
       if ($copymsg || ($copystat && isset($copyrightStatList[$copystat]))
           || $username || $created) {
           echo "<p><hr class=dots><div class=details>";
 
           if ($copymsg)
-              echo "<p>" . htmlspecialcharx($copymsg) . "<br>";
+              echo "<p>" . htmlspecialchars($copymsg) . "<br>";
 
           if (isset($copyrightStatList[$copystat]))
               echo $copyrightStatList[$copystat] . "<br>";
@@ -568,7 +558,7 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
               echo "<p>Uploaded to IFDB";
               if ($username) {
                   echo " by <a href=\"showuser?id=$userid\">"
-                      . htmlspecialcharx($username) . "</a>";
+                      . htmlspecialchars($username) . "</a>";
               }
               if ($created)
                   echo " on $created";
@@ -822,7 +812,7 @@ function showSortingControls($formName, $dropName, $sortMap, $curSortBy,
     // add the hidden fields
     foreach ($hidden as $id => $val)
         echo "<input type=hidden name=\"$id\" value=\""
-            . htmlspecialcharx($val) . "\">";
+            . htmlspecialchars($val) . "\">";
 
     // end the form
     echo "</form>";

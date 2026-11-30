@@ -351,7 +351,7 @@ function getGameInfo($db, $id, $curuser, $requestVersion, &$errMsg, &$errCode)
     $result = mysqli_execute_query($db, "select name from users
         where id = ?", [$editedbyid]);
     $editedbyname = ($result && mysql_num_rows($result))
-                    ? htmlspecialcharx(mysql_result($result, 0, "name"))
+                    ? htmlspecialchars(mysql_result($result, 0, "name"))
                     : "";
 
     // get the ratings view for the current user's sandbox

@@ -56,8 +56,8 @@ if (count($recs) >= 2) {
         // get the fields from the game record
         $r = $recs[$i];
         $gameid = $r['id'];
-        $title = htmlspecialcharx($r['title']);
-        $author = htmlspecialcharx($r['author']);
+        $title = htmlspecialchars($r['title']);
+        $author = htmlspecialchars($r['author']);
         $author = collapsedAuthors($author);
         $hasart = $r['hasart'];
         $pagevsn = $r['pagevsn'];

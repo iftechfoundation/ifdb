@@ -37,8 +37,8 @@ if ($gameID) {
         "select title, author from games where id = '$qGameID'", $db);
     if ($result) {
         [$gTitle, $gAuthor] = mysql_fetch_row($result);
-        $gTitle = htmlspecialcharx($gTitle);
-        $gAuthor = htmlspecialcharx($gAuthor);
+        $gTitle = htmlspecialchars($gTitle ?? '');
+        $gAuthor = htmlspecialchars($gAuthor ?? '');
     }
 }
 
@@ -60,8 +60,8 @@ if ($targetID) {
         "select title, author from games where id = '$qTargetID'", $db);
     if ($result) {
         [$targetTitle, $targetAuthor] = mysql_fetch_row($result);
-        $targetTitle = htmlspecialcharx($targetTitle);
-        $targetAuthor = htmlspecialcharx($targetAuthor);
+        $targetTitle = htmlspecialchars($targetTitle ?? '');
+        $targetAuthor = htmlspecialchars($targetAuthor ?? '');
     }
 }
 
@@ -119,7 +119,7 @@ if ($editMode) {
         echo $searchForm;
 
         // show the matches
-        echo "<p>Search matches for \"" . htmlspecialcharx($searchFor)
+        echo "<p>Search matches for \"" . htmlspecialchars($searchFor)
             . "\":<br><div class=indented>";
 
         // build the title as a list of mandatory words for boolean search
@@ -158,8 +158,8 @@ if ($editMode) {
             // show the results
             for ($i = 0 ; $i < $rowcnt ; $i++) {
                 [$sid, $stitle, $sauthor] = mysql_fetch_row($result);
-                $stitle = htmlspecialcharx($stitle);
-                $sauthor = htmlspecialcharx($sauthor);
+                $stitle = htmlspecialchars($stitle);
+                $sauthor = htmlspecialchars($sauthor);
 
                 echo "<p><a href=\"viewgame?id=$sid\"><i>$stitle</i></a>, "
                     . "by $sauthor - "
@@ -209,9 +209,9 @@ if ($editMode) {
                 mysql_fetch_row($result);
 
             // quote it for display
-            $tTitle = htmlspecialcharx($tTitle);
-            $tAuthor = htmlspecialcharx($tAuthor);
-            $tNotes = htmlspecialcharx($tNotes);
+            $tTitle = htmlspecialchars($tTitle);
+            $tAuthor = htmlspecialchars($tAuthor);
+            $tNotes = htmlspecialchars($tNotes ?? '');
 
             // format it for display
             $oldRec = "<a href=\"viewgame?id=$targetID\"><i>$tTitle</i></a>"
@@ -387,9 +387,9 @@ if ($editMode) {
                 [$sid, $stitle, $sauthor, $notes, $created] =
                     mysql_fetch_row($result);
 
-                $stitle = htmlspecialcharx($stitle);
-                $sauthor = htmlspecialcharx($sauthor);
-                $notes = htmlspecialcharx($notes);
+                $stitle = htmlspecialchars($stitle);
+                $sauthor = htmlspecialchars($sauthor);
+                $notes = htmlspecialchars($notes ?? '');
 
                 // show it
                 echo "<p><a href=\"viewgame?id=$sid\"><i>$stitle</i></a>, "
@@ -544,8 +544,8 @@ if ($editMode) {
         $rec = $recs[$i];
         [$toID, $toTitle, $toAuthor, $toDesc, $toArt, $toVersion, $toRating] = $rec;
 
-        $toTitle = htmlspecialcharx($toTitle);
-        $toAuthor = htmlspecialcharx($toAuthor);
+        $toTitle = htmlspecialchars($toTitle);
+        $toAuthor = htmlspecialchars($toAuthor);
         [$toDesc, $len, $trunc] = summarizeHtml($toDesc, 210);
         $toDesc = fixDesc($toDesc);
 
@@ -586,8 +586,8 @@ if ($editMode) {
                 $toUserID, $toUserName, $toNotes, $toCreated] = $u;
 
             // quote things
-            $toUserName = htmlspecialcharx($toUserName);
-            $toNotes = htmlspecialcharx($toNotes);
+            $toUserName = htmlspecialchars($toUserName);
+            $toNotes = htmlspecialchars($toNotes ?? '');
 
             // get the condensed notes
             [$toNotesS, $len, $trunc] = summarizeHtml($toNotes, 20);

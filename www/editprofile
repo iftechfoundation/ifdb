@@ -72,21 +72,21 @@ function showHiddenFields()
         $emailcaptcha, $emailcloaked, $offsite, $accessibility, $game_filter;
 
     echo "<input type=hidden name=email value=\""
-          . htmlspecialcharx($email) . "\">"
+          . htmlspecialchars($email) . "\">"
         . "<input type=hidden name=email2 value=\""
-          . htmlspecialcharx($email2) . "\">"
+          . htmlspecialchars($email2) . "\">"
         . "<input type=hidden name=dname value=\""
-          . htmlspecialcharx($dname) . "\">"
+          . htmlspecialchars($dname) . "\">"
         . "<input type=hidden name=pubemail value=\""
-          . htmlspecialcharx($pubemail) . "\">"
+          . htmlspecialchars($pubemail) . "\">"
         . "<input type=hidden name=location value=\""
-          . htmlspecialcharx($loc) . "\">"
+          . htmlspecialchars($loc) . "\">"
         . "<input type=hidden name=profile value=\""
-          . htmlspecialcharx($profile) . "\">"
+          . htmlspecialchars($profile) . "\">"
         . "<input type=hidden name=profilepic value=\""
-          . htmlspecialcharx($pic) . "\">"
+          . htmlspecialchars($pic) . "\">"
         . "<input type=hidden name=noexes value=\""
-          . htmlspecialcharx($noExes) . "\">"
+          . htmlspecialchars($noExes) . "\">"
         . "<input type=hidden name=plpub value=\""
           . ($playlistPub ? 1 : 0) . "\">"
         . "<input type=hidden name=wlpub value=\""
@@ -101,11 +101,11 @@ function showHiddenFields()
         . "<input type=hidden name=offsite value=\"$offsite\">"
         . "<input type=hidden name=accessibility value=\"$accessibility\">"
         . "<input type=hidden name=game_filter value=\""
-        . htmlspecialcharx($game_filter) . "\">"
+        . htmlspecialchars($game_filter) . "\">"
         . "<input type=hidden name=mirror value=\""
-        . htmlspecialcharx($mirror) . "\">"
+        . htmlspecialchars($mirror) . "\">"
         . "<input type=hidden name=defaultos value=\""
-        . htmlspecialcharx($defaultOS) . "\">";
+        . htmlspecialchars($defaultOS) . "\">";
 }
 
 include_once "dbconnect.php";
@@ -489,14 +489,14 @@ function saveChanges()
                    . "<a href=\"". get_root_url() . "showuser"
                    . "?id=$usernum&unlock=1\">"
                    .     get_root_url() . "showuser?id=$usernum&unlock=1</a>"
-                   . "<br>User email: " . htmlspecialcharx($email)
-                   . "<br>Screen name: " . htmlspecialcharx($dname)
-                   . "<br>Location: " . htmlspecialcharx($loc)
+                   . "<br>User email: " . htmlspecialchars($email)
+                   . "<br>Screen name: " . htmlspecialchars($dname)
+                   . "<br>Location: " . htmlspecialchars($loc)
                    . "<br>IP address: ". $_SERVER['REMOTE_ADDR']
                    . "<br>Akismet judgment: " . ($akIsSpam ? "Spam" : "Okay")
                    . "<br>Profile status: "
                    .    "$newprostat ({$proStatMap[$newprostat]})"
-                   . "<p>Profile text: " . htmlspecialcharx($profile)
+                   . "<p>Profile text: " . htmlspecialchars($profile)
                    . "<p><a href=\"{$adminUrl}\">"
                    . "Manage user profile status</a>"
                    . "<br><br>";
@@ -526,7 +526,7 @@ function saveChanges()
 ?>
 
 <p>You have entered a new email address: "<?php
-    echo htmlspecialcharx($email) ?>"
+    echo htmlspecialchars($email) ?>"
 
 <p>If you proceed with this change, you'll have to verify that you're
 the owner of the new address.  The activation procedure is the same as
@@ -703,7 +703,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <input type="text" name="email" id="email" size=30
-                  value="<?php echo htmlspecialcharx($email) ?>">
+                  value="<?php echo htmlspecialchars($email) ?>">
          </td>
       </tr>
 
@@ -713,7 +713,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <input type="text" name="email2" id="email2" size=30
-                  value="<?php echo htmlspecialcharx($email2) ?>">
+                  value="<?php echo htmlspecialchars($email2) ?>">
          </td>
       </tr>
    </table>
@@ -743,7 +743,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <input type="text" name="dname" id="dname" size=30
-                  value="<?php echo htmlspecialcharx($dname) ?>">
+                  value="<?php echo htmlspecialchars($dname) ?>">
             <br><span class=microhelp>Required - this is the name shown
                for your reviews, lists, etc.
          </td>
@@ -776,7 +776,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <input type="text" name="location" id="location" size=30
-                  value="<?php echo htmlspecialcharx($loc) ?>">
+                  value="<?php echo htmlspecialchars($loc) ?>">
             <br><span class=microhelp>Optional. For example,
                 "San Diego, California," "Barcelona, Spain" </span>
          </td>
@@ -789,7 +789,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <input type="text" name="pubemail" id="pubemail" size=30
-                  value="<?php echo htmlspecialcharx($pubemail) ?>"><br>
+                  value="<?php echo htmlspecialchars($pubemail ?? '') ?>"><br>
             <label><input type="checkbox" name="emailcaptcha"
                      id="emailcaptcha" value="1"
                    <?php if ($emailcaptcha) echo "checked"
@@ -847,7 +847,7 @@ captchaSupportScripts($captchaKey);
          </td>
          <td>
             <textarea name="profile" id="profile" rows=10 cols=60><?php
-                  echo htmlspecialcharx($profile);
+                  echo htmlspecialchars($profile ?? '');
             ?></textarea>
          </td>
       </tr>
@@ -983,7 +983,7 @@ captchaSupportScripts($captchaKey);
    way to make sure that games are kid-friendly.
 </span>
 <p><label for='game_filter'>Game filter:</label>
-<input type='text' name='game_filter' id='game_filter' maxlength=150 size=40 value="<?php echo htmlspecialcharx($game_filter) ?>">
+<input type='text' name='game_filter' id='game_filter' maxlength=150 size=40 value="<?php echo htmlspecialchars($game_filter ?? '') ?>">
 
 </div>
 

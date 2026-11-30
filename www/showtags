@@ -104,7 +104,7 @@ if (count($tags) == 0) {
         foreach ($tags as $t) {
             $freq = $t['freq'];
             $tag = $t['tag'];
-            echo "  <option value=\"".htmlspecialcharx($tag) . "\"></option>\n";
+            echo "  <option value=\"".htmlspecialchars($tag) . "\"></option>\n";
         }
         echo "</datalist>\n";
         exit();
@@ -155,7 +155,7 @@ if (count($tags) == 0) {
             $freq = $t['freq'];
             $tag = $t['tag'];
             $age = $t['age'];
-            $td = htmlspecialcharx($tag);
+            $td = htmlspecialchars($tag);
             $tu = urlencode($tag);
             $siz = calcDistBin($freq, $freqBins);
             $color = calcDistBin($age, $ageBins);
@@ -204,7 +204,7 @@ if (count($tags) == 0) {
         foreach ($tags as $t) {
             $freq = $t['freq'];
             $tag = $t['tag'];
-            $td = htmlspecialcharx($tag);
+            $td = htmlspecialchars($tag);
             $tu = urlencode($tag);
             echo "<div>"
                 . "<font size=2>"

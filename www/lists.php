@@ -5,9 +5,9 @@ include_once "commentutil.php";
 
 function listMatchItem($match, $num, $showArt, $rating, $hrefTarget)
 {
-    $id = htmlspecialcharx($match['id']);
-    $title = htmlspecialcharx($match['title']);
-    $author = htmlspecialcharx($match['author']);
+    $id = htmlspecialchars($match['id']);
+    $title = htmlspecialchars($match['title']);
+    $author = htmlspecialchars($match['author']);
     $author = collapsedAuthors($author);
     $pubyear = $match['pubyear'];
     $art = $showArt && $match['hasart'];
@@ -50,9 +50,9 @@ function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
                      $showComments, $showFlagged)
 {
     // fix up the items for display
-    $ownername = htmlspecialcharx($ownername);
-    $ownerloc = htmlspecialcharx($ownerloc);
-    $title = htmlspecialcharx($title);
+    $ownername = htmlspecialchars($ownername);
+    $ownerloc = htmlspecialchars($ownerloc);
+    $title = htmlspecialchars($title);
     $desc = fixdesc($desc);
 
     // show the list name, author, and overview

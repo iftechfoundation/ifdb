@@ -34,7 +34,7 @@ if (mysql_num_rows($result) == 0) {
     [$title, $desc, $moddate,
         $ownerID, $ownerName, $ownerLoc] = mysql_fetch_row($result);
 
-    $pageTitle = htmlspecialcharx($title) . " - Recommended List";
+    $pageTitle = htmlspecialchars($title) . " - Recommended List";
 
     // load the list contents
     $result = mysql_query(

@@ -58,7 +58,7 @@ if (mysql_num_rows($result) == 0) {
 } else {
     [$username, $location] = mysql_fetch_row($result);
 
-    $pageTitle .= " by ". htmlspecialcharx($username);
+    $pageTitle .= " by ". htmlspecialchars($username);
 }
 
 pageHeader($pageTitle, false, false);
@@ -70,7 +70,7 @@ if ($errMsg) {
     echo "<h1>$pageTitle</h1>";
 
     if ($reqTag)
-        echo "<h2>" . htmlspecialcharx($reqTag) . "</h2>";
+        echo "<h2>" . htmlspecialchars($reqTag) . "</h2>";
 
     echo "<a href=\"showuser?id=$uid\">View this member's profile</a><br><br>";
 
@@ -110,7 +110,7 @@ if ($errMsg) {
         echo "<span class='details allreviews__tags'>View this member's reviews by tag: ";
         foreach ($tags as $t) {
             $tu = urlencode($t);
-            $td = htmlspecialcharx($t);
+            $td = htmlspecialchars($t);
             echo "<span><a href=\"allreviews?id=$uid&tag=$tu\">$td</a></span> ";
         }
 
@@ -272,8 +272,8 @@ if ($errMsg) {
 
             // display the game information
             $gameid = $rec['gameid'];
-            $title = htmlspecialcharx($rec['title']);
-            $author = htmlspecialcharx($rec['author']);
+            $title = htmlspecialchars($rec['title']);
+            $author = htmlspecialchars($rec['author']);
             $author = collapsedAuthors($author);
             echo $headlineDiv
                 . "<a href=\"viewgame?id=$gameid\"><b><i>$title</i></b></a>"
