@@ -223,7 +223,6 @@ if ($extraLink && isset($extraLinkMap[$extraLink])) {
 }
 
 $tTerm = get_req_data('tterm');
-$qterm = mysql_real_escape_string($term, $db);
 
 $hrefTerm = ($term ? $term : $tTerm);
 $hrefTerm = urlencode($hrefTerm);

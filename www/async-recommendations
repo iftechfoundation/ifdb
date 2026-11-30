@@ -10,7 +10,6 @@ include_once "commentutil.php";
 $db = dbConnect();
 
 $uid = current_user_id();
-$quid = mysql_real_escape_string($uid, $db);
 
 $loggedIn = (bool)$uid;
 $debugflag = get_req_data('debug') == 'yesDebug';
