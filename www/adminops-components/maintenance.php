@@ -44,7 +44,8 @@ if (isset($_REQUEST['cleanpix'])) {
                 && ($newpix = $_REQUEST[$fld]) != ""
                 && (strcasecmp($newpix, "none") == 0 || isset($pix[$newpix])))
             {
-                $pix[$newpix] += 1;
+                if (isset($pix[$newpix]))
+                    $pix[$newpix] += 1;
                 $newpix = (strcasecmp($newpix, "none") == 0
                            ? null : $newpix);
                 $result2 = mysqli_execute_query($db,
@@ -106,7 +107,8 @@ if (isset($_REQUEST['cleanpix'])) {
                 && ($newpix = $_REQUEST[$fld]) != ""
                 && (strcasecmp($newpix, "none") == 0 || isset($pix[$newpix])))
             {
-                $pix[$newpix] += 1;
+                if (isset($pix[$newpix]))
+                    $pix[$newpix] += 1;
                 $deltas["coverart"] = (strcasecmp($newpix, "none") == 0
                                        ? "" : $newpix);
                 $result2 = mysqli_execute_query($db,
