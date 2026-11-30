@@ -25,8 +25,8 @@ $result = mysql_query(
     "select name, location from users
     where id = '$userid'", $db);
 [$username, $userloc] = mysql_fetch_row($result);
-$username = htmlspecialcharx($username);
-$userloc = htmlspecialcharx($userloc);
+$username = htmlspecialchars($username);
+$userloc = htmlspecialchars($userloc);
 $adminPriv = check_admin_privileges($db, $userid);
 
 // no errors/status yet
@@ -161,7 +161,7 @@ if ($compID == "new") {
         $oldRec = mysql_fetch_array($result, MYSQL_ASSOC);
 
         // set the page title
-        $pageTitle = htmlspecialcharx($oldRec["title"]) . " - Edit";
+        $pageTitle = htmlspecialchars($oldRec["title"] ?? '') . " - Edit";
 
         // query the division list
         $result = mysql_query(
@@ -1105,9 +1105,9 @@ function showHiddenFields($which)
 
         // show the secret fields
         echo "<input type='hidden' name='pagevsn' value='"
-            . htmlspecialcharx($dispRec["pagevsn"]) . "'>"
+            . htmlspecialchars($dispRec["pagevsn"]) . "'>"
             . "<input type='hidden' name='id' value='"
-            . htmlspecialcharx($compID) . "'>";
+            . htmlspecialchars($compID) . "'>";
 
         // show the basic form fields
         for ($i = 0 ; $i < count($fields) ; $i++) {
@@ -1117,7 +1117,7 @@ function showHiddenFields($which)
 
             // display the hidden field for it
             echo "<input type='hidden' name='$colname' value=\""
-                . htmlspecialcharx($dispRec[$colname]) . "\">";
+                . htmlspecialchars($dispRec[$colname] ?? '') . "\">";
         }
     }
 
@@ -1130,9 +1130,9 @@ function showHiddenFields($which)
 
             // decode this division record
             $div = $divs[$i];
-            $divID = htmlspecialcharx($div["divid"]);
-            $divName = htmlspecialcharx($div["divname"]);
-            $divDesc = htmlspecialcharx($div["divdesc"]);
+            $divID = htmlspecialchars($div["divid"]);
+            $divName = htmlspecialchars($div["divname"] ?? '');
+            $divDesc = htmlspecialchars($div["divdesc"] ?? '');
 
             // write the hidden fields
             echo "<input type='hidden' name='divid$i' value=\"$divID\">"
@@ -1150,11 +1150,11 @@ function showHiddenFields($which)
 
             // decode this game record
             $game = $games[$i];
-            $gameid = htmlspecialcharx($game["gameid"]);
-            $gamediv = htmlspecialcharx($game["divid"]);
-            $place = htmlspecialcharx($game["place"]);
-            $title = htmlspecialcharx($game["title"]);
-            $author = htmlspecialcharx($game["author"]);
+            $gameid = htmlspecialchars($game["gameid"]);
+            $gamediv = htmlspecialchars($game["divid"]);
+            $place = htmlspecialchars($game["place"] ?? '');
+            $title = htmlspecialchars($game["title"]);
+            $author = htmlspecialchars($game["author"]);
 
             // write the hidden fields
             echo "<input type='hidden' name='gameid$i' "
@@ -1626,9 +1626,9 @@ function activateListeners(divno, model)
     // start the form
     echo "<p><form name=\"editcomp\" method=\"post\" action=\"editcomp\">"
         . "<input type='hidden' name='pagevsn' value='"
-        . htmlspecialcharx($dispRec["pagevsn"]) . "'>"
+        . htmlspecialchars($dispRec["pagevsn"]) . "'>"
         . "<input type='hidden' name='id' value='"
-        . htmlspecialcharx($compID) . "'>"
+        . htmlspecialchars($compID) . "'>"
         . "<table class='gamedataform' border=0>";
 
     // show the basic fields
@@ -1648,11 +1648,11 @@ function activateListeners(divno, model)
         // display it
         if ($colname == "desc") {
             echo "<textarea name=\"$colname\" id=\"$colname\" "
-                . "rows=15 cols=$len>" . htmlspecialcharx($curval)
+                . "rows=15 cols=$len>" . htmlspecialchars($curval)
                 . "</textarea>";
         } else {
             echo "<input type=\"text\" name=\"$colname\" id=\"$colname\" "
-                . "size=$len value=\"" . htmlspecialcharx($curval) . "\">";
+                . "size=$len value=\"" . htmlspecialchars($curval) . "\">";
         }
 
         // add the error detail
@@ -1685,9 +1685,9 @@ function activateListeners(divno, model)
 
         // decode this division record
         $div = $divs[$i];
-        $divID = htmlspecialcharx($div["divid"]);
-        $divName = htmlspecialcharx($div["divname"]);
-        $divDesc = htmlspecialcharx($div["divdesc"]);
+        $divID = htmlspecialchars($div["divid"]);
+        $divName = htmlspecialchars($div["divname"] ?? '');
+        $divDesc = htmlspecialchars($div["divdesc"] ?? '');
 
         // display it - we just need a set of hidden fields to retain
         // the division information on posting, plus an empty <DIV>

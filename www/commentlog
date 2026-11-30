@@ -73,7 +73,7 @@ if (!$userid || mysql_num_rows($result) == 0) {
 // fetch the target user's name
 [$username, $gender, $caughtUpDate, $acctStatus] =
    mysql_fetch_row($result);
-$username = htmlspecialcharx($username);
+$username = htmlspecialchars($username);
 
 // check for inactive users
 if (($curuser && $curuser == $userid) || $adminPrivate)
@@ -255,7 +255,7 @@ if ($userid == $curuser
         . "action=\"commentlog\">"
         . "<input type=hidden name=mode value=\"$mode\">"
         . "<input type=hidden name=catchUp value=\""
-        . htmlspecialcharx($newestDate) . "\">"
+        . htmlspecialchars($newestDate) . "\">"
         . "</form>";
     $dispDate = date("F j, Y", strtotime($caughtUpDate));
 
@@ -317,12 +317,12 @@ for ($i = 0 ; $i < count($comments) ; $i++) {
         echo "<item>\r\n"
             . "<title>" .rss_encode($title)
             . "</title>\r\n"
-            . "<description>" . rss_encode(htmlspecialcharx($desc))
+            . "<description>" . rss_encode(htmlspecialchars($desc))
             . "</description>\r\n"
-            . "<link>" . rss_encode(htmlspecialcharx($link))
+            . "<link>" . rss_encode(htmlspecialchars($link))
             . "</link>\r\n"
             . "<pubDate>$pubDate</pubDate>\r\n"
-            . "<guid>" . rss_encode(htmlspecialcharx($link))
+            . "<guid>" . rss_encode(htmlspecialchars($link))
             . "</guid>\r\n"
             . "</item>\r\n";
 
@@ -340,7 +340,7 @@ for ($i = 0 ; $i < count($comments) ; $i++) {
             $privLabel = "<span class=details><b>Private message to "
                 . ($cprivate === $curuser ? "you" :
                    "<a href=\"showuser?id=$cprivate\">"
-                   . htmlspecialcharx($privateToName ?? $cprivate) . "</a>")
+                   . htmlspecialchars($privateToName ?? $cprivate) . "</a>")
                 . "</b></span><br>";
         }
 

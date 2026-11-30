@@ -34,7 +34,7 @@ function replyError($status, $code, $msg)
 {
     http_response_code($status);
     replyXml("<error><code>$code</code><message>"
-             . htmlspecialcharx(processError($msg))
+             . htmlspecialchars(processError($msg))
              . "</message></error>");
 }
 
@@ -682,7 +682,7 @@ if ($saveErrMsg) {
         $errlist[] = "<detail><field>{$colMap[$col][0]}</field>"
                      . "<desc>{$colMap[$col][1]}</desc>"
                      . "<error>"
-                     . htmlspecialcharx(implode("; ", processError($msg)))
+                     . htmlspecialchars(implode("; ", processError($msg)))
                      . "</error></detail>";
     }
     if ($saveErrCode == "DataValidation") {
@@ -691,7 +691,7 @@ if ($saveErrMsg) {
     replyXml("<error>"
              . "<code>$saveErrCode</code>"
              . "<message>"
-             . htmlspecialcharx(processError($saveErrMsg))
+             . htmlspecialchars(processError($saveErrMsg))
              . "</message>"
              . implode("", $errlist)
              . "</error>");

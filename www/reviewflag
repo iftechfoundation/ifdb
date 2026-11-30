@@ -192,7 +192,7 @@ if (!$confirm || $errMsg || $succMsg) {
 
         . "<b>Explain why you're flagging this review:</b><br> "
         . "<textarea cols=80 rows=5 name=\"notes\">"
-        . htmlspecialcharx($notes)
+        . htmlspecialchars($notes)
         . "</textarea><br>"
         . "<p>"
         . "<input type=submit name=okbutton value=\"Submit flag\">"

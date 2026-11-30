@@ -40,8 +40,8 @@ function showCommentReference($db, $rec)
     if ($rec) {
 
         [$uid, $name, $pic, $loc] = $rec;
-        $name = htmlspecialcharx($name);
-        $loc = htmlspecialcharx($loc);
+        $name = htmlspecialchars($name);
+        $loc = htmlspecialchars($loc);
 
         echo "<p><hr class=dots>You are commenting on this member's profile:<p>";
         if ($pic)

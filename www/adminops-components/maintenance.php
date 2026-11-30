@@ -78,7 +78,7 @@ if (isset($_REQUEST['cleanpix'])) {
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         $id = mysql_result($result, $i, "id");
         $vsn = mysql_result($result, $i, "pagevsn");
-        $title = htmlspecialcharx(mysql_result($result, $i, "title"));
+        $title = htmlspecialchars(mysql_result($result, $i, "title"));
         $deltas = unserialize(mysql_result($result, $i, "deltas"));
         $art = (isset($deltas["coverart"])
                 ? adjustImageName($deltas["coverart"]) : "");
@@ -227,8 +227,8 @@ if (isset($_REQUEST['cleanpix'])) {
                mysql_fetch_row($result);
 
             $sid = mysql_real_escape_string($sid, $db);
-            $name = htmlspecialcharx($name);
-            $email = htmlspecialcharx($email);
+            $name = htmlspecialchars($name);
+            $email = htmlspecialchars($email);
 
             $bg = (($i % 2) == 0) ? "evenRow" : "oddRow";
             echo "<tr class=\"$bg;\">"
@@ -397,7 +397,7 @@ if (isset($_REQUEST['cleanpix'])) {
         // get this game ID and tag list
         $gameid = mysql_result($result, $i, "id");
         $tags = explode(",", mysql_result($result, $i, "tags"));
-        $title = htmlspecialcharx(mysql_result($result, $i, "title"));
+        $title = htmlspecialchars(mysql_result($result, $i, "title"));
 
         // load the corresponding GAMETAGS list
         $tresult = mysql_query(
@@ -415,7 +415,7 @@ if (isset($_REQUEST['cleanpix'])) {
 
         if (count($missingTags) != 0) {
             echo "$title ($gameid): missing tags { "
-                . htmlspecialcharx(implode(",", $missingTags))
+                . htmlspecialchars(implode(",", $missingTags))
                 . " }<br>";
         }
     }

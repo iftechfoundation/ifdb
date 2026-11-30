@@ -70,9 +70,9 @@ if ($newsID) {
         if ($histp) {
             $sourceInfo =
                 "This is a history of updates to the news item \""
-                . htmlspecialcharx($hLatest[8])
+                . htmlspecialchars($hLatest[8] ?? '')
                 . "\", originally posted by "
-                . htmlspecialcharx($hOldest[7])
+                . htmlspecialchars($hOldest[7])
                 . " on "
                 . str_replace("/\s+\d+:\d+\s+[AP]M$/", "", $hOldest[4])
                 . ".";
@@ -101,8 +101,8 @@ if ($sourceType == "G") {
 
         // build the source item reference
         [$gtitle, $gauthor] = mysql_fetch_row($result);
-        $gtitle = htmlspecialcharx($gtitle);
-        $gauthor = htmlspecialcharx($gauthor);
+        $gtitle = htmlspecialchars($gtitle);
+        $gauthor = htmlspecialchars($gauthor);
 
         $ginfo = "<a href=\"viewgame?id=$sourceID\"><i>$gtitle</i><a>, "
                  . "by $gauthor";
@@ -139,7 +139,7 @@ if ($sourceType == "G") {
 
         // build the source item reference
         [$ctitle] = mysql_fetch_row($result);
-        $ctitle = htmlspecialcharx($ctitle);
+        $ctitle = htmlspecialchars($ctitle ?? '');
 
         $cinfo = "<a href=\"viewcomp?id=$sourceID\">$ctitle<a>";
 
@@ -200,8 +200,8 @@ if ($errMsg) {
                 $headline, $body] = $hist[$i];
 
             // quote items for display
-            $username = htmlspecialcharx($username);
-            $headline = htmlspecialcharx($headline);
+            $username = htmlspecialchars($username);
+            $headline = htmlspecialchars($headline ?? '');
             $body = fixDesc($body, FixDescSpoiler);
 
             // for deletions, show a special headline
@@ -259,14 +259,14 @@ if ($errMsg) {
             $origUserID, $origUserName] = $h;
 
         // fix up fields for display
-        $headline = htmlspecialcharx($headline);
+        $headline = htmlspecialchars($headline ?? '');
         $body = fixDesc($body, FixDescSpoiler);
-        $userName = htmlspecialcharx($userName);
-        $origUserName = htmlspecialcharx($origUserName);
+        $userName = htmlspecialchars($userName);
+        $origUserName = htmlspecialchars($origUserName);
 
         // if it was deleted, show the old headline
         if ($status == 'D') {
-            $headline = "[Deleted Item] " . htmlspecialcharx($prvHeadline);
+            $headline = "[Deleted Item] " . htmlspecialchars($prvHeadline);
         } else {
             $updated = "updated";
         }
@@ -355,10 +355,10 @@ if ($errMsg) {
                 = mysql_fetch_row($result);
 
             // fix up fields for display
-            $headline = htmlspecialcharx($headline);
+            $headline = htmlspecialchars($headline ?? '');
             $body = fixDesc($body, FixDescSpoiler);
-            $userName = htmlspecialcharx($userName);
-            $origUserName = htmlspecialcharx($origUserName);
+            $userName = htmlspecialchars($userName);
+            $origUserName = htmlspecialchars($origUserName);
 
             // figure the byline
             $updated = ($status == 'D' ? "deleted" : "updated");

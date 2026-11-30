@@ -38,7 +38,7 @@ function genNewUserAdminLinks($actcode)
     ];
     $forms = [];
     $buttons = [];
-    $actcode = htmlspecialcharx($actcode);
+    $actcode = htmlspecialchars($actcode ?? '');
     foreach ($actions as [$c, $label, $prompt]) {
         $forms[] = "<form id=\"useradmin-$c\" method=\"post\" "
             . "action=\"userconfirm\">"

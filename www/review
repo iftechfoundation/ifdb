@@ -97,8 +97,8 @@ if (isset($_REQUEST['browse']))
                 [$id, $title, $author, $pgid, $rating] =
                     mysql_fetch_row($result);
 
-                $title = htmlspecialcharx($title);
-                $author = htmlspecialcharx($author);
+                $title = htmlspecialchars($title);
+                $author = htmlspecialchars($author);
                 $author = collapsedAuthors($author);
                 $mode = [];
                 if ($pgid) $mode[] = "on your play list";
@@ -135,7 +135,7 @@ if (isset($_REQUEST['browse']))
           }
        ?>
        <input type="text" name="searchFor" size=60 value="<?php
-          echo htmlspecialcharx($searchFor);
+          echo htmlspecialchars($searchFor);
        ?>">
        <input type="submit" name="searchGo" value="Search">
     </form>
@@ -148,7 +148,7 @@ if (isset($_REQUEST['browse']))
             doSearch($db, $searchFor, "game", "rel", "limit 0, 10", false, 1);
 
         // show the results
-        $term = htmlspecialcharx($searchFor);
+        $term = htmlspecialchars($searchFor);
         if ($errMsg)
             echo "<span class=errmsg>$errMsg</span>";
         else if ($rowcnt == 0)
@@ -171,8 +171,8 @@ if (isset($_REQUEST['browse']))
             {
                 $row = $rows[$i];
                 $id = $row['id'];
-                $title = htmlspecialcharx($row['title']);
-                $author = htmlspecialcharx($row['author']);
+                $title = htmlspecialchars($row['title']);
+                $author = htmlspecialchars($row['author']);
                 $author = collapsedAuthors($author);
                 echo "<p><a href=\"review?id=$id&userid=$userid\"><i>$title</i></a>, "
                     . "by $author <span class='details review__links'>"
@@ -201,15 +201,15 @@ if (mysql_num_rows($result) == 0)
     errExit("The requested game isn't in the database.");
 
 // get the game's title and author
-$title = htmlspecialcharx(mysql_result($result, 0, "title"));
-$author = htmlspecialcharx(mysql_result($result, 0, "author"));
+$title = htmlspecialchars(mysql_result($result, 0, "title"));
+$author = htmlspecialchars(mysql_result($result, 0, "author"));
 $author = collapsedAuthors($author);
 
 // get the logged-in username
 $result = mysql_query("select name, location, `privileges` from users
     where id = '$userid'", $db);
-$username = htmlspecialcharx(mysql_result($result, 0, "name"));
-$userloc = htmlspecialcharx(mysql_result($result, 0, "location"));
+$username = htmlspecialchars(mysql_result($result, 0, "name"));
+$userloc = htmlspecialchars(mysql_result($result, 0, "location"));
 $userpriv = mysql_result($result, 0, "privileges");
 
 // clear out some fields
@@ -240,23 +240,23 @@ function addHiddenItems()
 
    ?>
    <input type="hidden" name="isOld" value="<?php
-      echo htmlspecialcharx($isOldReview) ?>">
+      echo htmlspecialchars($isOldReview) ?>">
    <input type="hidden" name="rating" value="<?php
-      echo htmlspecialcharx($rating) ?>">
+      echo htmlspecialchars($rating) ?>">
    <input type="hidden" name="summary" value="<?php
-      echo htmlspecialcharx($summary) ?>">
+      echo htmlspecialchars($summary) ?>">
    <input type="hidden" name="reviewbody" value="<?php
-      echo htmlspecialcharx($reviewbody) ?>">
+      echo htmlspecialchars($reviewbody) ?>">
    <input type="hidden" name="special" value="<?php
-      echo htmlspecialcharx($special) ?>">
+      echo htmlspecialchars($special) ?>">
    <input type="hidden" name="embargoDate" value="<?php
-      echo htmlspecialcharx($embargoDate) ?>">
+      echo htmlspecialchars($embargoDate) ?>">
    <input type="hidden" name="tags" value="<?php
-      echo htmlspecialcharx($tags) ?>">
+      echo htmlspecialchars($tags) ?>">
    <input type="hidden" name="oldVersion" value="<?php
-      echo htmlspecialcharx($oldVersion) ?>">
+      echo htmlspecialchars($oldVersion) ?>">
    <input type="hidden" name="omitAvg" value="<?php
-      echo htmlspecialcharx($omitAvg) ?>">
+      echo htmlspecialchars($omitAvg) ?>">
    <?php
 }
 
@@ -282,7 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['delete'])) {
 
     echo "<b>$title</b>, by $author<br>"
         . showStars($oldrating)
-        . "<b>" . htmlspecialcharx($oldsummary) . "</b><br>"
+        . "<b>" . htmlspecialchars($oldsummary ?? '') . "</b><br>"
         . fixDesc(markdownMultilineText($oldreview), FixDescSpoiler | FixDescDemoteHeadings);
 
     echo "</div><form name=\"confirmdelete\" method=\"post\" "
@@ -451,7 +451,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             . "<p>Here's how your review will look on the game page."
             . "<br><br><hr><br>"
             . showStars($rating)
-            . " <b>" . htmlspecialcharx($summary) . "</b><br>"
+            . " <b>" . htmlspecialchars($summary) . "</b><br>"
             . "<span class=details>"
             .   "by <a href=\"showuser?id=$userid\">$username</a>"
             . ($userloc != "" ? " ($userloc)" : "")
@@ -459,7 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             . fixDesc($parsedReview, FixDescSpoiler | FixDescDemoteHeadings);
 
         if (trim($tags) != "")
-            echo "<p><b>Tags:</b> " . htmlspecialcharx($tags);
+            echo "<p><b>Tags:</b> " . htmlspecialchars($tags);
 
         if ($embargoDate) {
             if (strtotime($embargoDate) < strtotime("now")){
@@ -687,7 +687,7 @@ pageHeader("Write a Review");
 by <?php echo $author ?><br>
 
 <p><span class=notes>
-   <a href="viewgame?id=<?php echo htmlspecialcharx($id) ?>">
+   <a href="viewgame?id=<?php echo htmlspecialchars($id) ?>">
       Click here</a> to return to the game's home page (without saving
       any changes)
    </span>
@@ -776,7 +776,7 @@ else if (isset($errDetail['summary']))
 
      <b>2. Give your review a title:</b><br>
         <input type="text" size=80 name="summary" id="summary" value="<?php
-            echo htmlspecialcharx($summary) ?>">
+            echo htmlspecialchars($summary ?? '') ?>">
 
    </p>
    <p>
@@ -806,7 +806,7 @@ if (isset($missingFields['reviewbody']))
             echo helpWinLink("help-review#spoilertags", "Hiding Spoilers");
         ?></i></div>
     </div>
-    <textarea name="reviewbody" rows=15><?php echo htmlspecialcharx($reviewbody) ?></textarea>
+    <textarea name="reviewbody" rows=15><?php echo htmlspecialchars($reviewbody ?? '') ?></textarea>
    </p>
    <p>
 <?php
@@ -815,7 +815,7 @@ if (isset($errDetail['tags']))
 ?>
      <b>4. Tag your review:</b><br>
      <input type="text" name="tags" id="tags" size=80 value="<?php
-        echo htmlspecialcharx($tags) ?>"><br>
+        echo htmlspecialchars($tags) ?>"><br>
      <span class=notes>Optional.
         Tags let you arrange your reviews into collections
         that other members can view. For example, you could tag all of
@@ -935,8 +935,8 @@ if ($flagRows) {
     foreach ($flagRows as $row) {
         // unpack the row
         [$fUserID, $fUserName, $fType, $fNotes, $fDate, $fRevID] = $row;
-        $fUserName = htmlspecialcharx($fUserName);
-        $fNotes = htmlspecialcharx($fNotes);
+        $fUserName = htmlspecialchars($fUserName);
+        $fNotes = htmlspecialchars($fNotes ?? '');
         $fTypeName = $flagNames[$fType];
 
         // show it

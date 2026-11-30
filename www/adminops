@@ -51,14 +51,14 @@ if (isset($_REQUEST['adminemail'])) {
         }
     } else {
         echo "<h1>Preview mail</h1>";
-        echo "<p>To: " . htmlspecialcharx($to);
-        echo "<p>Subject: " . htmlspecialcharx($_POST['subject']);
+        echo "<p>To: " . htmlspecialchars($to);
+        echo "<p>Subject: " . htmlspecialchars($_POST['subject'] ?? '');
         echo "<hr>";
         echo $_POST['body'];
         echo "<hr><form method=post><input type=hidden name=actuallySend value=true>";
-        echo '<input type=hidden name=to value="'.htmlspecialcharx($to).'">';
-        echo '<input type=hidden name=subject value="'.htmlspecialcharx($_POST['subject']).'">';
-        echo '<input type=hidden name=body value="'.htmlspecialcharx($_POST['body']).'">';
+        echo '<input type=hidden name=to value="'.htmlspecialchars($to).'">';
+        echo '<input type=hidden name=subject value="'.htmlspecialchars($_POST['subject'] ?? '').'">';
+        echo '<input type=hidden name=body value="'.htmlspecialchars($_POST['body'] ?? '').'">';
         echo "<button>Send Now</button></form>";
     }
     pageFooter();
@@ -341,27 +341,27 @@ if (isset($_REQUEST['bulkaddtag'])) {
             where g1.tag = ? and g2.tag is null order by title', [$tag2, $tag]);
         $rows = mysqli_fetch_all($result, MYSQLI_NUM);
         if (!count($rows)) {
-            echo "<h1>Bulk add tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p><span class=errmsg>There are no games with the tag \"".htmlspecialcharx($tag)."\" that don't have the tag \"".htmlspecialcharx($tag2)."\".</span></p>"
+            echo "<h1>Bulk add tag: ". htmlspecialchars($tag)."</h1>\n"
+                ."<p><span class=errmsg>There are no games with the tag \"".htmlspecialchars($tag)."\" that don't have the tag \"".htmlspecialchars($tag2)."\".</span></p>"
                 ."<p><a href='/adminops?bulkaddtag'>Add another</p>";
             pageFooter();
             exit();
         }
-        echo "<h1>Bulk add tag: ". htmlspecialcharx($tag2)."</h1>\n"
-            ."<p>You're about to add the tag \"".htmlspecialcharx($tag2)."\" to ". count($rows) . " game(s) with the tag \"".htmlspecialcharx($tag)."\" that don't already have the tag \"".htmlspecialcharx($tag2)."\":</p>";
+        echo "<h1>Bulk add tag: ". htmlspecialchars($tag2)."</h1>\n"
+            ."<p>You're about to add the tag \"".htmlspecialchars($tag2)."\" to ". count($rows) . " game(s) with the tag \"".htmlspecialchars($tag)."\" that don't already have the tag \"".htmlspecialchars($tag2)."\":</p>";
         global $nonce;
         echo "<style nonce='$nonce'>#games { display: grid; grid-template-columns: repeat(auto-fill, 20ch);</style><div id=games>\n";
         foreach ($rows as [$tuid, $title]) {
-            echo "<div><a href='/viewgame?id=$tuid'>".htmlspecialcharx($title)."</a></div>\n";
+            echo "<div><a href='/viewgame?id=$tuid'>".htmlspecialchars($title)."</a></div>\n";
         }
         ?>
         </div>
         <p><form method=post>
             <input type=hidden name=bulkaddtag value=''>
-            <input type=hidden name=tag value='<?= htmlspecialcharx($tag); ?>'>
-            <input type=hidden name=tag2 value='<?= htmlspecialcharx($tag2); ?>'>
+            <input type=hidden name=tag value='<?= htmlspecialchars($tag); ?>'>
+            <input type=hidden name=tag2 value='<?= htmlspecialchars($tag2); ?>'>
             <input type=hidden name=confirm value=1>
-            <button>Confirm Add Tag "<?= htmlspecialcharx($tag2); ?>"</button></form></p>
+            <button>Confirm Add Tag "<?= htmlspecialchars($tag2); ?>"</button></form></p>
         <?php
     } else {
         $result = mysqli_execute_query($db, 'SELECT distinct(id) from games
@@ -372,8 +372,8 @@ if (isset($_REQUEST['bulkaddtag'])) {
         foreach ($tuids as $tuid) {
             mysqli_execute_query($db, "INSERT into gametags (gameid, userid, tag, moddate) values (?, ?, ?, now())", [$tuid, $userid, $tag2]);
         }
-        echo "<h1>Bulk added tag: ". htmlspecialcharx($tag2)."</h1>\n"
-            ."<p> Added '". htmlspecialcharx($tag2) . "' to ".count($tuids)." game(s).</p>"
+        echo "<h1>Bulk added tag: ". htmlspecialchars($tag2)."</h1>\n"
+            ."<p> Added '". htmlspecialchars($tag2) . "' to ".count($tuids)." game(s).</p>"
             ."<p><a href='/adminops?bulkaddtag'>Add another</p>"
             ."<p><a href='/adminops'>Return to the System Maintenance Panel</a></p>";
     }
@@ -394,24 +394,24 @@ if (isset($_REQUEST['bulkdeletetag'])) {
         $result = mysqli_execute_query($db, 'select distinct(id), title from games join gametags on games.id=gameid where tag = ? order by title', [$tag]);
         $rows = mysqli_fetch_all($result, MYSQLI_NUM);
         if (!count($rows)) {
-            echo "<h1>Bulk delete tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p><span class=errmsg>There are no games with the tag \"".htmlspecialcharx($tag)."\".</span>"
+            echo "<h1>Bulk delete tag: ". htmlspecialchars($tag)."</h1>\n"
+                ."<p><span class=errmsg>There are no games with the tag \"".htmlspecialchars($tag)."\".</span>"
                 ."<p><form method=post>Delete Tag: <input type=hidden name=bulkdeletetag value=''><input name=tag><button>Search</button></form></p>";
             pageFooter();
             exit();
         }
-        echo "<h1>Bulk delete tag: ". htmlspecialcharx($tag)."</h1>\n"
+        echo "<h1>Bulk delete tag: ". htmlspecialchars($tag)."</h1>\n"
             ."<p>" . count($rows) . " game(s):</p>";
         global $nonce;
         echo "<style nonce='$nonce'>#games { display: grid; grid-template-columns: repeat(auto-fill, 20ch);</style><div id=games>\n";
         foreach ($rows as [$tuid, $title]) {
-            echo "<div><a href='/viewgame?id=$tuid'>".htmlspecialcharx($title)."</a></div>\n";
+            echo "<div><a href='/viewgame?id=$tuid'>".htmlspecialchars($title)."</a></div>\n";
         }
         ?>
         </div>
         <p><form method=post>
             <input type=hidden name=bulkdeletetag value=''>
-            <input type=hidden name=tag value='<?= htmlspecialcharx($tag); ?>'>
+            <input type=hidden name=tag value='<?= htmlspecialchars($tag); ?>'>
             <input type=hidden name=confirm value=1>
             <button>Confirm Delete</button></form></p>
         <?php
@@ -419,8 +419,8 @@ if (isset($_REQUEST['bulkdeletetag'])) {
         $result = mysqli_query($db, "delete from gametags where tag = '" . mysqli_real_escape_string($db, $tag). "'");
         if ($result) {
             $count = mysqli_affected_rows($db);
-            echo "<h1>Bulk delete tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p> Deleted '". htmlspecialcharx($tag) . "' from $count game(s).</p>"
+            echo "<h1>Bulk delete tag: ". htmlspecialchars($tag)."</h1>\n"
+                ."<p> Deleted '". htmlspecialchars($tag) . "' from $count game(s).</p>"
                 ."<p><form method=post>Delete Tag: <input type=hidden name=bulkdeletetag value=''><input name=tag><button>Search</button></form></p>"
                 ."<p><a href='/adminops'>Return to the System Maintenance Panel</a></p>";
         } else {
@@ -440,8 +440,8 @@ if (isset($_REQUEST['blocktag'])) {
     if ($deleteblock) {
         $result = mysqli_execute_query($db, 'delete from blockedtagsynonyms where blockedtag = ?', [$tag]);
         if ($result) {
-            echo "<h1>Unblock tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p>Unblocked '". htmlspecialcharx($tag) . "'.</p>"
+            echo "<h1>Unblock tag: ". htmlspecialchars($tag ?? '')."</h1>\n"
+                ."<p>Unblocked '". htmlspecialchars($tag ?? '') . "'.</p>"
                 ."<p><a href='/adminops?blocktag'>Block/unblock another tag</a></p>"
                 ."<p><a href='/adminops'>Return to the System Maintenance Panel</a></p>";
         } else {
@@ -461,9 +461,9 @@ if (isset($_REQUEST['blocktag'])) {
             <tr><th>Blocked Tag</th><th>Preferred Tag</th><th>Unblock?</th></tr>
             <?php
             foreach ($rows as [$blockedtag, $preferredtag]) {
-                echo "<tr><td>".htmlspecialcharx($blockedtag)."</td><td>".htmlspecialcharx($preferredtag)."</td><td>"
+                echo "<tr><td>".htmlspecialchars($blockedtag)."</td><td>".htmlspecialchars($preferredtag)."</td><td>"
                     . "<form method=post><input type=hidden name=deleteblock value=1>"
-                    . "<input type=hidden name=blockedtag value='".htmlspecialcharx($blockedtag)."'><button>Unblock</button></form></td></tr>\n";
+                    . "<input type=hidden name=blockedtag value='".htmlspecialchars($blockedtag)."'><button>Unblock</button></form></td></tr>\n";
             }
             ?>
         </table>
@@ -472,16 +472,16 @@ if (isset($_REQUEST['blocktag'])) {
         $result = mysqli_execute_query($db, 'select distinct(id), title from games join gametags on games.id=gameid where tag = ? order by title', [$tag]);
         $rows = mysqli_fetch_all($result, MYSQLI_NUM);
         if (count($rows)) {
-            echo "<h1>Block tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p><span class=errmsg>There are ".count($rows)." games with the tag \"".htmlspecialcharx($tag)."\". <a href='/adminops?bulkdeletetag'>Delete the existing tag</a> before banning it.</span>"
+            echo "<h1>Block tag: ". htmlspecialchars($tag)."</h1>\n"
+                ."<p><span class=errmsg>There are ".count($rows)." games with the tag \"".htmlspecialchars($tag)."\". <a href='/adminops?bulkdeletetag'>Delete the existing tag</a> before banning it.</span>"
                 ."<p><a href='/adminops?blocktag'>Cancel</a></p>";
             pageFooter();
             exit();
         }
         $result = mysqli_execute_query($db, "insert into blockedtagsynonyms (blockedtag, preferredtag) values (?, ?)", [$tag, $preferredtag]);
         if ($result) {
-            echo "<h1>Block tag: ". htmlspecialcharx($tag)."</h1>\n"
-                ."<p>Blocked '". htmlspecialcharx($tag) . "'.</p>"
+            echo "<h1>Block tag: ". htmlspecialchars($tag)."</h1>\n"
+                ."<p>Blocked '". htmlspecialchars($tag) . "'.</p>"
                 ."<p><a href='/adminops?blocktag'>Block another tag</a></p>"
                 ."<p><a href='/adminops'>Return to the System Maintenance Panel</a></p>";
         } else {
@@ -494,7 +494,7 @@ if (isset($_REQUEST['blocktag'])) {
 }
 
 if (isset($_REQUEST['burygame'])) {
-    $tuid = isset($_REQUEST['id']) ? htmlspecialcharx($_REQUEST['id']) : false;
+    $tuid = isset($_REQUEST['id']) ? htmlspecialchars($_REQUEST['id']) : false;
     if ($tuid === false) {
         pageHeader("Bury game");
         ?>
@@ -532,8 +532,8 @@ if (isset($_REQUEST['burygame'])) {
                 $flags = $newflags;
                 $flagset = $shouldHide ? "<p>Buried.</p>" : "<p>Unburied.</p>";
             }
-            pageHeader("Bury game: " . htmlspecialcharx($title));
-            echo "<h1>Bury game: " . htmlspecialcharx($title) . "</h1>";
+            pageHeader("Bury game: " . htmlspecialchars($title));
+            echo "<h1>Bury game: " . htmlspecialchars($title) . "</h1>";
             echo "<p><a href='/viewgame?id=$tuid'>$tuid</a></p>";
             echo $flagset;
             $shouldHide = $flags & FLAG_SHOULD_HIDE;
@@ -548,7 +548,7 @@ if (isset($_REQUEST['burygame'])) {
 if (isset($_REQUEST['reviewvotes'])) {
     if (isset($_REQUEST['reviewid'])) {
         $reviewid = (int) $_REQUEST['reviewid'];
-        $rid = htmlspecialcharx($_REQUEST['reviewid']);
+        $rid = htmlspecialchars($_REQUEST['reviewid']);
         $result = mysql_execute_query($db, "select
             userid, name, sandbox, vote
             from reviewvotes
@@ -575,10 +575,10 @@ if (isset($_REQUEST['reviewvotes'])) {
         <?php
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$userid, $name, $sandbox, $vote] = mysql_fetch_row($result);
-            echo "<td><a href=\"/adminops?reviewvotes&userid=".htmlspecialcharx($userid)."\">";
-            echo htmlspecialcharx($name);
-            echo "</a></td><td>".htmlspecialcharx($sandbox)."</td>";
-            echo "<td>".htmlspecialcharx($vote)."</td></tr>\n";
+            echo "<td><a href=\"/adminops?reviewvotes&userid=".htmlspecialchars($userid)."\">";
+            echo htmlspecialchars($name);
+            echo "</a></td><td>".htmlspecialchars($sandbox)."</td>";
+            echo "<td>".htmlspecialchars($vote)."</td></tr>\n";
         }
         echo "</table>\n";
     } else if (isset($_GET['userid'])) {
@@ -596,7 +596,7 @@ if (isset($_REQUEST['reviewvotes'])) {
         }
         [$name] = mysql_fetch_row($result);
 
-        $votername = htmlspecialcharx($name);
+        $votername = htmlspecialchars($name ?? '');
         echo "<h1>Review votes: $votername</h1>";
 
         $result = mysql_query("select
@@ -626,7 +626,7 @@ if (isset($_REQUEST['reviewvotes'])) {
         <?php
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$reviewuserid, $name, $count, $helpful] = mysql_fetch_row($result);
-            echo "<tr><td><a href=\"showuser?id=$reviewuserid\">".htmlspecialcharx($name)."</td>";
+            echo "<tr><td><a href=\"showuser?id=$reviewuserid\">".htmlspecialchars($name)."</td>";
             echo "<td>$count</td><td>".(round($helpful / $count * 100))."%</td></tr>\n";
         }
         echo "</table><hr>";
@@ -669,8 +669,8 @@ if (isset($_REQUEST['reviewvotes'])) {
 
             // display the game information
             $gameid = $rec['gameid'];
-            $title = htmlspecialcharx($rec['title']);
-            $author = htmlspecialcharx($rec['author']);
+            $title = htmlspecialchars($rec['title']);
+            $author = htmlspecialchars($rec['author']);
             echo "<div class=\"reviewvotes__byline\">"
                 . "<a href=\"viewgame?id=$gameid\"><b><i>$title</i></b></a>"
                 . ", by $author</div>";
@@ -716,7 +716,7 @@ if (isset($_REQUEST['osvercheck'])) {
          order by name", $db);
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         [$id, $name] = mysql_fetch_row($result);
-        echo "<b>OS ID=$id, name=" . htmlspecialcharx($name)
+        echo "<b>OS ID=$id, name=" . htmlspecialchars($name)
             . "</b><br><div class=indented>";
 
         $id = mysql_real_escape_string($id, $db);
@@ -725,7 +725,7 @@ if (isset($_REQUEST['osvercheck'])) {
         for ($foundstar = false, $j = 0 ;
              $j < mysql_num_rows($res2) ; $j++) {
             [$vsnid, $seq, $vsnname] = mysql_fetch_row($res2);
-            echo "Version ID=$vsnid, name=" . htmlspecialcharx($vsnname)
+            echo "Version ID=$vsnid, name=" . htmlspecialchars($vsnname)
                 . ", sequence number=$seq<br>";
             if ($vsnname == '*')
                 $foundstar = true;
@@ -765,7 +765,7 @@ if (isset($_REQUEST['osvercheck'])) {
             $errCnt++;
              [$nullid, $vsnid, $osid, $name] = mysql_fetch_row($result);
             echo "<span class=errmsg>Orphaned version: vsnid=$vsnid, "
-                . "osid=$osid, name=" . htmlspecialcharx($name);
+                . "osid=$osid, name=" . htmlspecialchars($name);
 
             if ($apply) {
                 echo " - deleting</span><br>";
@@ -901,7 +901,7 @@ if (isset($_REQUEST['osvercheck'])) {
         echo "<h2>GAMETAGS table integrity check</h2>";
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$idg, $idu, $tag, $gidg, $uidu] = mysql_fetch_row($result);
-            $tag = htmlspecialcharx($tag);
+            $tag = htmlspecialchars($tag);
             echo "gametags (gameid=$idg, userid=$idu, tag=$tag): "
                 . ($gidg == "" ? "[broken GAMEID link] " : "")
                 . ($uidu == "" ? "[broken USERID link] " : "")
@@ -924,7 +924,7 @@ if (isset($_REQUEST['osvercheck'])) {
         echo "<h2>REVIEWTAGS table integrity check</h2>";
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$idr, $tag, $ridr] = mysql_fetch_row($result);
-            $tag = htmlspecialcharx($tag);
+            $tag = htmlspecialchars($tag);
             echo "reviewtags (reviewid=$idr, tag=$tag): "
                 . "[broken REVIEWID link]<br>";
         }
@@ -1007,9 +1007,9 @@ if (isset($_REQUEST['osvercheck'])) {
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$idl, $idg, $icmt, $idl2, $lttl, $idg2, $gttl] =
                 mysql_fetch_row($result);
-            $icmt = htmlspecialcharx($icmt);
-            $lttl = htmlspecialcharx($lttl);
-            $gttl = htmlspecialcharx($gttl);
+            $icmt = htmlspecialchars($icmt ?? '');
+            $lttl = htmlspecialchars($lttl ?? '');
+            $gttl = htmlspecialchars($gttl ?? '');
             echo "reclistitem (listid=$idi ["
                 . ($idl2
                    ? "<a href=\"viewlist?id=$idl\" target=\"_blank\">$lttl</a>"
@@ -1040,10 +1040,10 @@ if (isset($_REQUEST['osvercheck'])) {
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
             [$idp, $idg, $idu, $qq, $desc, $idp2, $pttl, $idg2, $gttl] =
                 mysql_fetch_row($result);
-            $qq = htmlspecialcharx($qq);
-            $desc = htmlspecialcharx($desc);
-            $pttl = htmlspecialcharx($pttl);
-            $gttl = htmlspecialcharx($gttl);
+            $qq = htmlspecialchars($qq ?? '');
+            $desc = htmlspecialchars($desc ?? '');
+            $pttl = htmlspecialchars($pttl ?? '');
+            $gttl = htmlspecialchars($gttl ?? '');
             echo "pollvotes (pollid=$idp ["
                 . ($idp2
                    ? "<a href=\"poll?id=$idp\" target=\"_blank\">$pttl</a>"
@@ -1152,11 +1152,11 @@ else if (isset($_REQUEST['users'])) {
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         [$id, $name, $email, $pubmail, $statCode, $proStat, $privcode,
             $created, $login] =  mysql_fetch_row($result);
-        $name = htmlspecialcharx($name);
-        $email = htmlspecialcharx($email);
+        $name = htmlspecialchars($name);
+        $email = htmlspecialchars($email);
         $email = spoilerWarning($email, "Click to see email");
         $email .=spoilerWarningScript();
-        $pubmail = htmlspecialcharx($pubmail);
+        $pubmail = htmlspecialchars($pubmail ?? '');
         $stat = isset($statMap[$statCode]) ? $statMap[$statCode] : "";
         $proStat = isset($proStatMap[$proStat]) ? $proStatMap[$proStat] : "";
         for ($priv = [], $c = 0 ; $c < strlen($privcode) ; $c++) {
@@ -1211,8 +1211,8 @@ else if (isset($_REQUEST['users'])) {
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++)
     {
         [$uid, $uname, $umail, $udate] = mysql_fetch_row($result);
-        $uname = htmlspecialcharx($uname);
-        $uamil = htmlspecialcharx($umail);
+        $uname = htmlspecialchars($uname);
+        $uamil = htmlspecialchars($umail);
         echo "<tr>"
             . "<td><a href=\"adminops?user=$uid\">$uname</a></td>"
             . "<td>$umail</td>"
@@ -1230,7 +1230,7 @@ else if (isset($_REQUEST['users'])) {
     if ($_REQUEST['finduser'] != "")
     {
         $upat = mysql_real_escape_string($_REQUEST['finduser'], $db);
-        $hupat = htmlspecialcharx($upat);
+        $hupat = htmlspecialchars($upat);
         $upat = str_replace('*', '%', $upat);
         if (!preg_match('/%/', $upat)) $upat = "%{$upat}%";
 
@@ -1264,8 +1264,8 @@ else if (isset($_REQUEST['users'])) {
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++)
         {
             [$uid, $uname, $umail, $ucre, $ulogin] = mysql_fetch_row($result);
-            $uname = htmlspecialcharx($uname);
-            $umail = htmlspecialcharx($umail);
+            $uname = htmlspecialchars($uname);
+            $umail = htmlspecialchars($umail);
             echo "<tr>"
                 .   "<td><a href=\"adminops?user=$uid\">$uname</a></td>"
                 .   "<td>$umail</td>"
@@ -1305,9 +1305,9 @@ else if (isset($_REQUEST['users'])) {
         $actcode, $remarks, $sandbox]
         = mysql_fetch_row($result);
 
-    $email = htmlspecialcharx($email);
-    $name = htmlspecialcharx($name);
-    $remarks = htmlspecialcharx($remarks);
+    $email = htmlspecialchars($email ?? '');
+    $name = htmlspecialchars($name ?? '');
+    $remarks = htmlspecialchars($remarks ?? '');
 
     $acturl = get_root_url() . "userconfirm?a=$actcode";
     [$adminButtons, $adminForms] = genNewUserAdminLinks($actcode);
@@ -1540,7 +1540,7 @@ else if (isset($_REQUEST['users'])) {
         . "</form>"
         . $adminForms
         . "<form id=\"useradmin-su\" method=\"post\" action=\"adminops\">"
-        . "<input type=hidden name=user value=\"" . htmlspecialcharx($uid) . "\">"
+        . "<input type=hidden name=user value=\"" . htmlspecialchars($uid) . "\">"
         . "<input type=hidden name=su value=1>"
         . "</form>";
 
@@ -1596,8 +1596,8 @@ else if (isset($_REQUEST['users'])) {
         [$cuid, $cuname, $ctxt, $cmod, $cprivate] =
             mysql_fetch_row($result);
 
-        $cuname = htmlspecialcharx($cuname);
-        $ctxt = htmlspecialcharx($ctxt);
+        $cuname = htmlspecialchars($cuname);
+        $ctxt = htmlspecialchars($ctxt ?? '');
 
         echo "<p><a href=\"showuser?id=$cuid\">$cuname</a> "
             . "(<a href=\"adminops?user=$cuid\">user admin</a>) "
@@ -1802,8 +1802,8 @@ else if (isset($_REQUEST['addnews'])) {
             echo "<span class=errmsg>Error inserting item: "
                 . mysql_error($db) . "</span>";
 
-            $title = htmlspecialcharx(get_req_data('title'));
-            $ldesc = htmlspecialcharx(get_req_data('ldesc'));
+            $title = htmlspecialchars(get_req_data('title'));
+            $ldesc = htmlspecialchars(get_req_data('ldesc'));
         }
     }
 
@@ -1844,27 +1844,27 @@ else if (isset($_REQUEST['editnews'])) {
             echo "<span class=success>Item $id was successfully edited. <a href='/news?item=$id'>View it now</a></span>";
         } else {
             echo "<span class=errmsg>Error editing item: "
-                . htmlspecialcharx(mysql_error($db)) . "</span>";
+                . htmlspecialchars(mysql_error($db)) . "</span>";
         }
-        $title = htmlspecialcharx(get_req_data('title'));
-        $ldesc = htmlspecialcharx(get_req_data('ldesc'));
+        $title = htmlspecialchars(get_req_data('title'));
+        $ldesc = htmlspecialchars(get_req_data('ldesc'));
     } else if (isset($_REQUEST['item'])) {
         $result = mysql_execute_query($db,
             "select title, ldesc from sitenews
              where itemid=?", [$id]);
         if (!$result) {
             echo "<span class=errmsg>Error loading item "
-                . htmlspecialcharx(mysql_error($db)) . ": </span>";
+                . htmlspecialchars(mysql_error($db)) . ": </span>";
             $showForm = false;
         } else {
             $cnt = mysql_num_rows($result);
             if ($cnt) {
                 $row = mysql_fetch_array($result, MYSQL_ASSOC);
-                $title = htmlspecialcharx($row['title']);
-                $ldesc = htmlspecialcharx($row['ldesc']);
+                $title = htmlspecialchars($row['title']);
+                $ldesc = htmlspecialchars($row['ldesc']);
             } else {
                 echo "<span class=errmsg>Error editing item "
-                    . htmlspecialcharx($id) . ": No such ID</span>";
+                    . htmlspecialchars($id) . ": No such ID</span>";
                 $showForm = false;
             }
         }
@@ -1906,7 +1906,7 @@ else if (isset($_REQUEST['deletenews'])) {
             echo "<span class=success>Item $id was successfully deleted.</span>";
         } else {
             echo "<span class=errmsg>Error deleting item: "
-                . htmlspecialcharx(mysql_error($db)) . "</span>";
+                . htmlspecialchars(mysql_error($db)) . "</span>";
         }
     } else if ($showForm) {
         $result = mysql_execute_query($db,
@@ -1914,17 +1914,17 @@ else if (isset($_REQUEST['deletenews'])) {
              where itemid=?", [$id]);
         if (!$result) {
             echo "<span class=errmsg>Error loading item "
-                . htmlspecialcharx(mysql_error($db)) . ": </span>";
+                . htmlspecialchars(mysql_error($db)) . ": </span>";
             $showForm = false;
         } else {
             $cnt = mysql_num_rows($result);
             if ($cnt) {
                 $row = mysql_fetch_array($result, MYSQL_ASSOC);
-                $title = htmlspecialcharx($row['title']);
-                $ldesc = htmlspecialcharx($row['ldesc']);
+                $title = htmlspecialchars($row['title']);
+                $ldesc = htmlspecialchars($row['ldesc']);
             } else {
                 echo "<span class=errmsg>Error deleting item "
-                    . htmlspecialcharx($id) . ": No such ID</span>";
+                    . htmlspecialchars($id) . ": No such ID</span>";
                 $showForm = false;
             }
         }
@@ -1986,7 +1986,7 @@ else if (isset($_REQUEST['deletenews'])) {
 
         echo "<tr>"
             . "<td><a href=\"showuser?id=$uid\">"
-            . htmlspecialcharx($uname) . "</a>"
+            . htmlspecialchars($uname) . "</a>"
             . "<td><a href=\"$objurl\">$objname</a> ($objtype)</td>"
             . "</tr>";
     }

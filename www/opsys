@@ -76,23 +76,23 @@ function showHiddenFields()
     global $osid, $osname, $osicon, $versions, $externid;
 
     echo "<input type=hidden name=id value=\""
-        . htmlspecialcharx($osid) . "\">"
+        . htmlspecialchars($osid) . "\">"
         . "<input type=hidden name=osname value=\""
-        . htmlspecialcharx($osname) . "\">"
+        . htmlspecialchars($osname) . "\">"
         . "<input type=hidden name=icon value=\""
-        . htmlspecialcharx($osicon) . "\">"
+        . htmlspecialchars($osicon) . "\">"
         . "<input type=hidden name=externid value=\""
-        . htmlspecialcharx($externid) . "\">"
+        . htmlspecialchars($externid) . "\">"
         . "<input type=hidden name=displaypriority value=\"$ospri\">"
         . "<input type=hidden name=edit value=1>";
 
     foreach ($versions as $i=>$v) {
         echo "<input type=hidden name=\"vsnid$i\" value=\""
-            . htmlspecialcharx($v[0]) . "\">"
+            . htmlspecialchars($v[0]) . "\">"
             . "<input type=hidden name=\"vsnname$i\" value=\""
-            . htmlspecialcharx($v[1]) . "\">"
+            . htmlspecialchars($v[1]) . "\">"
             . "<input type=hidden name=\"vsnextid$i\" value=\""
-            . htmlspecialcharx($v[2]) . "\">";
+            . htmlspecialchars($v[2]) . "\">";
     }
 }
 
@@ -361,7 +361,7 @@ if ($geticon) {
         $pagetitle = ($osid == "new" ? "New OS/Interpreter"
                                      : "$osname - Edit OS/Interpreter");
         ?>
-        <h1><?php echo htmlspecialcharx($pagetitle) ?></h1>
+        <h1><?php echo htmlspecialchars($pagetitle) ?></h1>
 
         <a href="opsys">Return to OS List</a><br>
 
@@ -385,7 +385,7 @@ if ($geticon) {
                  <td>
                      <input type=text name=osname id=osname
                          size=50 value="<?php
-                             echo htmlspecialcharx($osname) ?>">
+                             echo htmlspecialchars($osname) ?>">
                  </td>
               </tr>
 
@@ -396,7 +396,7 @@ if ($geticon) {
                  <td>
                     <input type=text name=externid id=externid
                        size=50 value="<?php
-                       echo htmlspecialcharx($externid) ?>">
+                       echo htmlspecialchars($externid) ?>">
                     <br><span class=details>
                        Alphanumeric, up to 16 characters. This is the
                        identifier that external tools (e.g., Meta
@@ -525,7 +525,7 @@ var vsnVals = [
 
     } else {
         // not editing - just show the OS description
-        $pagetitle = htmlspecialcharx(
+        $pagetitle = htmlspecialchars(
             $osid == "new" ? "New OS/Interpreter" : "$osname - Details");
         pageHeader($pagetitle);
         echo "<h1>$pagetitle</h1>"
@@ -534,8 +534,8 @@ var vsnVals = [
         if ($editPriv)
             echo "<a href=\"opsys?id=$osid&edit\">Edit this OS entry</a><br>";
 
-        echo "<p><b>OS Name:</b> " . htmlspecialcharx($osname) . "<br>"
-            . "<b>External ID:</b> " . htmlspecialcharx($externid) . "<br>"
+        echo "<p><b>OS Name:</b> " . htmlspecialchars($osname) . "<br>"
+            . "<b>External ID:</b> " . htmlspecialchars($externid) . "<br>"
             . "<b>Display Priority:</b> $ospri<br>"
             . ($hasicon
                ? ("<table cellspacing=0 cellpadding=0 border=0>"
@@ -568,8 +568,8 @@ var vsnVals = [
         } else {
             for ($i = 0 ; $i < count($dversions) ; $i++) {
                 $v = $dversions[$i];
-                $vsnnm = htmlspecialcharx($v[1]);
-                $vsnext = htmlspecialcharx($v[2]);
+                $vsnnm = htmlspecialchars($v[1]);
+                $vsnext = htmlspecialchars($v[2]);
                 echo "$vsnnm [External ID: $externid.$vsnext]<br>";
             }
         }
@@ -647,8 +647,8 @@ var vsnVals = [
 
         // fetch this row
         $id = mysql_result($result, $i, "id");
-        $osname = htmlspecialcharx(mysql_result($result, $i, "osname"));
-        $vsnname = htmlspecialcharx(mysql_result($result, $i, "vsnname"));
+        $osname = htmlspecialchars(mysql_result($result, $i, "osname"));
+        $vsnname = htmlspecialchars(mysql_result($result, $i, "vsnname") ?? '');
         $icon = mysql_result($result, $i, "icon");
 
         // start a new OS group if necessary
@@ -689,7 +689,7 @@ var vsnVals = [
 
         // if there's a version, show it
         if ($vsnname != "" && $vsnname != '*')
-            echo htmlspecialcharx($vsnname) . "<br>";
+            echo htmlspecialchars($vsnname) . "<br>";
     }
 
     // end the last group

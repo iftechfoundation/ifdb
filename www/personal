@@ -82,7 +82,7 @@ if ($foundAuthorCredits) {
 
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         $id = mysql_result($result, $i, "id");
-        $title = htmlspecialcharx(mysql_result($result, $i, "title"));
+        $title = htmlspecialchars(mysql_result($result, $i, "title"));
         echo "<a href=\"viewgame?id=$id\"><b><i>$title</i></b></a><br>";
     }
 
@@ -122,8 +122,8 @@ if ($fullReviewCnt == 0) {
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         [$reviewid, $gameid, $title, $author, $embargoDate] =
             mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
-        $author = htmlspecialcharx($author);
+        $title = htmlspecialchars($title);
+        $author = htmlspecialchars($author);
         $author = collapsedAuthors($author);
         $embargo =
             ($embargoDate
@@ -212,7 +212,7 @@ if ($listCnt == 0) {
 
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         [$listid, $title] = mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
+        $title = htmlspecialchars($title);
         echo "<a href=\"viewlist?id=$listid\">$title</a> - "
             . "<span class=details>"
             . "<a href=\"editlist?id=$listid\">Edit List</a></span><br>";
@@ -260,7 +260,7 @@ if ($pollCnt == 0) {
 
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         [$pollid, $title, $votecnt, $gamecnt] = mysql_fetch_row($result);
-        $title = htmlspecialcharx($title);
+        $title = htmlspecialchars($title);
         echo "<a href=\"poll?id=$pollid\">$title</a> "
             . "<span class='details personal__votecnt'><i>"
             . ($votecnt == 0 ? "No votes" :
@@ -306,9 +306,9 @@ if (mysql_num_rows($result) == 0) {
     for ($i = 0 ; $i < $maxgames && $i < mysql_num_rows($result) ; $i++) {
         [$gameid, $title, $author] = mysql_fetch_row($result);
         echo "<a href=\"viewgame?id=$gameid\"><i>"
-            . htmlspecialcharx($title)
+            . htmlspecialchars($title)
             . "</i></a>, by "
-            . collapsedAuthors(htmlspecialcharx($author))
+            . collapsedAuthors(htmlspecialchars($author))
             . "<br>";
     }
 
@@ -333,9 +333,9 @@ echo "<p><span class=notes><i>
 for ($i = 0 ; $i < $maxgames && $i < mysql_num_rows($result) ; $i++) {
     [$gameid, $title, $author] = mysql_fetch_row($result);
     echo "<a href=\"viewgame?id=$gameid\"><i>"
-        . htmlspecialcharx($title)
+        . htmlspecialchars($title)
         . "</i></a>, by "
-        . collapsedAuthors(htmlspecialcharx($author))
+        . collapsedAuthors(htmlspecialchars($author))
         . "<br>";
 }
 
@@ -362,9 +362,9 @@ echo "<p><span class=notes><i>
 for ($i = 0 ; $i < $maxgames && $i < mysql_num_rows($result) ; $i++) {
     [$gameid, $title, $author] = mysql_fetch_row($result);
     echo "<a href=\"viewgame?id=$gameid\"><i>"
-        . htmlspecialcharx($title)
+        . htmlspecialchars($title)
         . "</i></a>, by "
-        . collapsedAuthors(htmlspecialcharx($author))
+        . collapsedAuthors(htmlspecialchars($author))
         . "<br>";
 }
 
@@ -415,8 +415,8 @@ if (count($games) == 0) {
 } else {
     foreach ($games as $g) {
         echo "<a href=\"viewgame?id={$g['id']}\"><i>"
-            . htmlspecialcharx($g['title']) . "</i></a>, by "
-            . collapsedAuthors(htmlspecialcharx($g['author']))
+            . htmlspecialchars($g['title']) . "</i></a>, by "
+            . collapsedAuthors(htmlspecialchars($g['author']))
             . "<span class=details> - "
             . ($g['pagevsn'] == 1 ? "created" : "edited")
             . " on {$g['md']}</span><br>";

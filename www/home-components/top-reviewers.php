@@ -12,7 +12,7 @@
    $n = 1;
    foreach ($rlst as $r) {
       [$ruid, $runame, $rscore] = $r;
-      $runame = htmlspecialcharx($runame);
+      $runame = htmlspecialchars($runame);
       echo "<li><span class='details top-reviewers__reviewer'><i>#$n</i></span>"
          . "<a class=silent href=\"showuser?id=$ruid\">$runame</a></li>";
       $n++;

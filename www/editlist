@@ -35,18 +35,18 @@ function addHiddenItems()
 {
     global $listTitle, $listDesc, $listKeywords, $listItems;
 
-    $qtitle = htmlspecialcharx($listTitle);
-    $qdesc = htmlspecialcharx($listDesc);
-    $qkeywords = htmlspecialcharx($listKeywords);
+    $qtitle = htmlspecialchars($listTitle ?? '');
+    $qdesc = htmlspecialchars($listDesc ?? '');
+    $qkeywords = htmlspecialchars($listKeywords ?? '');
     echo "<input type=\"hidden\" name=\"title\" value=\"$qtitle\">"
         . "<input type=\"hidden\" name=\"desc\" value=\"$qdesc\">"
         . "<input type=\"hidden\" name=\"keywords\" value=\"$qkeywords\">";
 
     for ($i = 0 ; $i < count($listItems) ; $i++) {
         $item = $listItems[$i];
-        $tuid = htmlspecialcharx($item['tuid']);
-        $title = isset($item['title']) ? htmlspecialcharx($item['title']) : "";
-        $comments = htmlspecialcharx($item['comments']);
+        $tuid = htmlspecialchars($item['tuid'] ?? '');
+        $title = isset($item['title']) ? htmlspecialchars($item['title']) : "";
+        $comments = htmlspecialchars($item['comments']);
 
         if ($tuid != "")
             echo "<input type=\"hidden\" name=\"tuid$i\" value=\"$tuid\">";
@@ -140,7 +140,7 @@ if ($listid != 'new' && isset($_REQUEST['delete'])) {
         . "Recommended List? <b>This deletes the entire existing list,</b> "
         . "not just your current changes."
         . "<p><div class=indented><b>"
-        . htmlspecialcharx($listTitle)
+        . htmlspecialchars($listTitle)
         . "</b><br>"
         . fixDesc($listDesc)
         . "</div><p>"
@@ -441,7 +441,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
                    // get this item and its match list
                    $item = $listItems[$i];
                    $tuid = $item['tuid'];
-                   $title = htmlspecialcharx($item['title']);
+                   $title = htmlspecialchars($item['title'] ?? '');
                    $match = $item['matches'];
 
                    // skip empty items
@@ -471,7 +471,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
 
                            // get the match
                            $m = $match[$j];
-                           $tuid = htmlspecialcharx($m['id']);
+                           $tuid = htmlspecialchars($m['id']);
 
                            // show a radio button for the match
                            echo "<label><input type=\"radio\" "
@@ -521,7 +521,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
         pageHeader("Preview List");
         ?>
 
-        <h1>Preview "<?php echo htmlspecialcharx($listTitle) ?>"</h1>
+        <h1>Preview "<?php echo htmlspecialchars($listTitle) ?>"</h1>
 
         <p>Your list is shown below as it will appear when it's published.
         If you're satisfied with the list, click Publish (you can always
@@ -769,7 +769,7 @@ if ($listid != 'new')
          </span></td>
          <td>
             <input type="text" name="title" id="title" size=40
-                  value="<?php echo htmlspecialcharx($listTitle) ?>">
+                  value="<?php echo htmlspecialchars($listTitle) ?>">
             <br><span class=notes>Describe the list's theme:
                "Hardest puzzle games," "Best of the Comps," ...</span>
          </td>
@@ -780,7 +780,7 @@ if ($listid != 'new')
          <td align=right><b>Overview:</b></td>
          <td>
             <textarea name="desc" id="desc" rows=5 cols=60><?php
-                echo htmlspecialcharx($listDesc)
+                echo htmlspecialchars($listDesc ?? '')
             ?></textarea>
             <br>
             <span class=notes>Optional -
@@ -799,7 +799,7 @@ if ($listid != 'new')
          <td align=right><b>Keywords:</b></td>
          <td>
             <input type="text" name="keywords" id="keywords" size=60
-                   value="<?php echo htmlspecialcharx($listKeywords) ?>">
+                   value="<?php echo htmlspecialchars($listKeywords ?? '') ?>">
             <br><span class=notes>These help with searches. For
                example, for a "Children's fantasy" list, you could add
                "kids" and "magic" here.</span>

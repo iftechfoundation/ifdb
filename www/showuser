@@ -109,10 +109,10 @@ if (mysql_num_rows($result) == 0) {
         $acctstatus, $realEmail] =
      mysql_fetch_row($result);
 
-    $username = htmlspecialcharx($username);
-    $location = htmlspecialcharx($location);
+    $username = htmlspecialchars($username);
+    $location = htmlspecialchars($location);
     $profile = fixDesc($profile);
-    $pubemail = htmlspecialcharx($pubemail);
+    $pubemail = htmlspecialchars($pubemail ?? '');
     $playlistPub = (strpos($publiclists, "P") !== false);
     $wishlistPub = (strpos($publiclists, "W") !== false);
     $unwishlistPub = (strpos($publiclists, "U") !== false);
@@ -176,7 +176,7 @@ if ($rss == 'gamenews')
         // decode this row
         [$gameid, $moddate, $gtitle] = $g;
         $rssdate = gmdate("D, j M Y H:i:s \G\M\T", strtotime($moddate));
-        $gtitle = htmlspecialcharx($gtitle);
+        $gtitle = htmlspecialchars($gtitle);
 
         // First, add a news item for the creation of the profile link.
         $item = "<item>"
@@ -373,8 +373,8 @@ if ($errMsg) {
         for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
             $rec = mysql_fetch_array($result, MYSQL_ASSOC);
             $gid = urlencode($rec['id']);
-            $title = htmlspecialcharx($rec['title']);
-            $author = htmlspecialcharx($rec['author']);
+            $title = htmlspecialchars($rec['title']);
+            $author = htmlspecialchars($rec['author']);
             $author = collapsedAuthors($author);
             $art = $rec['hasart'];
             $pagevsn = $rec['pagevsn'];
@@ -456,7 +456,7 @@ if ($errMsg) {
                 mysql_fetch_row($result);
 
             // fix up fields for display
-            $title = htmlspecialcharx($title);
+            $title = htmlspecialchars($title);
             [$desc, $desclen, $desctrunc] = summarizeHtml($desc, 140);
             $desc = fixDesc($desc);
 
@@ -511,7 +511,7 @@ if ($errMsg) {
                 mysql_fetch_row($result);
 
             // fix up fields for display
-            $title = htmlspecialcharx($title);
+            $title = htmlspecialchars($title);
             [$desc, $desclen, $desctrunc] = summarizeHtml($desc, 140);
             $desc = fixDesc($desc);
 
@@ -585,10 +585,10 @@ if ($errMsg) {
                 $summary, $review, $createdate, $moddate] = mysql_fetch_row($result);
 
             // fix up fields for display
-            $title = htmlspecialcharx($title);
-            $author = htmlspecialcharx($author);
+            $title = htmlspecialchars($title);
+            $author = htmlspecialchars($author);
             $author = collapsedAuthors($author);
-            $summary = htmlspecialcharx($summary);
+            $summary = htmlspecialchars($summary ?? '');
             [$review, $revlen, $revtrunc] = summarizeHtml($review, 140);
             $parsedReview = fixDesc(markdownLine($review));
             if ($moddate && $createdate != $moddate) {
@@ -663,8 +663,8 @@ if ($errMsg) {
 
             for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
                 [$gid, $title, $author] = mysql_fetch_row($result);
-                $title = htmlspecialcharx($title);
-                $author = htmlspecialcharx($author);
+                $title = htmlspecialchars($title);
+                $author = htmlspecialchars($author);
                 $author = collapsedAuthors($author);
                 echo "<a href=\"viewgame?id=$gid\"><i>$title</i></a>, "
                     . "by $author<br>";
@@ -694,8 +694,8 @@ if ($errMsg) {
 
             for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
                 [$gid, $title, $author] = mysql_fetch_row($result);
-                $title = htmlspecialcharx($title);
-                $author = htmlspecialcharx($author);
+                $title = htmlspecialchars($title);
+                $author = htmlspecialchars($author);
                 $author = collapsedAuthors($author);
                 echo "<a href=\"viewgame?id=$gid\"><i>$title</i></a>, "
                     . "by $author<br>";
@@ -726,8 +726,8 @@ if ($errMsg) {
 
             for ($i = 0 ; $i < 5 && $i < mysql_num_rows($result) ; $i++) {
                 [$gid, $title, $author] = mysql_fetch_row($result);
-                $title = htmlspecialcharx($title);
-                $author = htmlspecialcharx($author);
+                $title = htmlspecialchars($title);
+                $author = htmlspecialchars($author);
                 $author = collapsedAuthors($author);
                 echo "<a href=\"viewgame?id=$gid\"><i>$title</i></a>, "
                     . "by $author<br>";
@@ -753,7 +753,7 @@ if ($admin && !$errMsg)
 {
     // admin details
     $adminUrl = "adminops?user=$uid";
-    $hhemail = htmlspecialcharx($realEmail);
+    $hhemail = htmlspecialchars($realEmail);
     $uuemail = urlencode($realEmail);
     global $nonce;
     echo "<style nonce='$nonce'>\n"
@@ -813,8 +813,8 @@ if ($admin && !$errMsg)
         for ($i = 0; $i < $nRows; $i++)
         {
             [$uid2, $uname2, $email2, $ip2, $when2] = mysql_fetch_row($result);
-            $uname2 = htmlspecialcharx($uname2);
-            $email2 = htmlspecialcharx($email2);
+            $uname2 = htmlspecialchars($uname2);
+            $email2 = htmlspecialchars($email2);
             echo "<tr>"
                 . "<td><a href=\"showuser?id=$uid2\">$uname2</a></td>"
                 . "<td>$email2</td>"

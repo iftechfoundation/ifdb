@@ -16,7 +16,7 @@ $setStyleForms = [];
 function setStyleButton($ssid, $label)
 {
     global $setStyleForms;
-    $ssid = htmlspecialcharx($ssid);
+    $ssid = htmlspecialchars($ssid);
     $setStyleForms[$ssid] = "<form id=\"setstyle-$ssid\" method=\"post\" "
         . "action=\"styles\">"
         . "<input type=hidden name=set value=\"$ssid\">"
@@ -58,8 +58,8 @@ if ($setID) {
 
                 // get the style sheet information
                 [$title, $authorID, $author] = mysql_fetch_row($result);
-                $title = htmlspecialcharx($title);
-                $author = htmlspecialcharx($author);
+                $title = htmlspecialchars($title);
+                $author = htmlspecialchars($author);
                 $newDesc = "\"$title\", by "
                            . "<a href=\"showuser?id=$authorID\">$author</a>";
             } else {
@@ -262,9 +262,9 @@ if ($setID) {
     }
 
     // quote all of the form values
-    $formTitle = htmlspecialcharx($formTitle);
-    $formDesc = htmlspecialcharx($formDesc);
-    $formContents = htmlspecialcharx($formContents);
+    $formTitle = htmlspecialchars($formTitle);
+    $formDesc = htmlspecialchars($formDesc ?? '');
+    $formContents = htmlspecialchars($formContents ?? '');
 
     // set the default initial contents for a new style sheet
     if ($editID == 'new'
@@ -523,11 +523,11 @@ if ($setID) {
         for ($i = 0 ; $i < $rowcnt ; $i++) {
             $row = $rows[$i];
             $ssid = $row['ssid'];
-            $title = htmlspecialcharx($row['title']);
+            $title = htmlspecialchars($row['title']);
             $desc = fixDesc($row['desc']);
             $pop = $row['popularity'];
             $authorID = $row['authorID'];
-            $author = htmlspecialcharx($row['author']);
+            $author = htmlspecialchars($row['author']);
             $created = $row['createdFmt'];
             $modified = $row['modifiedFmt'];
 
@@ -657,8 +657,8 @@ if ($userid) {
 
         if (mysql_num_rows($result) > 0) {
             [$title, $authorID, $author] = mysql_fetch_row($result);
-            $title = htmlspecialcharx($title);
-            $author = htmlspecialcharx($author);
+            $title = htmlspecialchars($title);
+            $author = htmlspecialchars($author);
         }
     }
 
@@ -728,7 +728,7 @@ if ($userid) {
             . "<p><div class=indented>";
 
         while ([$ssid, $title, $desc, $moddate] = mysql_fetch_row($result)) {
-            $title = htmlspecialcharx($title);
+            $title = htmlspecialchars($title);
             $desc = fixDesc($desc);
 
             echo "<p><b>$title</b> &nbsp; "

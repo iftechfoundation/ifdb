@@ -37,10 +37,10 @@ function newsSummary($db, $sourceType, $sourceID, $maxItems,
                 $newsuidOrig, $newsunameOrig,
                 $newshead, $newsbody] = mysql_fetch_row($result);
 
-            $newshead = htmlspecialcharx($newshead);
+            $newshead = htmlspecialchars($newshead ?? '');
             $newsbody = fixDesc($newsbody, FixDescSpoiler);
-            $newsuname = htmlspecialcharx($newsuname);
-            $newsunameOrig = htmlspecialcharx($newsunameOrig);
+            $newsuname = htmlspecialchars($newsuname);
+            $newsunameOrig = htmlspecialchars($newsunameOrig);
 
             $byline = "Reported by <a href=\"showuser?id=$newsuidOrig\">"
                       . "$newsunameOrig</a>";
@@ -110,16 +110,16 @@ function queryNewsRss(&$items, $db, $sourceType, $sourceID, $maxItems,
             $nhead, $nbody] = mysql_fetch_row($result);
 
         // quote/reformat fields
-        $nuname = htmlspecialcharx($nuname);
-        $nunameOrig = htmlspecialcharx($nunameOrig);
+        $nuname = htmlspecialchars($nuname ?? '');
+        $nunameOrig = htmlspecialchars($nunameOrig ?? '');
         $rssdate = date("D, j M Y H:i:s ", strtotime($ncre)) . 'UT';
-        $nbody = htmlspecialcharx(fixDesc($nbody));
+        $nbody = htmlspecialchars(fixDesc($nbody));
 
-        $nlink = htmlspecialcharx(
+        $nlink = htmlspecialchars(
             get_root_url() . "newslog?newsid=$norig");
 
         // generate the title
-        $nhead = htmlspecialcharx($titleFunc($titleCtx, $nhead));
+        $nhead = htmlspecialchars($titleFunc($titleCtx, $nhead));
 
         // build the item
         $item = "<item>"

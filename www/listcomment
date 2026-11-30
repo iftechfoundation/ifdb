@@ -50,9 +50,9 @@ function showCommentReference($db, $rec)
     if ($rec) {
 
         [$id, $title, $desc, $uid, $uname] = $rec;
-        $title = htmlspecialcharx($title);
+        $title = htmlspecialchars($title);
         $desc = fixDesc($desc);
-        $uname = htmlspecialcharx($uname);
+        $uname = htmlspecialchars($uname);
 
         echo "<p><hr class=dots>You are commenting on "
             . "<a href=\"viewlist?id=$id\"><b>$title</b></a>, a Recommended "

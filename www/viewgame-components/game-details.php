@@ -2,11 +2,11 @@
          <div class=indented>
             <span class=notes>
                <?php if (!isEmpty($language))
-                  echo "Language: " . htmlspecialcharx($language) . "<br>" ?>
+                  echo "Language: " . htmlspecialchars($language) . "<br>" ?>
                <?php if(!isEmpty($pubFull))
                   echo "First Publication Date: $pubFull<br>"; ?>
                Current Version: <?php
-                  echo !isEmpty($version) ? htmlspecialcharx($version) : "<i>Unknown</i>"
+                  echo !isEmpty($version) ? htmlspecialchars($version) : "<i>Unknown</i>"
                ?><br>
                <?php if (!isEmpty($license))
                    echo "License: $license<br>" ?>
@@ -18,8 +18,8 @@
                <?php
                     if (is_array($ifids) && count($ifids) > 0) {
                         echo "<div id=\"ifwiki-link\" class=\"displayNone\"><a href=\"https://www.ifwiki.org/\">IFWiki</a>: <a href=\"https://www.ifwiki.org/index.php?title=IFID:"
-                            .htmlspecialcharx($ifids[0])."\">$title</a><br></div>";
-                        $jifid = htmlspecialcharx(str_replace("\"", "&#34;", $ifids[0]));
+                            .htmlspecialchars($ifids[0])."\">$title</a><br></div>";
+                        $jifid = htmlspecialchars(str_replace("\"", "&#34;", $ifids[0]));
                         if (!$cssOverride) {
                         ?>
                         <script type="module" nonce="<?php global $nonce; echo $nonce; ?>">
@@ -48,20 +48,20 @@ $caption = helpWinLink("help-ifid", "IFID");
 if (count($ifids) == 0 || isEmpty($ifids[0]))
     echo "<span class=notes>$caption: <i>Unknown</i></span><br>";
 else if (count($ifids) == 1)
-    echo "<span class=notes>$caption: ".htmlspecialcharx($ifids[0])."</span><br>";
+    echo "<span class=notes>$caption: ".htmlspecialchars($ifids[0])."</span><br>";
 else {
     echo "<table border=0 cellpadding=0 cellspacing=0>
         <tr><td><span class=notes>{$caption}s:&nbsp;</span></td>
-        <td><span class=notes>".htmlspecialcharx($ifids[0])."</span></td></tr>";
+        <td><span class=notes>".htmlspecialchars($ifids[0])."</span></td></tr>";
     for ($i = 1 ; $i < count($ifids) ; $i++)
-        echo "<tr><td></td><td><span class=notes>".htmlspecialcharx($ifids[$i])."</span></td></tr>";
+        echo "<tr><td></td><td><span class=notes>".htmlspecialchars($ifids[$i])."</span></td></tr>";
     echo "</table>";
 }
             ?>
             <span class=notes>
               <?php echo helpWinLink("help-tuid", "TUID");
                  ?>:
-                 <?php echo htmlspecialcharx($id) ?>
+                 <?php echo htmlspecialchars($id) ?>
             </span><br>
 
             <?php

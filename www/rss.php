@@ -30,9 +30,9 @@ function sendRSS($title, $link, $desc, $items, $limit)
     header("Pragma: no-cache");
 
     // rss-encode the parameters
-    $title = rss_encode(htmlspecialcharx($title));
-    $link = rss_encode(htmlspecialcharx($link));
-    $desc = rss_encode(htmlspecialcharx($desc));
+    $title = rss_encode(htmlspecialchars($title));
+    $link = rss_encode(htmlspecialchars($link));
+    $desc = rss_encode(htmlspecialchars($desc));
     $body = rss_encode($body);
 
     // send the channel header, followed by the body

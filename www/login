@@ -65,7 +65,7 @@ function login()
 
 <h1>Logged In</h1>
 
-<p>You are currently logged in as <?php echo htmlspecialcharx($username) ?>.
+<p>You are currently logged in as <?php echo htmlspecialchars($username) ?>.
 <a href="logout">Click here to log out</a>.
 
 <?php
@@ -133,7 +133,7 @@ function login()
 
 <p>Welcome!
 
-<p>You are now logged in as <?php echo htmlspecialcharx($username) ?>.
+<p>You are now logged in as <?php echo htmlspecialchars($username) ?>.
 <a href="/index">Click here</a> to go to the IFDB home page.
 
 <?php
@@ -178,7 +178,7 @@ else
    <br><br>
    <input type=submit value="Submit">
    <input type=hidden name="dest" id="dest" value="<?php
-      echo htmlspecialcharx($dest) ?>">
+      echo htmlspecialchars($dest) ?>">
 </form>
 
 <?php
@@ -234,7 +234,7 @@ if ($errFlagged != false)
    <br><br>
    <input type=submit value="Submit">
    <input type=hidden name="dest" id="dest" value="<?php
-      echo htmlspecialcharx($dest) ?>">
+      echo htmlspecialchars($dest) ?>">
 
 </form>
 

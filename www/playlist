@@ -41,7 +41,7 @@ if (mysql_num_rows($result) == 0) {
     [$username, $location, $publiclists] = mysql_fetch_row($result);
     $usernamePoss = $username . "'s";
     $his = "this member's";
-    $pageTitle = " for ". htmlspecialcharx($username);
+    $pageTitle = " for ". htmlspecialchars($username);
 
     if ($uid == $curuser)
         $usernamePoss = $his = "Your";
@@ -63,7 +63,7 @@ if ($listtype == "reviewideas") {
                 .        "ifnull(r.moddate, '1900-01-01'))";
     $listCols = ", p.gameid is not null as onPlayList";
     $privcode = 'P';
-    $title = trim(htmlspecialcharx("$usernamePoss Review Suggestions"));
+    $title = trim(htmlspecialchars("$usernamePoss Review Suggestions"));
 
     if ($uid != $curuser)
         $errMsg = "Sorry, you can't view this information for other users.";
@@ -71,17 +71,17 @@ if ($listtype == "reviewideas") {
 } else if ($listtype == "wishlist") {
     $listTable = "wishlists";
     $listName = "wish list";
-    $title = trim(htmlspecialcharx("$usernamePoss Wish List"));
+    $title = trim(htmlspecialchars("$usernamePoss Wish List"));
     $privcode = "W";
 } else if ($listtype == "unwishlist") {
     $listTable = "unwishlists";
     $listName = "\"Not Interested\" list";
-    $title = trim(htmlspecialcharx("$usernamePoss \"Not Interested\" List"));
+    $title = trim(htmlspecialchars("$usernamePoss \"Not Interested\" List"));
     $privcode = "U";
 } else {
     $listTable = "playedgames";
     $listName = "play list";
-    $title = trim(htmlspecialcharx("$usernamePoss Played Games"));
+    $title = trim(htmlspecialchars("$usernamePoss Played Games"));
     $listCols = ", playertimes.time_in_minutes";
     $privcode = "P";
     $listJoin = "join playedgames"
@@ -214,8 +214,8 @@ if ($errMsg) {
 
             // display the game information
             $gameid = $rec['gameid'];
-            $title = htmlspecialcharx($rec['title']);
-            $author = htmlspecialcharx($rec['author']);
+            $title = htmlspecialchars($rec['title']);
+            $author = htmlspecialchars($rec['author']);
             $author = collapsedAuthors($author);
             [$desc, $desclen, $desctrun] = summarizeHtml($rec['desc'], 210);
             $desc = fixDesc($desc);

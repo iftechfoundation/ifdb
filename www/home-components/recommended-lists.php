@@ -39,8 +39,8 @@ for ($idx = 0 ; $idx <= 8; $idx++)
     // pull out the list record
     $itemcnt = $l['itemcnt'];
     $itemS = $itemcnt == 1 ? "" : "s";
-    $title = htmlspecialcharx($l['title']);
-    $username = htmlspecialcharx($l['username']);
+    $title = htmlspecialchars($l['title']);
+    $username = htmlspecialchars($l['username']);
 
     // show the image: user image if available, otherwise the
     // generic list icon

@@ -48,10 +48,10 @@ function writeGamesFilteredAnnouncement($page, $sort_order, $search_term) {
     $games_filtered_announcement = 'Your account is set up to use a game filter by default, and that filter was applied on this page. You can ';
     if ($page == "search_games") {
         $url = "search?" . http_build_query(['sortby' => $sort_order, 'searchfor' => $search_term, 'nogamefilter' => 1]);
-        $games_filtered_announcement .= '<a href="' . htmlspecialcharx($url) . '">search again without the filter</a>.';
+        $games_filtered_announcement .= '<a href="' . htmlspecialchars($url) . '">search again without the filter</a>.';
     } else if ($page == "browse_games") {
         $url = "search?browse&" . http_build_query(['sortby' => $sort_order, 'nogamefilter' => 1]);
-        $games_filtered_announcement .= 'also <a href="' . htmlspecialcharx($url) . '">browse without the filter</a>.';
+        $games_filtered_announcement .= 'also <a href="' . htmlspecialchars($url) . '">browse without the filter</a>.';
     } else if ($page == "all_new_reviews") {
         $games_filtered_announcement .= 'also <a href="allnew?reviews&nogamefilter=1">browse without the filter</a>.';
     } else if ($page == "all_new") {
@@ -1173,7 +1173,7 @@ function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_g
 //        foreach ($rows as $row) {                 // DIAGNOSTICS
 //            echo "{";
 //            foreach ($row as $col=>$val) {
-//                echo "$col=" . htmlspecialcharx($val) . "; ";
+//                echo "$col=" . htmlspecialchars($val) . "; ";
 //            }
 //            echo "}<br>";
 //        }
@@ -1196,7 +1196,7 @@ function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_g
 // DEBUG
 //      if (get_req_data('debug') == 'SEARCH')
 //            $errMsg = "<p><span class=errmsg>Database error:</span><p>" . mysql_error($db)
-//                      . "</p>Query:<p>" . htmlspecialcharx($sql) . "</p>";
+//                      . "</p>Query:<p>" . htmlspecialchars($sql) . "</p>";
     }
 
     // return the results
