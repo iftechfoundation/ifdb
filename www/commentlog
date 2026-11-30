@@ -42,9 +42,6 @@ if (!$userid)
 if (!$userid)
     require_login();
 
-// quote the user ID for queries
-$quid = mysql_real_escape_string($userid, $db);
-
 $isAdmin = ($curuser && check_admin_privileges($db, $curuser));
 $wantPrivate = ($isAdmin && get_req_data('private') === '1');
 $adminPrivate = ($wantPrivate && $mode == 'comments' && !$rss);
@@ -53,13 +50,13 @@ if ($adminPrivate)
     header("Cache-Control: private, no-store");
 
 // get the name of the target user
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select
        name, gender, caughtupdate, acctstatus
      from
        users
      where
-       id = '$quid'", $db);
+       id = ?", [$userid]);
 
 if (!$userid || mysql_num_rows($result) == 0) {
     pageHeader("Comment History");
@@ -107,9 +104,9 @@ if ($curuser
     if ($dd !== false && $dd < time()) {
 
         $caughtUpDate = date("Y-m-d H:i:s", $dd);
-        mysql_query(
-            "update users set caughtupdate = '$caughtUpDate'
-             where id = '$curuser'", $db);
+        mysqli_execute_query($db,
+            "update users set caughtupdate = ?
+             where id = ?", [$caughtUpDate, $curuser]);
     }
 }
 
@@ -123,7 +120,7 @@ if (!$pgAll) {
 
 // go fetch the comments
 [$comments, $rowcnt] =
-    queryComments($db, $mode, $quid, $limit, false, $adminPrivate,
+    queryComments($db, $mode, $userid, $limit, false, $adminPrivate,
                   $adminPrivate);
 
 // if we're showing all pages, up $perPage to the actual count

@@ -21,10 +21,6 @@ $edit = get_req_data('edit');
 $targetID = get_req_data('targ');
 $confirm = $_POST['confirm'] ?? '';
 
-// quote parameters for SQL
-$qGameID = mysql_real_escape_string($gameID, $db);
-$qTargetID = mysql_real_escape_string($targetID, $db);
-
 // no errors yet
 $errMsg = false;
 $succMsg = false;
@@ -33,8 +29,8 @@ $succMsg = false;
 $gTitle = false;
 $gAuthor = false;
 if ($gameID) {
-    $result = mysql_query(
-        "select title, author from games where id = '$qGameID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, author from games where id = ?", [$gameID]);
     if ($result) {
         [$gTitle, $gAuthor] = mysql_fetch_row($result);
         $gTitle = htmlspecialchars($gTitle ?? '');
@@ -56,8 +52,8 @@ if (!$gTitle) {
 $targetTitle = false;
 $targetAuthor = false;
 if ($targetID) {
-    $result = mysql_query(
-        "select title, author from games where id = '$qTargetID'", $db);
+    $result = mysqli_execute_query($db,
+        "select title, author from games where id = ?", [$targetID]);
     if ($result) {
         [$targetTitle, $targetAuthor] = mysql_fetch_row($result);
         $targetTitle = htmlspecialchars($targetTitle ?? '');
@@ -81,7 +77,6 @@ if ($editMode) {
 
     // get the search title from the parameters
     $searchFor = get_req_data('searchfor');
-    $qSearchFor = mysql_real_escape_string($searchFor, $db);
 
     // presume we won't show the main overview page
     $showMain = false;
@@ -123,10 +118,10 @@ if ($editMode) {
             . "\":<br><div class=indented>";
 
         // build the title as a list of mandatory words for boolean search
-        $titleMatch = mysql_real_escape_string(fulltextAllWords($searchFor, fulltextStopwords($db)), $db);
+        $titleMatch = fulltextAllWords($searchFor, fulltextStopwords($db));
 
         // build a LIKE title as well
-        $titleLike = mysql_real_escape_string(quoteSqlLike($searchFor), $db);
+        $titleLike = quoteSqlLike($searchFor);
 
         // do a full-text search against titles
         $sql =
@@ -135,16 +130,19 @@ if ($editMode) {
              from
                games
              where
-               id = '$qSearchFor'
-               or title like '%$titleLike%'
-               or match (title) against ('$titleMatch' in boolean mode)
+               id = ?
+               or title like ?
+               or match (title) against (? in boolean mode)
              order by
-               if(id = '$qSearchFor',0,1),
-               if(title like '$titleLike',0,1),
-               if(title like '$titleLike%',0,1),
-               if(title like '%$titleLike%',0,1),
-               match (title) against ('$titleMatch' in boolean mode) desc";
-        $result = mysql_query($sql, $db);
+               if(id = ?,0,1),
+               if(title like ?,0,1),
+               if(title like ?,0,1),
+               if(title like ?,0,1),
+               match (title) against (? in boolean mode) desc";
+        $result = mysqli_execute_query($db, $sql,
+            [$searchFor, "%$titleLike%", $titleMatch,
+             $searchFor, $titleLike, "$titleLike%", "%$titleLike%",
+             $titleMatch]);
 
         // fetch the rows, if we found any matches
         $rowcnt = mysql_num_rows($result);
@@ -188,7 +186,7 @@ if ($editMode) {
         $oldRec = false;
 
         // query the existing recommendation, if any
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                g.title, g.author, c.notes,
                date_format(c.created, '%M %e, %Y')
@@ -196,9 +194,9 @@ if ($editMode) {
                crossrecs as c
                join games as g on g.id = c.togame
              where
-               c.fromgame = '$qGameID'
-               and c.togame = '$qTargetID'
-               and c.userid = '$curuser'", $db);
+               c.fromgame = ?
+               and c.togame = ?
+               and c.userid = ?", [$gameID, $targetID, $curuser]);
 
 
         // check for a match
@@ -228,7 +226,7 @@ if ($editMode) {
             echo "<h1>$title</h1>"
                 . "<p>Your recommendation: \"People who liked "
                 . "<a href=\"viewgame?id=$gameID\"><i>$gTitle</i></a> "
-                . "might also enjoy <a href=\"viewgame?id=$qTargetID\">"
+                . "might also enjoy <a href=\"viewgame?id=$targetID\">"
                 . "<i>$targetTitle</i></a>, by $targetAuthor.\""
                 . "<form name=editform id=editform method=post "
                 . "action=\"crossrec\">"
@@ -249,25 +247,26 @@ if ($editMode) {
             // Save changes from an add/edit
 
             // get the notes
-            $qNotes = mysql_real_escape_string(get_req_data('notes'), $db);
+            $notes = get_req_data('notes');
 
             // insert or update, as applicable
             if ($oldRec) {
                 // record exists - just update the comment
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update crossrecs
-                     set notes = '$qNotes'
+                     set notes = ?
                      where
-                       fromgame = '$qGameID'
-                       and togame = '$qTargetID'
-                       and userid = '$curuser'", $db);
+                       fromgame = ?
+                       and togame = ?
+                       and userid = ?",
+                    [$notes, $gameID, $targetID, $curuser]);
             } else {
                 // new record - insert it
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "insert into crossrecs
                      (fromgame, togame, userid, notes, created)
-                     values ('$qGameID', '$qTargetID', '$curuser',
-                             '$qNotes', now())", $db);
+                     values (?, ?, ?, ?, now())",
+                    [$gameID, $targetID, $curuser, $notes]);
             }
 
             if ($result) {
@@ -285,12 +284,12 @@ if ($editMode) {
 
             // confirming deletion - do it
 
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "delete from crossrecs
                  where
-                   fromgame = '$qGameID'
-                   and togame = '$qTargetID'
-                   and userid = '$curuser'", $db);
+                   fromgame = ?
+                   and togame = ?
+                   and userid = ?", [$gameID, $targetID, $curuser]);
 
             if ($result) {
                 // success - return to the main page
@@ -351,7 +350,7 @@ if ($editMode) {
         echo "<h1>Suggest Similar Games</h1>";
 
         // check for existing recommendations from this user
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                c.togame, g.title, g.author, c.notes,
                date_format(c.created, '%M %e, %Y')
@@ -359,10 +358,10 @@ if ($editMode) {
                crossrecs as c
                join games as g on g.id = c.togame
              where
-               c.userid = '$curuser'
-               and fromgame = '$qGameID'
+               c.userid = ?
+               and fromgame = ?
              order by
-               c.created desc", $db);
+               c.created desc", [$curuser, $gameID]);
 
         $cnt = mysql_num_rows($result);
         if ($cnt == 0)
@@ -447,7 +446,7 @@ if ($editMode) {
     $gameRatingsView = getGameRatingsView($db);
 
     // query the recommendations
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            c.togame, g.title as title, g.author, g.`desc`, g.coverart, g.pagevsn,
            r.avgRating as rating,
@@ -463,9 +462,9 @@ if ($editMode) {
            left outer join $gameRatingsView as r
                on r.gameid = c.togame
          where
-           c.fromgame = '$qGameID'
+           c.fromgame = ?
          order by
-           votes desc, title, c.created", $db);
+           votes desc, title, c.created", [$gameID]);
 
     // get the number of results
     $cnt = mysql_num_rows($result);

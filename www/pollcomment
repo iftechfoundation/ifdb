@@ -21,15 +21,14 @@ function getCommentReferencePage($pollID) {
 function getCommentReference($db, $pollID)
 {
     // query the review
-    $qpid = mysql_real_escape_string($pollID, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            p.pollid, p.title, p.desc, p.userid, u.name
          from
            polls as p
            join users as u on u.id = p.userid
          where
-           p.pollid = '$qpid'", $db);
+           p.pollid = ?", [$pollID]);
 
     // if we didn't find a review, it's a fatal error
     if (mysql_num_rows($result) == 0) {

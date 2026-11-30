@@ -18,10 +18,9 @@ include_once "dbconnect.php";
 $db = dbConnect();
 
 $listid = $_REQUEST['id'];
-$qlistid = mysql_real_escape_string($listid, $db);
 
-$result = mysql_query("select name, location from users
-    where id='$userid'", $db);
+$result = mysqli_execute_query($db, "select name, location from users
+    where id=?", [$userid]);
 [$username, $userloc] = mysql_fetch_row($result);
 
 $listTitle = get_req_data("title");
@@ -62,9 +61,9 @@ if ($listid == 'new') {
     $pagetitle = "New Recommended List";
 
 } else {
-    $result = mysql_query("select title, userid, `desc`, keywords
+    $result = mysqli_execute_query($db, "select title, userid, `desc`, keywords
         from reclists
-        where id = '$qlistid'", $db);
+        where id = ?", [$listid]);
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested list was not found in the database.";
     } else {
@@ -80,15 +79,15 @@ if ($listid == 'new') {
             $pagetitle = "$listTitle - Edit List";
 
             // load the list contents
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select
                   gameid as tuid, title, author, comments, displayorder
                 from
                   reclistitems, games
                 where
-                  listid = '$qlistid'
+                  listid = ?
                   and games.id = reclistitems.gameid
-                order by displayorder", $db);
+                order by displayorder", [$listid]);
 
             for ($listItems = [], $i = 0 ;
                  $i < mysql_num_rows($result) ; $i++)
@@ -173,28 +172,28 @@ if ($listid != 'new' && $_SERVER['REQUEST_METHOD'] == 'POST'
     // that's a go on delete - delete the list and confirm
 
     $progress = "LCK6034";
-    $result = with_transaction($db, function ($db) use ($qlistid, &$progress) {
+    $result = with_transaction($db, function ($db) use ($listid, &$progress) {
         // lock the list before deleting what refers to it
-        $result = mysql_query(
-            "select id from reclists where id = '$qlistid' for update", $db);
+        $result = mysqli_execute_query($db,
+            "select id from reclists where id = ? for update", [$listid]);
 
         if ($result) {
             $progress = "DEL6036";
-            $result = mysql_query(
-                "delete from reclistitems  where listid = '$qlistid'", $db);
+            $result = mysqli_execute_query($db,
+                "delete from reclistitems  where listid = ?", [$listid]);
         }
 
         if ($result) {
             $progress = "DEL6037";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "delete from ucomments
-                 where source = 'L' and sourceid = '$qlistid'", $db);
+                 where source = 'L' and sourceid = ?", [$listid]);
         }
 
         if ($result) {
             $progress = "DEL6035";
-            $result = mysql_query(
-                "delete from reclists where id = '$qlistid'", $db);
+            $result = mysqli_execute_query($db,
+                "delete from reclists where id = ?", [$listid]);
         }
         return $result;
     });
@@ -235,8 +234,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST'
 
         // get this item
         $item = $listItems[$i];
-        $tuid = mysql_real_escape_string($item['tuid'], $db);
-        $title = mysql_real_escape_string($item['title'], $db);
+        $tuid = $item['tuid'];
+        $title = $item['title'];
 
         // skip blank items
         if (($tuid == "" && $title == "") || $tuid == "(deleted)")
@@ -253,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST'
             } else {
                 // we have a resolution - set the resolved TUID in the item
                 $item['tuid'] = $sel;
-                $tuid = mysql_real_escape_string($item['tuid'], $db);
+                $tuid = $item['tuid'];
 
                 // we no longer need the title, as we've resolved it to
                 // a specific listing
@@ -265,7 +264,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST'
         // database entry still exists
         if ($tuid != "") {
             // look it up
-            $result = mysql_query("select id from games where id='$tuid'", $db);
+            $result = mysqli_execute_query($db,
+                "select id from games where id=?", [$tuid]);
 
             // if we didn't find it, flag that we
             if (mysql_num_rows($result) == 0) {
@@ -307,9 +307,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
         $matches = [];
 
         // pull out the search terms
-        $tuid = mysql_real_escape_string($item['tuid'], $db);
-        $title = isset($item['title'])
-                 ? mysql_real_escape_string($item['title'], $db) : "";
+        $tuid = $item['tuid'];
+        $title = isset($item['title']) ? $item['title'] : "";
 
         // skip empty and deleted items
         if (($title == "" && $tuid == "") || $tuid == "(deleted)")
@@ -319,7 +318,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
         $efftuid = ($tuid != "" ? $tuid : $title);
 
         // first, try looking up the item as a TUID
-        $result = mysql_query("$sel from games where id='$efftuid'", $db);
+        $result = mysqli_execute_query($db,
+            "$sel from games where id=?", [$efftuid]);
         if (mysql_num_rows($result) > 0)
             $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
         else if ($tuid) {
@@ -337,27 +337,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
 
             // try it as an IFID
             $ifid = strtoupper($title);
-            $result = mysql_query("$sel from games, ifids
-                where games.id=ifids.gameid and ifids.ifid='$ifid'", $db);
+            $result = mysqli_execute_query($db, "$sel from games, ifids
+                where games.id=ifids.gameid and ifids.ifid=?", [$ifid]);
             if (mysql_num_rows($result) > 0)
                 $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
             // build the title as a list of mandatory words for boolean search
-            $titleMatch = mysql_real_escape_string(fulltextAllWords($title, fulltextStopwords($db)), $db);
-            $title = mysql_real_escape_string(quoteSqlLike($title), $db);
+            $titleMatch = fulltextAllWords($title, fulltextStopwords($db));
+            $title = quoteSqlLike($title);
 
             // do a full-text search against titles
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "$sel from games
                 where
-                  title like '%$title%'
-                  or match (title) against ('$titleMatch' in boolean mode)
+                  title like ?
+                  or match (title) against (? in boolean mode)
                 order by
-                  if(title like '$title',0,1),
-                  if(title like '$title%',0,1),
-                  if(title like '%$title%',0,1),
-                  match (title) against ('$titleMatch' in boolean mode) desc",
-                  $db);
+                  if(title like ?,0,1),
+                  if(title like ?,0,1),
+                  if(title like ?,0,1),
+                  match (title) against (? in boolean mode) desc",
+                  ["%$title%", $titleMatch, $title, "$title%", "%$title%",
+                   $titleMatch]);
             $rowcnt = mysql_num_rows($result);
             for ($j = 0 ; $j < $rowcnt ; $j++)
                 $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
@@ -540,7 +541,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
            <p>
            <?php
                $now = date("M j, Y");
-               showRecList($db, $qlistid, $userid, $username, $userloc,
+               showRecList($db, $listid, $userid, $username, $userloc,
                            $listTitle, $listDesc, $now, $listItems,
                            "_blank", false, true);
            ?>
@@ -586,50 +587,45 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['publish'])) {
         $tuid = $listid;
     }
 
-    // get escaped versions of the list row data
-    $qtuid = mysql_real_escape_string($tuid, $db);
-    $qtitle = mysql_real_escape_string($listTitle, $db);
-    $qdesc = mysql_real_escape_string($listDesc, $db);
-    $qkw = mysql_real_escape_string($listKeywords, $db);
-
     if ($result) {
         $progress = "BTX7411";
         $result = with_transaction($db, function ($db)
-            use ($listid, $userid, $qtuid, $qtitle, $qdesc, $qkw,
+            use ($listid, $userid, $tuid, $listTitle, $listDesc, $listKeywords,
                  $listItems, &$progress) {
             // insert or update the main list table row
             if ($listid == 'new') {
                 // new list - insert a row
                 $progress = "INL7414";
-                $result = mysql_query("insert into reclists
+                $result = mysqli_execute_query($db, "insert into reclists
                     (id, userid, title, `desc`, keywords, createdate)
-                    values ('$qtuid', '$userid', '$qtitle',
-                            '$qdesc', '$qkw', now())", $db);
+                    values (?, ?, ?, ?, ?, now())",
+                    [$tuid, $userid, $listTitle, $listDesc, $listKeywords]);
             } else {
                 // existing list - make sure it still exists, then update it
                 $progress = "UPL7415";
-                $result = mysql_query("select id from reclists
-                    where id='$qtuid' for update", $db);
+                $result = mysqli_execute_query($db, "select id from reclists
+                    where id=? for update", [$tuid]);
                 if (!$result || mysql_num_rows($result) == 0)
                     return false;
-                $result = mysql_query("update reclists
-                    set title='$qtitle', `desc`='$qdesc', keywords='$qkw'
-                    where id='$qtuid'", $db);
+                $result = mysqli_execute_query($db, "update reclists
+                    set title=?, `desc`=?, keywords=?
+                    where id=?",
+                    [$listTitle, $listDesc, $listKeywords, $tuid]);
             }
 
             // if we're updating an existing list, delete any old items in the list
             if ($result && $listid != 'new') {
                 $progress = "DLI7416";
-                $result = mysql_query("delete from reclistitems
-                    where listid = '$qtuid'", $db);
+                $result = mysqli_execute_query($db, "delete from reclistitems
+                    where listid = ?", [$tuid]);
             }
 
             // insert the item rows
             for ($i = 0 ; $i < count($listItems) ; $i++) {
                 // get the item fields
                 $item = $listItems[$i];
-                $gameid = mysql_real_escape_string($item['tuid'], $db);
-                $comments = mysql_real_escape_string($item['comments'], $db);
+                $gameid = $item['tuid'];
+                $comments = $item['comments'];
                 $ord = $i+1;
 
                 // skip empty rows
@@ -639,10 +635,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['publish'])) {
                 // insert the row
                 if ($result) {
                     $progress = "INI7417.$i";
-                    $result = mysql_query("insert into reclistitems
+                    $result = mysqli_execute_query($db,
+                        "insert into reclistitems
                         (listid, gameid, comments, displayorder)
-                        values ('$qtuid', '$gameid', '$comments', '$ord')
-                        on duplicate key update listid = listid", $db);
+                        values (?, ?, ?, ?)
+                        on duplicate key update listid = listid",
+                        [$tuid, $gameid, $comments, $ord]);
                 }
             }
 
@@ -683,11 +681,10 @@ for ($i = 0 ; $i < count($listItems) ; $i++) {
     // if we have a tuid, look it up
     if (isset($item['tuid']) && $item['tuid'] != "") {
         // look up the TUID
-        $qtuid = mysql_real_escape_string($item['tuid'], $db);
-        $result = mysql_query("select title, author,
+        $result = mysqli_execute_query($db, "select title, author,
             (coverart is not null) as hasart,
             date_format(published, '%Y') as pubyear
-            from games where id = '$qtuid'", $db);
+            from games where id = ?", [$item['tuid']]);
         if (mysql_num_rows($result) > 0) {
             // got it - use the resolved game information
             $item['title'] = mysql_result($result, 0, "title");

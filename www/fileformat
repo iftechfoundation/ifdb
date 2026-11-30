@@ -31,7 +31,7 @@ $qfmtid = mysql_real_escape_string($fmtid, $db);
 $externid = get_req_data('externid');
 $qexternid = mysql_real_escape_string($externid, $db);
 
-$geticon = mysql_real_escape_string(get_req_data('geticon'), $db);
+$geticon = get_req_data('geticon');
 
 // assume no privileges
 $thisFmtPriv = $allFmtPriv = false;
@@ -40,16 +40,16 @@ $adminPriv = check_admin_privileges($db, $userid);
 
 // check the user for EDIT FORMATS privileges
 if ($userid) {
-    $result = mysql_query(
-        "select `privileges` from users where id='$userid'", $db);
+    $result = mysqli_execute_query($db,
+        "select `privileges` from users where id=?", [$userid]);
     $userprivs = mysql_result($result, 0, "privileges");
     $allFmtPriv = (strpos($userprivs, "F") !== false);
 }
 
 // check the user for specific format privileges for the target format
 if ($fmtid && $userid) {
-    $result = mysql_query("select fmtid from formatprivs
-        where userid='$userid' and fmtid='$qfmtid'", $db);
+    $result = mysqli_execute_query($db, "select fmtid from formatprivs
+        where userid=? and fmtid=?", [$userid, $fmtid]);
     if (mysql_num_rows($result) > 0)
         $thisFmtPriv = true;
 }
@@ -97,9 +97,9 @@ $oldexternid = $oldname = $olddesc = $oldwebsite =
     $hasicon = $oldicon = $oldclass = $oldext = "";
 if ($fmtid) {
     // query the database values
-    $result = mysql_query("select externid, fmtname, `desc`, website,
+    $result = mysqli_execute_query($db, "select externid, fmtname, `desc`, website,
         (icon is not null) as icon, fmtclass, extension
-        from filetypes where id = '$qfmtid'", $db);
+        from filetypes where id = ?", [$fmtid]);
 
     // load the values
     if ($result && mysql_num_rows($result)) {
@@ -138,8 +138,8 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') {
 if ($geticon) {
 
     // ?geticon=xxx - send the icon
-    $result = mysql_query("select icon from filetypes
-        where id='$geticon'", $db);
+    $result = mysqli_execute_query($db, "select icon from filetypes
+        where id=?", [$geticon]);
     $iconData = ($result && mysql_num_rows($result)
                  ? mysql_result($result, 0, "icon") : "");
     sendImage($iconData, "gif", null);
@@ -210,9 +210,9 @@ if ($geticon) {
                 $newFmtid = mysql_insert_id($db);
 
             // save an audit entry for the update
-            return $result && mysql_query("insert into audit (userid, action)
-                values ('$userid', '" . mysql_real_escape_string($sql, $db)
-                        . "')", $db);
+            return $result && mysqli_execute_query($db,
+                "insert into audit (userid, action) values (?, ?)",
+                [$userid, $sql]);
         }, $error);
         if ($result && $newFmtid) {
             $fmtid = $newFmtid;

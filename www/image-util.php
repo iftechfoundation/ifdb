@@ -27,10 +27,9 @@ function fetch_image($imageID, $getPic)
     $imgcol = ($getPic ? "img" : "null");
 
     // fetch the image at the given key
-    $key = mysql_real_escape_string($key, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select $imgcol, format, copystat, copyright, userid
-         from images where id='$key'", $db);
+         from images where id=?", [$key]);
 
     $row = $result ? mysql_fetch_row($result) : false;
     return $row ?: [null, null];

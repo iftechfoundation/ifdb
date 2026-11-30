@@ -21,7 +21,6 @@ if (!$uid) {
     $uid = $curuser = require_login();
 }
 
-$quid = mysql_real_escape_string($uid, $db);
 $errMsg = false;
 $listtype = get_req_data('type');
 
@@ -30,8 +29,8 @@ $perPage = 25;
 $sortReq = get_req_data('sortby');
 
 // look up the user record
-$result = mysql_query(
-    "select name, location, publiclists from users where id='$quid'", $db);
+$result = mysqli_execute_query($db,
+    "select name, location, publiclists from users where id=?", [$uid]);
 if (mysql_num_rows($result) == 0) {
     $errMsg = "The requested user was not found in the database.";
     $usernamePoss = "";
@@ -48,15 +47,17 @@ if (mysql_num_rows($result) == 0) {
 }
 
 $listJoin = $listTable = $listCols = "";
+$listJoinParams = [];
 $listWhere = "1";
 $listDate = "date_added";
 
 if ($listtype == "reviewideas") {
     $listName = "review suggestion list";
     $listJoin = "left outer join playedgames as p"
-                . "  on p.gameid = games.id and p.userid = '$quid'"
-                . "left outer join reviews as r"
-                . "  on r.gameid = games.id and r.userid = '$quid'";
+                . "  on p.gameid = games.id and p.userid = ?"
+                . " left outer join reviews as r"
+                . "  on r.gameid = games.id and r.userid = ?";
+    $listJoinParams = [$uid, $uid];
     $listWhere = "(p.gameid is not null or r.rating is not null)"
                  . "and ifnull(r.review, '') = ''";
     $listDate = "greatest(ifnull(p.date_added, '1900-01-01'), "
@@ -86,16 +87,18 @@ if ($listtype == "reviewideas") {
     $privcode = "P";
     $listJoin = "join playedgames"
                 .  " on playedgames.gameid = games.id"
-                .  " and playedgames.userid = '$quid'"
+                .  " and playedgames.userid = ?"
                 .  " left join playertimes"
                 .  " on playedgames.gameid = playertimes.gameid"
-                .  " and playertimes.userid = '$quid'"; 
+                .  " and playertimes.userid = ?"; 
+    $listJoinParams = [$uid, $uid];
 }
 
 if ($listTable && !$listJoin) {
     $listJoin = "join $listTable"
                 .  " on $listTable.gameid = games.id"
-                .  " and $listTable.userid = '$quid'";
+                .  " and $listTable.userid = ?";
+    $listJoinParams = [$uid];
 }
 
 $sortList = [
@@ -127,8 +130,11 @@ if ($errMsg) {
     $lastOnPage = $firstOnPage + $perPage - 1;
 
     $limit = "";
-    if (!$pgAll)
-        $limit = "limit $firstOnPage, $perPage";
+    $limitParams = [];
+    if (!$pgAll) {
+        $limit = "limit ?, ?";
+        $limitParams = [$firstOnPage, $perPage];
+    }
 
     // determine the sorting order
     if (!is_string($sortReq) || !isset($sortList[$sortReq]))
@@ -155,7 +161,7 @@ if ($errMsg) {
            $listJoin
            left outer join reviews as r2
              on r2.gameid = games.id
-                and r2.userid = '$quid'
+                and r2.userid = ?
                 and not (r2.RFlags & " . RFLAG_OMIT_AVG . ")
                 and ifnull(now() >= r2.embargodate, 1)
            left outer join reviews as r3
@@ -168,7 +174,8 @@ if ($errMsg) {
          order by {$ord[0]}
          $limit";
 
-    $result = mysql_query($sql, $db);
+    $result = mysqli_execute_query($db, $sql,
+        array_merge($listJoinParams, [$uid], $limitParams));
 
     // get the total size of the result set
     $result2 = mysql_query("select found_rows()", $db);

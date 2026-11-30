@@ -26,7 +26,7 @@ $pagetitle = "Edit Operating Systems";
 $osid = get_req_data('id');
 $qosid = mysql_real_escape_string($osid, $db);
 
-$geticon = mysql_real_escape_string(get_req_data('geticon'), $db);
+$geticon = get_req_data('geticon');
 
 
 // assume no privileges
@@ -35,16 +35,16 @@ $adminPriv = check_admin_privileges($db, $userid);
 
 // check the user for EDIT OPERATING SYSTEMS privileges
 if ($userid) {
-    $result = mysql_query(
-        "select `privileges` from users where id='$userid'", $db);
+    $result = mysqli_execute_query($db,
+        "select `privileges` from users where id=?", [$userid]);
     $userprivs = mysql_result($result, 0, "privileges");
     $allOsPriv = (strpos($userprivs, "O") !== false);
 }
 
 // check for specific privileges for the selected operating system
 if ($userid && $osid != "") {
-    $result = mysql_query("select osid from osprivs
-        where userid='$userid' and osid='$qosid'", $db);
+    $result = mysqli_execute_query($db, "select osid from osprivs
+        where userid=? and osid=?", [$userid, $osid]);
     if (mysql_num_rows($result) > 0)
         $thisOsPriv = true;
 }
@@ -101,9 +101,9 @@ $oldexternid = $oldname = $hasicon = $oldicon = $oldpri = "";
 $oldversions = [];
 if ($osid != "" && $osid != "new") {
     // query the database values
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select externid, name, (icon is not null) as icon, displaypriority
-        from operatingsystems where id = '$qosid'", $db);
+        from operatingsystems where id = ?", [$osid]);
 
     if (mysql_num_rows($result) == 0) {
         pageHeader("OS Not Found");
@@ -122,11 +122,11 @@ if ($osid != "" && $osid != "new") {
     $oldpri = mysql_result($result, 0, "displaypriority");
 
     // get the version list
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select vsnid, externid, name, seq
          from osversions
-         where osid = '$qosid' and name != '*'
-         order by seq", $db);
+         where osid = ? and name != '*'
+         order by seq", [$osid]);
 
     for ($cnt = mysql_num_rows($result), $i = 0, $oldversions = [] ;
          $i < $cnt ; $i++)
@@ -159,8 +159,8 @@ if ($osname == "")
 if ($geticon) {
 
     // ?geticon=xxx - send the icon
-    $result = mysql_query("select icon from operatingsystems
-        where id='$geticon'", $db);
+    $result = mysqli_execute_query($db, "select icon from operatingsystems
+        where id=?", [$geticon]);
     $iconData = mysql_result($result, 0, "icon");
     sendImage($iconData, "gif", null);
     exit();
@@ -203,7 +203,7 @@ if ($geticon) {
         $newOsid = $saved = false;
         $result = with_transaction($db, function ($db)
             use ($qname, $qexternid, $insicon, $seticon, $ospri, $userid,
-                 $qosid, $oldversions, $versions, $saveNotes,
+                 $osid, $qosid, $oldversions, $versions, $saveNotes,
                  &$newOsid, &$saved, &$progress) {
             // check for inserting a new OS
             if ($qosid == 'new') {
@@ -223,23 +223,22 @@ if ($geticon) {
             // reload the old version list now that the OS row is locked
             if ($result && $qosid != 'new') {
                 $progress = "loading old version records";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select vsnid, name from osversions
-                     where osid = '$qosid' and name != '*'", $db);
+                     where osid = ? and name != '*'", [$osid]);
                 $oldversions = $result ? mysqli_fetch_all($result, MYSQLI_NUM) : [];
             }
 
             if ($result && $qosid == 'new') {
                 // note the new ID
                 $osid = $newOsid = mysql_insert_id($db);
-                $qosid = mysql_real_escape_string($osid, $db);
                 $sql .= " [new ID=$osid]";
 
                 // add the special "all versions" version row
                 $progress = "inserting OS version '*' record";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "insert into osversions (externid, osid, name, seq)
-                     values ('*', '$qosid', '*', 0)", $db);
+                     values ('*', ?, '*', 0)", [$osid]);
             }
 
             if ($result) {
@@ -249,18 +248,15 @@ if ($geticon) {
                             . "('{$versions[$i][0]}', '{$versions[$i][1]}')";
                 }
                 $progress = "inserting audit record";
-                $result = mysql_query("insert into audit (userid, action)
-                            values ('$userid', '"
-                            . mysql_real_escape_string($sql, $db) . "')", $db);
+                $result = mysqli_execute_query($db,
+                    "insert into audit (userid, action) values (?, ?)",
+                    [$userid, $sql]);
             }
 
             // insert/update the new version list
             for ($i = 0 ; $result && $i < count($versions) ; $i++) {
                 // get this record
-                $v = $versions[$i];
-                $vsnid = mysql_real_escape_string($v[0], $db);
-                $vsnname = mysql_real_escape_string($v[1], $db);
-                $vsnextid = mysql_real_escape_string($v[2], $db);
+                [$vsnid, $vsnname, $vsnextid] = $versions[$i];
 
                 // assign its sequence - this is just the index in the new list
                 $seq = $i + 1;
@@ -269,20 +265,21 @@ if ($geticon) {
                 // otherwise it's an insertion of a new record
                 if ($vsnid == "") {
                     $progress = "inserting version record #$i ($newvsnid)";
-                    $result = mysql_query(
+                    $result = mysqli_execute_query($db,
                         "insert into osversions (osid, externid, name, seq)
-                         values ('$qosid', '$vsnextid', '$vsnname', '$seq')",
-                        $db);
+                         values (?, ?, ?, ?)",
+                        [$osid, $vsnextid, $vsnname, $seq]);
 
                     // update our internal record of the version ID
                     if ($result)
-                        $versions[$i][0] = $v[2];
+                        $versions[$i][0] = $vsnextid;
                 } else {
                     $progress = "updating version record #$i";
-                    $result = mysql_query(
+                    $result = mysqli_execute_query($db,
                         "update osversions
-                         set name='$vsnname', externid='$vsnextid', seq='$seq'
-                         where vsnid='$vsnid'", $db);
+                         set name=?, externid=?, seq=?
+                         where vsnid=?",
+                        [$vsnname, $vsnextid, $seq, $vsnid]);
                 }
             }
 
@@ -291,7 +288,6 @@ if ($geticon) {
                 // look for an ID match to oldversion[i] in the new versions list
                 $oldv = $oldversions[$i];
                 $vsnid = $oldv[0];
-                $qvsnid = mysql_real_escape_string($vsnid, $db);
                 $vsnname = $oldv[1];
                 for ($found = false, $j = 0 ; $j < count($versions) ; $j++) {
                     if ($versions[$j][0] == $vsnid) {
@@ -304,14 +300,18 @@ if ($geticon) {
                 if (!$found) {
                     $progress = "deleting old version record "
                                 . "[vsnid=$vsnid, name=$vsnname]";
-                    $result = mysql_query("select vsnid from osversions
-                        where vsnid='$qvsnid' for update", $db)
-                        && mysql_query("update gamelinks set osvsn = null
-                            where osvsn='$qvsnid'", $db)
-                        && mysql_query("update users set defaultosvsn = null
-                            where defaultosvsn='$qvsnid'", $db)
-                        && mysql_query("delete from osversions
-                            where osid='$qosid' and vsnid='$qvsnid'", $db);
+                    $result = mysqli_execute_query($db,
+                        "select vsnid from osversions
+                         where vsnid=? for update", [$vsnid])
+                        && mysqli_execute_query($db,
+                            "update gamelinks set osvsn = null
+                             where osvsn=?", [$vsnid])
+                        && mysqli_execute_query($db,
+                            "update users set defaultosvsn = null
+                             where defaultosvsn=?", [$vsnid])
+                        && mysqli_execute_query($db,
+                            "delete from osversions
+                             where osid=? and vsnid=?", [$osid, $vsnid]);
 
                     // add a warning about this
                     $saveNotes .= "<span class=errmsg>Warning: Deleted old "
@@ -323,10 +323,8 @@ if ($geticon) {
         });
         if ($result) {
             [$versions, $saveNotes] = $saved;
-            if ($newOsid) {
+            if ($newOsid)
                 $osid = $newOsid;
-                $qosid = mysql_real_escape_string($osid, $db);
-            }
         }
 
         if (!$result && !$saveErrMsg)
@@ -549,8 +547,8 @@ var vsnVals = [
 
         // add the "all versions" entry to the display list, if present
         $dversions = $versions;
-        $result = mysql_query("select vsnid from osversions
-                   where osid='$qosid' and name='*' and seq=0", $db);
+        $result = mysqli_execute_query($db, "select vsnid from osversions
+                   where osid=? and name='*' and seq=0", [$osid]);
         if (mysql_num_rows($result) > 0) {
             $allvsns = [
                 mysql_result($result, 0, "vsnid"),

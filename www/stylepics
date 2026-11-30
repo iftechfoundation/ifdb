@@ -66,8 +66,8 @@ pageHeader("Style Sheet Image Manager");
 $userid = get_req_data("user");
 if ($userid) {
     // we're asking for a specific user's pictures
-    $userid = mysql_real_escape_string($userid, $db);
-    $result = mysql_query("select name from users where id = '$userid'", $db);
+    $result = mysqli_execute_query($db,
+        "select name from users where id = ?", [$userid]);
     if (mysql_num_rows($result) == 0) {
         echo "<span class=errmsg>The specified user cannot be found.</span>";
         pageFooter();
@@ -92,8 +92,8 @@ if ($userid == $curuser
     && $_REQUEST['formid'] == 'upload') {
 
     // get the parameters
-    $uploadFilename = mysql_real_escape_string(get_req_data('imagefname'), $db);
-    $uploadDesc = mysql_real_escape_string(get_req_data('imagedesc'), $db);
+    $uploadFilename = get_req_data('imagefname');
+    $uploadDesc = get_req_data('imagedesc');
 
     // make sure we have an image file, and that the local filename is valid
     if (!isset($_FILES['imagefile']))
@@ -113,17 +113,17 @@ if ($userid == $curuser
         $result = with_transaction($db, function ($db)
             use ($curuser, $uploadFilename, $uploadDesc,
                  &$imgID, &$progress, &$imgErrMsg) {
-            $result = mysql_query(
-                "select id from users where id = '$curuser' for update", $db);
+            $result = mysqli_execute_query($db,
+                "select id from users where id = ? for update", [$curuser]);
 
             // make sure the filename isn't already in use
             if ($result) {
                 $progress = "SCK.002";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select name from stylepics
-                     where userid = '$curuser'
-                       and name = '$uploadFilename'
-                     for update", $db);
+                     where userid = ?
+                       and name = ?
+                     for update", [$curuser, $uploadFilename]);
                 if (mysql_num_rows($result) > 0) {
                     $result = false;
                     $imgErrMsg = "The server filename is already used "
@@ -177,9 +177,9 @@ if ($userid == $curuser
             // if we're good so far, check quota
             if ($result) {
                 $progress = "SQC.003";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select count(*), sum(picturebytes) from stylepics
-                     where userid = '$curuser'", $db);
+                     where userid = ?", [$curuser]);
                 [$curCnt, $curUsage] = mysql_fetch_row($result);
 
                 if ($result && $curCnt + 1 > MaxImages) {
@@ -211,12 +211,12 @@ if ($userid == $curuser
 
                 // store it in the stylepics table
                 $progress = "SIN.004";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "insert into stylepics
                        (userid, name, picture, `desc`, picturebytes)
-                     values
-                       ('$curuser', '$uploadFilename', '$imgID',
-                        '$uploadDesc', '$imgbytes')", $db);
+                     values (?, ?, ?, ?, ?)",
+                    [$curuser, $uploadFilename, $imgID,
+                     $uploadDesc, $imgbytes]);
             }
             return $result;
         });
@@ -257,10 +257,9 @@ function verify_write_access($fname, $verb)
     $imgpic = false;
 
     // make sure this is the current user's image
-    $fname = mysql_real_escape_string($fname, $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select userid, picture, `desc`
-        from stylepics where name = '$fname' and userid = '$curuser'", $db);
+        from stylepics where name = ? and userid = ?", [$fname, $curuser]);
 
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested picture was not found in the database.";
@@ -300,9 +299,9 @@ if (isset($_REQUEST['delete']) && $userid == $curuser) {
         if ($confID && get_req_data('confirm') == $confID) {
 
             // confirmed - delete the image from the stylepics table
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "delete from stylepics
-                 where name = '$fname' and userid = '$curuser'", $db);
+                 where name = ? and userid = ?", [$fname, $curuser]);
 
             if (!$result)
                 $mainErrMsg = "An error occurred deleting the image from "
@@ -377,8 +376,8 @@ if ($userid == $curuser
         verify_write_access(get_req_data('oldfname'), "edit");
 
     // get the new field values from the request parameters
-    $fname = mysql_real_escape_string(get_req_data('newfname'), $db);
-    $imgdesc = mysql_real_escape_string(get_req_data('newdesc'), $db);
+    $fname = get_req_data('newfname');
+    $imgdesc = get_req_data('newdesc');
 
     // validate the new filename
     $mainErrMsg = validate_filename($fname);
@@ -391,15 +390,15 @@ if ($userid == $curuser
         $result = with_transaction($db, function ($db)
             use ($curuser, $fname, $oldfname, $imgdesc,
                  &$progress, &$mainErrMsg) {
-            $result = mysql_query(
-                "select id from users where id = '$curuser' for update", $db);
+            $result = mysqli_execute_query($db,
+                "select id from users where id = ? for update", [$curuser]);
 
             // make sure the image is still there
             if ($result) {
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select name from stylepics
-                     where name = '$oldfname' and userid = '$curuser'
-                     for update", $db);
+                     where name = ? and userid = ?
+                     for update", [$oldfname, $curuser]);
                 if ($result && mysql_num_rows($result) == 0) {
                     $mainErrMsg = "The requested picture was not found in the database.";
                     $result = false;
@@ -410,10 +409,10 @@ if ($userid == $curuser
             // another image
             if ($result && $oldfname != $fname) {
                 $progress = "SEQ.101";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select name from stylepics
-                     where name = '$fname' and userid = '$curuser'
-                     for update", $db);
+                     where name = ? and userid = ?
+                     for update", [$fname, $curuser]);
                 if (mysql_num_rows($result) > 0) {
                     $mainErrMsg = "The file name is already in use by "
                                   . "another image in your collection. Each "
@@ -426,10 +425,11 @@ if ($userid == $curuser
             // make the update
             if ($result) {
                 $progress = "SEU.102";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update stylepics
-                     set name = '$fname', `desc` = '$imgdesc'
-                     where name = '$oldfname' and userid = '$curuser'", $db);
+                     set name = ?, `desc` = ?
+                     where name = ? and userid = ?",
+                    [$fname, $imgdesc, $oldfname, $curuser]);
             }
             return $result;
         });
@@ -590,10 +590,10 @@ per our <a href="tos">Terms of Service</a>.
 
 echo "<p>";
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select name, `desc`, picture, picturebytes from stylepics
-     where userid = '$userid'
-     order by name", $db);
+     where userid = ?
+     order by name", [$userid]);
 
 $rowcnt = mysql_num_rows($result);
 if ($rowcnt == 0) {
