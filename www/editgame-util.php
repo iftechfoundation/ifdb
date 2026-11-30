@@ -323,7 +323,10 @@ function saveUpdates($db, $adminPriv, $apiMode,
             "lock tables games write, gamefwds read,
             ifids write, gamelinks write, games_history write,
             extreviews write, reviews write, gamexrefs write,
-            gameprofilelinks write, users read, gamexreftypes read", $db);
+            gameprofilelinks write, users read, gamexreftypes read,
+            filetypes read, operatingsystems read, osversions read,
+            reviewvotes write, reviewtags write, reviewflags write,
+            ucomments write", $db);
     }
 
     // fetch the latest version of the game record, in case it changed
@@ -552,6 +555,10 @@ function saveUpdates($db, $adminPriv, $apiMode,
             if ($fmt == "") {
                 $errDetail["links"][] =
                     "You must select a file type for each link.";
+            } else if (!isset($fmtmap[$fmt])) {
+                $errDetail["links"][] =
+                    "The file type for a link no longer exists. Please "
+                    . "select another.";
             } else if (isset($fmtmap[$fmt]) && $fmtmap[$fmt][1] == 'X' && $os == "") {
                 $errDetail["links"][] =
                     "You must select the operating system for an Application
@@ -653,7 +660,8 @@ function saveUpdates($db, $adminPriv, $apiMode,
         }
 
         // save the profile list in the update record for insertion
-        $changesNew['profileLinks'] = $proList;
+        $changesNew['profileLinks'] =
+            array_values(array_unique(array_map('strtolower', $proList)));
     }
 
 
@@ -1015,9 +1023,12 @@ function insert_gamelink($db, $qid, $link, $idx)
 
     // quote-or-null the nullable fields
     $desc = ($desc == "" ? "null" : "'$desc'");
-    $os = ($os == "" || $fmtclass != 'X' ? "null" : "'$os'");
-    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? "null" : "'$osvsn'");
-    $cmp = ($cmp == "" ? "null" : "'$cmp'");
+    $os = ($os == "" || $fmtclass != 'X' ? "null"
+        : "(select id from operatingsystems where id = '$os')");
+    $osvsn = ($osvsn == "" || $fmtclass != 'X' ? "null"
+        : "(select vsnid from osversions where vsnid = '$osvsn')");
+    $cmp = ($cmp == "" ? "null"
+        : "(select id from filetypes where id = '$cmp')");
     $cmppri = ($cmppri == "" || $cmp == "" ? "null" : "'$cmppri'");
 
     // insert the row
@@ -1055,7 +1066,7 @@ function insert_extrev($db, $qid, $rev, $idx)
     $result = mysql_query(
         "insert into reviews
          (summary, review, rating, userid, createdate, special, gameid)
-         values ($headline, '$summary', $rating, '\$system',
+         values ($headline, '$summary', $rating, null,
                  now(), '4', '$qid')", $db);
 
     // if that failed, give up
@@ -1075,6 +1086,26 @@ function insert_extrev($db, $qid, $rev, $idx)
 
 // ------------------------------------------------------------------------
 //
+// delete a game's external reviews (SPECIAL code 4 = EXTERNAL)
+//
+function delete_extrevs($db, $gameid)
+{
+    $revs = "select id from reviews where gameid = ? and special = '4'";
+    foreach (["delete from extreviews where gameid = ?",
+              "delete from reviewvotes where reviewid in ($revs)",
+              "delete from reviewtags where reviewid in ($revs)",
+              "delete from reviewflags where reviewid in ($revs)",
+              "delete from ucomments where source = 'R' and sourceid in ($revs)",
+              "delete from reviews where gameid = ? and special = '4'"]
+             as $sql) {
+        if (!mysqli_execute_query($db, $sql, [$gameid]))
+            return false;
+    }
+    return true;
+}
+
+// ------------------------------------------------------------------------
+//
 // save a cross-reference row
 //
 function insert_xref($db, $qid, $xrefs, $idx)
@@ -1087,7 +1118,8 @@ function insert_xref($db, $qid, $xrefs, $idx)
     return mysql_query(
         "insert into gamexrefs
          (fromid, toid, reftype, displayorder)
-         values ('$qid', '$toid', '$reftype', '$idx')", $db);
+         select '$qid', id, '$reftype', '$idx' from games where id = '$toid'
+         on duplicate key update displayorder = displayorder", $db);
 }
 
 // ------------------------------------------------------------------------
@@ -1102,7 +1134,7 @@ function insert_profile_link($db, $qid, $l)
     // insert the row
     return mysql_query(
         "insert into gameprofilelinks (gameid, userid, moddate)
-         values ('$qid', '$l', now())", $db);
+         select '$qid', id, now() from users where id = '$l'", $db);
 }
 
 // update a profile link set
@@ -1347,15 +1379,19 @@ function saveNewGame($db, $adminPriv, $apiMode,
         //if (!mysql_query("rollback", $db)) {
             // no transactions - do an ad hoc rollback of whatever we can
             if ($insertedGame && $newid) {
-                mysql_query("delete from games where id = '$qnewid'", $db);
                 mysql_query(
                     "delete from gamelinks where gameid = '$qnewid'", $db);
                 mysql_query("delete from ifids where gameid = '$qnewid'", $db);
                 mysql_query(
+                    "delete from extreviews where gameid = '$qnewid'", $db);
+                mysql_query(
                     "delete from reviews where gameid = '$qnewid'", $db);
+                mysql_query(
+                    "delete from gamexrefs where fromid = '$qnewid'", $db);
                 mysql_query(
                     "delete from gameprofilelinks where gameid = '$qnewid'",
                     $db);
+                mysql_query("delete from games where id = '$qnewid'", $db);
             }
         //}
     }
@@ -1510,11 +1546,10 @@ function saveOldGame($db, $adminPriv, $apiMode,
     // save the history row
     if ($result) {
         $progress = "IHR070C";
-        $deltas = mysql_real_escape_string($deltas, $db);
-        $result = mysql_query("insert into games_history
+        $result = mysqli_execute_query($db, "insert into games_history
             (id, pagevsn, editedby, moddate, deltas)
-            values ('$qid', '$pagevsn', '{$rec['editedby']}',
-                    '{$rec['moddate']}', '$deltas')", $db);
+            values (?, ?, ?, ?, ?)",
+            [$id, $pagevsn, $rec['editedby'], $rec['moddate'], $deltas]);
 
         // note if we successfully inserted the history row
         if ($result)
@@ -1613,15 +1648,8 @@ function saveOldGame($db, $adminPriv, $apiMode,
 
     // update external reviews
     if ($result && isset($changesNew['extreviews'])) {
-        // delete the existing EXTREVIEWS rows
         $progress = "DLR0720";
-        $result = mysql_query(
-            "delete from extreviews where gameid = '$qid'", $db);
-
-        // delete the corresponding REVIEWS rows (SPECIAL code 4 = EXTERNAL)
-        $progress = "DLR0720.B";
-        $result = mysql_query(
-            "delete from reviews where gameid='$qid' and special='4'", $db);
+        $result = delete_extrevs($db, $id);
 
         // insert the new reviews
         $revs = $changesNew['extreviews'];
@@ -1874,13 +1902,14 @@ function lockGameDeletionTables($db)
            unwishlists write, unwishlists as uw2 read,
            reclistitems write, reclistitems as rl2 read,
            reviews write, reviews as r1 read, reviews as r2 read,
-           extreviews write, gamelinks write, gameprofilelinks write,
+           extreviews write, gamelinks write,
+           gameprofilelinks write, gameprofilelinks as gpl2 read,
            games_history write, ifids write, ifids as if2 read,
-           crossrecs write,
+           crossrecs write, crossrecs as cr2 read,
            playertimes write, playertimes as pt2 read,
            gamexrefs write, gamexrefs as gx2 read,
            pollvotes write, pollvotes as pv2 read,
-           pollcomments write, ucomments write,
+           pollcomments write, pollcomments as pc2 read, ucomments write,
            reviewflags write, reviewtags write, reviewvotes write,
            news write, compgames write", $db);
 }
@@ -1907,15 +1936,20 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         $steps[] = ["GMT5250.u",
             "update gametags set gameid = ?
              where gameid = ?
-               and (userid, tag) not in (select userid, tag
-                 from gametags as gt2 where gt2.gameid = ?)", $merge];
+               and not exists (select 1 from gametags as gt2
+                 where gt2.gameid = ? and gt2.userid <=> gametags.userid
+                   and gt2.tag = gametags.tag)", $merge];
     $steps[] = ["GMT5250.d", "delete from gametags where gameid = ?", $id];
     $steps[] = $fwd
         ? ["LNK5202", "update gamelinks set gameid = ? where gameid = ?", $ids]
         : ["LNK5202", "delete from gamelinks where gameid = ?", $id];
-    $steps[] = $fwd
-        ? ["PRO5203", "update gameprofilelinks set gameid = ? where gameid = ?", $ids]
-        : ["PRO5203", "delete from gameprofilelinks where gameid = ?", $id];
+    if ($fwd)
+        $steps[] = ["PRO5203.u",
+            "update gameprofilelinks set gameid = ?
+             where gameid = ?
+               and userid not in (select userid
+                 from gameprofilelinks as gpl2 where gpl2.gameid = ?)", $merge];
+    $steps[] = ["PRO5203.d", "delete from gameprofilelinks where gameid = ?", $id];
     if ($fwd)
         $steps[] = ["IFI5204.u",
             "update ifids set gameid = ?
@@ -1941,10 +1975,6 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     $steps[] = ["XRF5208.d",
         "delete from gamexrefs where fromid = ? or toid = ?",
         [$gameid, $gameid]];
-    $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
-    // the playertimes triggers leave @gameid set, and the games trigger reuses it
-    $steps[] = ["GME5206.0", "set @gameid = null", []];
-    $steps[] = ["GME5206", "delete from games where id = ?", $id];
 
     if ($cascade) {
         foreach ([["PLG5251", "playedgames", "pg2", "userid"],
@@ -1969,7 +1999,7 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                              and r1.userid in (
                                select r2.userid from reviews as r2
                                where r2.gameid = ?
-                                 and r2.userid not in ('', '\$system')
+                                 and r2.userid is not null
                                  and r2.review is not null)";
             $steps[] = ["RVS5254.t",
                 "delete from reviewtags where reviewid in ($superseded)", $ids];
@@ -1985,9 +2015,9 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
             $steps[] = ["RVW5254.0",
                 "update reviews set gameid = ?
                  where gameid = ?
-                   and (userid in ('', '\$system') or userid not in
+                   and (userid is null or userid not in
                      (select r2.userid from reviews as r2
-                      where r2.gameid = ?))", $merge];
+                      where r2.gameid = ? and r2.userid is not null))", $merge];
         }
 
         $reviews = "select id from reviews where gameid = ?";
@@ -2004,14 +2034,23 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
 
         if ($fwd) {
             $steps[] = ["CRS5255.1",
-                "update crossrecs set fromgame = ? where fromgame = ?", $ids];
+                "update crossrecs set fromgame = ?
+                 where fromgame = ? and togame <> ?
+                   and not exists (select 1 from crossrecs as cr2
+                     where cr2.fromgame = ? and cr2.togame = crossrecs.togame
+                       and cr2.userid <=> crossrecs.userid)",
+                [$fwdid, $gameid, $fwdid, $fwdid]];
             $steps[] = ["CRS5255.2",
-                "update crossrecs set togame = ? where togame = ?", $ids];
-        } else {
-            $steps[] = ["CRS5255.3",
-                "delete from crossrecs where fromgame = ? or togame = ?",
-                [$gameid, $gameid]];
+                "update crossrecs set togame = ?
+                 where togame = ? and fromgame <> ?
+                   and not exists (select 1 from crossrecs as cr2
+                     where cr2.togame = ? and cr2.fromgame = crossrecs.fromgame
+                       and cr2.userid <=> crossrecs.userid)",
+                [$fwdid, $gameid, $fwdid, $fwdid]];
         }
+        $steps[] = ["CRS5255.3",
+            "delete from crossrecs where fromgame = ? or togame = ?",
+            [$gameid, $gameid]];
 
         if ($fwd)
             $steps[] = ["PLV5256.u",
@@ -2020,9 +2059,13 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                    and (pollid, userid) not in (select pollid, userid
                      from pollvotes as pv2 where pv2.gameid = ?)", $merge];
         $steps[] = ["PLV5256.d", "delete from pollvotes where gameid = ?", $id];
-        $steps[] = $fwd
-            ? ["PLC5256", "update pollcomments set gameid = ? where gameid = ?", $ids]
-            : ["PLC5256", "delete from pollcomments where gameid = ?", $id];
+        if ($fwd)
+            $steps[] = ["PLC5256.u",
+                "update pollcomments set gameid = ?
+                 where gameid = ?
+                   and pollid not in (select pollid
+                     from pollcomments as pc2 where pc2.gameid = ?)", $merge];
+        $steps[] = ["PLC5256.d", "delete from pollcomments where gameid = ?", $id];
         $steps[] = $fwd
             ? ["CMG5256", "update compgames set gameid = ? where gameid = ?", $ids]
             : ["CMG5256", "delete from compgames where gameid = ?", $id];
@@ -2044,6 +2087,9 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         $steps[] = ["DFW5259",
             "delete from gamefwds where fwdgameid = ?", $id];
     }
+
+    $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
+    $steps[] = ["GME5206", "delete from games where id = ?", $id];
 
     foreach ($steps as [$progress, $sql, $params]) {
         if (!mysqli_execute_query($db, $sql, $params)) {

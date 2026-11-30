@@ -558,6 +558,13 @@ function saveDivisions($newDivs)
         $progress = "DEL7739";
         $keepList = implode("','", $keepList);
         $result = mysql_query(
+            "delete from compgames
+             where
+               compid = '$compID'
+               and divid not in ('$keepList')", $db);
+    }
+    if ($result) {
+        $result = mysql_query(
             "delete from compdivs
              where
                compid = '$compID'
@@ -595,7 +602,8 @@ function saveGames($newGames)
         $result = mysql_query(
             "insert into compgames
               (compid, divid, gameid, place, seqno)
-              values ('$compID', '$divID', '$gameID', '$place', '$i')", $db);
+              select '$compID', '$divID', id, '$place', '$i'
+              from games where id = '$gameID'", $db);
     }
 
     return [$result, $progress];
@@ -677,7 +685,8 @@ function parseProfileLinks(&$newRec, $field, &$errDetail)
     }
 
     // success
-    $newRec["{$field}-links"] = $proList;
+    $newRec["{$field}-links"] =
+        array_values(array_unique(array_map('strtolower', $proList)));
     return true;
 }
 
@@ -752,13 +761,13 @@ function saveNew($newRec)
 
         // failed - roll back as much as possible
         mysql_query(
-            "delete from competitions where compid = '$newID'", $db);
+            "delete from compgames where compid = '$newID'", $db);
         mysql_query(
             "delete from compdivs where compid = '$newID'", $db);
         mysql_query(
-            "delete from compgames where compid = '$newID'", $db);
-        mysql_query(
             "delete from compprofilelinks where compid = '$newID'", $db);
+        mysql_query(
+            "delete from competitions where compid = '$newID'", $db);
 
         // revert to a new record, and forget any new division IDs assigned
         $compID = "new";
@@ -777,7 +786,8 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
 
     // save the history update
     $deltas = mysql_real_escape_string(serialize($changesOld), $db);
-    $editedby = mysql_real_escape_string($oldRec["editedby"], $db);
+    $editedby = $oldRec["editedby"] === null ? "null"
+        : "'" . mysql_real_escape_string($oldRec["editedby"], $db) . "'";
     $moddate = mysql_real_escape_string($oldRec["moddate"], $db);
     $pagevsn = mysql_real_escape_string($oldRec["pagevsn"], $db);
 
@@ -785,7 +795,7 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
     $result = mysql_query(
         "insert into comps_history
          (compid, editedby, moddate, pagevsn, deltas)
-         values ('$compID', '$editedby', '$moddate', '$pagevsn', '$deltas')",
+         values ('$compID', $editedby, '$moddate', '$pagevsn', '$deltas')",
         $db);
 
     // update the new main competition record
@@ -888,7 +898,8 @@ if (!$errMsg && isset($_POST["save"])) {
                compdivs write,
                compgames write,
                compprofilelinks write,
-               comps_history write", $db);
+               comps_history write,
+               games read", $db);
 
         // create a new record or update the old one, as appropriate
         if ($result) {

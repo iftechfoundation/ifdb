@@ -293,6 +293,12 @@ if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more member reviews", false];
 
 $result = mysql_query(
+    "select count(*) as c from reviews
+     where gameid='$qid' and review is null", $db);
+if (!$result || mysql_result($result, 0, "c") != 0)
+    $refs[] = ["This game has one or more member ratings", true];
+
+$result = mysql_query(
     "select count(*) as c from crossrecs
      where fromgame='$qid' or togame='$qid'", $db);
 if (!$result || mysql_result($result, 0, "c") != 0)
@@ -300,7 +306,8 @@ if (!$result || mysql_result($result, 0, "c") != 0)
                . "cross-recommendations", true];
 
 $result = mysql_query(
-    "select count(*) as c from pollvotes where gameid='$qid'", $db);
+    "select (select count(*) from pollvotes where gameid='$qid')
+       + (select count(*) from pollcomments where gameid='$qid') as c", $db);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has votes in one or more polls", true];
 

@@ -241,12 +241,6 @@ if ($result) {
         "delete from comps_history where compid = '$qid'", $db);
 }
 
-if ($result) {
-    $progress = "CMP0661";
-    $result = mysql_query(
-        "delete from competitions where compid = '$qid'", $db);
-}
-
 // do the cascading delete, if applicable
 if ($cascade) {
 
@@ -255,6 +249,12 @@ if ($cascade) {
         $result = mysql_query(
             "delete from news where source = 'C' and sourceid = '$qid'", $db);
     }
+}
+
+if ($result) {
+    $progress = "CMP0661";
+    $result = mysql_query(
+        "delete from competitions where compid = '$qid'", $db);
 }
 
 // we're done with this operation - release our table locks

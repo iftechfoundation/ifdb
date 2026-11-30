@@ -54,7 +54,10 @@ if (isset($_POST['confirm'])
     && !mysql_query("lock tables games write, games_history write,
            gamelinks write, ifids write, extreviews write, reviews write,
            gamexrefs write, gameprofilelinks write, users read,
-           gamefwds read, gamexreftypes read, filetypes read", $db))
+           gamefwds read, gamexreftypes read, filetypes read,
+           operatingsystems read, osversions read,
+           reviewvotes write, reviewtags write, reviewflags write,
+           ucomments write", $db))
     showResult("Error updating database",
                "The database tables couldn't be locked.");
 
@@ -98,6 +101,14 @@ if ($rec['spam'])
                "Version {$pagevsn} was marked as spam, so it can't be "
                . "restored as the current version. Roll back to another "
                . "version instead.");
+
+init_link_formats($db);
+foreach ($deltas['links'] ?? [] as $link) {
+    if (!isset($fmtmap[$link['fmtid']]))
+        showResult("Missing file type",
+                   "Version {$pagevsn} has a link with a file type that no "
+                   . "longer exists, so it can't be restored.");
+}
 
 // confirm before deleting
 if (!isset($_POST['confirm'])) {
@@ -202,8 +213,8 @@ if (isset($deltas["links"])) {
 // update external review links
 if (isset($deltas["extreviews"])) {
     $revs = $deltas['extreviews'];
-    runQuery("Deleting old external review links", "delete from extreviews where gameid = ?", [$gameid]);
-    runQuery("Deleting old external reviews", "delete from reviews where gameid = ? and special='4'", [$gameid]);
+    if (!delete_extrevs($db, $gameid))
+        addError("Deleting old external reviews", "delete_extrevs($gameid)");
     for ($i = 0 ; $i < count($revs) ; $i++) {
         if (!insert_extrev($db, $gameid, $revs[$i], $i))
             addError("Inserting external review link", "insert_extrev({$revs[$i]}, {$i})");

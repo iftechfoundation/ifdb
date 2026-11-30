@@ -896,7 +896,7 @@ if (isset($_REQUEST['osvercheck'])) {
            left outer join users on gametags.userid = users.id
          where
            games.id is null
-           or (users.id is null and users.id <> '\$system')", $db);
+           or (gametags.userid is not null and users.id is null)", $db);
     if (mysql_num_rows($result) != 0) {
         echo "<h2>GAMETAGS table integrity check</h2>";
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {

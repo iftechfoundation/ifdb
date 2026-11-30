@@ -170,7 +170,8 @@ $result = true;
 foreach ($tags as $t) {
     $result = mysqli_execute_query($db,
         "insert into gametags (gameid, userid, tag)
-         values (?, ?, ?)", [$id, $userid, $t]);
+         values (?, ?, ?)
+         on duplicate key update tag = tag", [$id, $userid, $t]);
     if (!$result)
         break;
 }

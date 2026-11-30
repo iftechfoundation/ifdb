@@ -57,14 +57,8 @@ if ($userid && isset($_REQUEST['delPoll'])) {
                     "lock tables
                        polls write,
                        pollvotes write,
+                       pollcomments write,
                        ucomments write", $db);
-
-                // try deleting the poll itself
-                if ($result) {
-                    $progress = "DEL6102";
-                    $result = mysql_query(
-                        "delete from polls where pollid = '$id'", $db);
-                }
 
                 // delete the votes
                 if ($result) {
@@ -73,12 +67,24 @@ if ($userid && isset($_REQUEST['delPoll'])) {
                         "delete from pollvotes where pollid = '$id'", $db);
                 }
 
+                if ($result) {
+                    $progress = "DEL6105";
+                    $result = mysql_query(
+                        "delete from pollcomments where pollid = '$id'", $db);
+                }
+
                 // delete comments on the poll
                 if ($result) {
                     $progress = "DEL6104";
                     $result = mysql_query(
                         "delete from ucomments
                          where source = 'P' and sourceid = '$id'", $db);
+                }
+
+                if ($result) {
+                    $progress = "DEL6102";
+                    $result = mysql_query(
+                        "delete from polls where pollid = '$id'", $db);
                 }
 
                 // done with the table locks
