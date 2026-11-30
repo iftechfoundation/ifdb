@@ -69,7 +69,7 @@ $sourceInfo = false;
 if ($sourceType == 'G') {
 
     // game source
-    $hrefCancel = "viewgame?id=$sourceID";
+    $hrefCancel = "viewgame?id=" . urlencode($sourceID);
 
     $sourceGoneMsg = "The game you're attempting to post about is no longer "
                      . "in the database.";
@@ -132,7 +132,7 @@ if ($sourceType == 'G') {
 } else if ($sourceType == 'C') {
 
     // competition source
-    $hrefCancel = "viewcomp?id=$sourceID";
+    $hrefCancel = "viewcomp?id=" . urlencode($sourceID);
 
     $sourceGoneMsg = "The competition you're attempting to post about "
                      . "is no longer in the database.";
@@ -416,7 +416,7 @@ if ($srcpage)
 if ($errMsg) {
     pageHeader("$Mode News Item");
     echo "<span class=errmsg>$errMsg</span>"
-        . "<p><a href=\"$hrefCancel\">Return</a>";
+        . "<p><a href=\"" . htmlspecialchars($hrefCancel) . "\">Return</a>";
     pageFooter();
     exit();
 }
@@ -476,7 +476,7 @@ if ($delete && $deleteConfirm) {
         . "<input type=\"hidden\" name=\"delete\" value=\""
         . htmlspecialchars("Y$sourceID") . "\">"
         . "<p><button>Yes, delete it</button></form>"
-        . "<p><a href=\"$hrefCancel\">No, keep it</a>";
+        . "<p><a href=\"" . htmlspecialchars($hrefCancel) . "\">No, keep it</a>";
 
     pageFooter();
     exit();
@@ -624,14 +624,14 @@ if ($show == "form") {
        <p>
        <input type="submit" name="preview" value="Preview">
        <p>
-       <a href="<?php echo $hrefCancel ?>">Discard changes</a>
+       <a href="<?php echo htmlspecialchars($hrefCancel) ?>">Discard changes</a>
 
     </form>
     <?php
 
 } else if ($show == "status") {
 
-    echo "<p><a href=\"$hrefCancel\">Return</a>";
+    echo "<p><a href=\"" . htmlspecialchars($hrefCancel) . "\">Return</a>";
 
 }
 

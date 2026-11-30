@@ -908,7 +908,7 @@ if (!$errMsg && isset($_POST["save"])) {
                         . "the page. Another user must have been "
                         . "editing the same page concurrently. "
                         . "Please compare your changes to the "
-                        . "<a href=\"viewcomp?id=$compID\" "
+                        . "<a href=\"viewcomp?id=" . urlencode($compID) . "\" "
                         . "target='_blank'>current version of the page</a> "
                         . "to determine if "
                         . "you want to keep the other user's changes "
@@ -995,9 +995,9 @@ if (!$errMsg && isset($_POST["save"])) {
             // redirect to the page we just updated/created
             header("HTTP/1.1 301 Moved Permanently");
             header("Content-Type: text/html");
-            header("Location: viewcomp?id=$compID");
+            header("Location: viewcomp?id=" . urlencode($compID));
 
-            echo "<a href=\"viewcomp?id=$compID\">Redirecting
+            echo "<a href=\"viewcomp?id=" . urlencode($compID) . "\">Redirecting
                 (click here if your browser doesn't redirect
                  automatically)</a>";
 
@@ -1619,7 +1619,7 @@ function activateListeners(divno, model)
             . "<p>For an annual or other repeated event, each year or "
             . "edition should have its own separate page.";
     } else {
-        echo "<p><a href=\"viewcomp?id=$compID\">Return to the "
+        echo "<p><a href=\"viewcomp?id=" . urlencode($compID) . "\">Return to the "
             . "competition's page</a> (without saving changes)";
     }
 
@@ -1738,7 +1738,7 @@ function activateListeners(divno, model)
 
         . " &nbsp; "
 
-        . "<a href='" . ($compID == "new" ? "home" : "viewcomp?id=$compID")
+        . "<a href='" . ($compID == "new" ? "home" : "viewcomp?id=" . urlencode($compID))
         . "' class='fancy-button' id='edit-cancel-button'>Cancel</a>"
 
         . "<br><br><span class=details>"
@@ -1752,8 +1752,8 @@ function activateListeners(divno, model)
 } else if ($show == "status") {
 
     if ($compID != "new") {
-        echo "<p><a href=\"viewcomp?id=$compID\">Go to this event's page</a>"
-            . "<br><a href=\"editcomp?id=$compID\">Edit this event</a>";
+        echo "<p><a href=\"viewcomp?id=" . urlencode($compID) . "\">Go to this event's page</a>"
+            . "<br><a href=\"editcomp?id=" . urlencode($compID) . "\">Edit this event</a>";
     }
 
     echo "<p><a href=\"home\">IFDB Home</a>";

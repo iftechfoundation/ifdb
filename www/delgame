@@ -375,7 +375,7 @@ if ($createFwd)
 {
     // get the forwarding parameters
     $fwdid = get_req_data('fwdid');
-    $fwdnotes = mysql_real_escape_string(get_req_data('fwdnotes'), $db);
+    $fwdnotes = get_req_data('fwdnotes');
     $fwdErr = false;
 
     // if there's a forward, confirm that it's valid
@@ -427,7 +427,7 @@ if ($createFwd)
         Enter the target game's TUID below.
 
         <form name="fwdgame" method="post" action="delgame">
-           <input type=hidden name="id" value="<?php echo $id ?>">
+           <input type=hidden name="id" value="<?php echo htmlspecialchars($id) ?>">
            <input type=hidden name="fwd" value="">
            <input type=hidden name="confirm" value="1">
            <input type=hidden name="refmode" value="<?php
@@ -435,7 +435,7 @@ if ($createFwd)
 
            <b>Target game for forwarding redirect (TUID):</b><br>
            <input name="fwdid" id="fwdid" type="text" size=50
-                 value="<?php echo $fwdid ?>">
+                 value="<?php echo htmlspecialchars($fwdid) ?>">
            <a href="needjs"><?php echo addEventListener("click", "openGameSearchPopup(
                  'fwdid', applyFwd, '" . str_replace(["'", '"'], ["\\'", "&#34;"], $title) . "');return false;"); ?>
               Find game by title</a>
@@ -461,7 +461,7 @@ function applyFwd(id, title, author)
 
            <p><input type="submit" name="fwdSubmit"
                value="Delete Game and Create Forward">
-           <p><a href="viewgame?id=<?php echo $id ?>">Cancel, return to the
+           <p><a href="viewgame?id=<?php echo urlencode($id) ?>">Cancel, return to the
               game's page</a>
 
         </form>
