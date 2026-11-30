@@ -20,12 +20,8 @@ $flagger = get_req_data('flagger');
 $flagType = get_req_data('type');
 $confirm = $_POST['confirm'] ?? '';
 
-$qReviewID = mysql_real_escape_string($reviewID, $db);
-$qFlagger = mysql_real_escape_string($flagger, $db);
-$qFlagType = mysql_real_escape_string($flagType, $db);
-
 // query the flag
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select
        u.name, f.notes, r.userid
      from
@@ -33,9 +29,9 @@ $result = mysql_query(
        join users as u on u.id = f.flagger
        join reviews as r on r.id = f.reviewid
      where
-       f.reviewid = '$qReviewID'
-       and f.flagger = '$qFlagger'
-       and f.flagtype = '$qFlagType'", $db);
+       f.reviewid = ?
+       and f.flagger = ?
+       and f.flagtype = ?", [$reviewID, $flagger, $flagType]);
 
 pageHeader("Delete Flag");
 
@@ -76,12 +72,12 @@ if ($confirm == 'Y' && !$errMsg) {
     echo "<h1>Delete Review Flag</h1>";
 
     // delete the flag
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "delete from reviewflags
          where
-           reviewid = '$qReviewID'
-           and flagger = '$qFlagger'
-           and flagtype = '$qFlagType'", $db);
+           reviewid = ?
+           and flagger = ?
+           and flagtype = ?", [$reviewID, $flagger, $flagType]);
 
     if ($result) {
 

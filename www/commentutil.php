@@ -9,41 +9,50 @@ include_once "current-user.php";
 $inbox = [];
 $inboxCnt = 0;
 
-function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
+function queryComments($db, $mode, $uid, $limit, $caughtUpDate, $keepMuted,
                        $includePrivate = false)
 {
     // get the logged-in user
     $curuser = current_user_id();
-    $orOwner = ($curuser ? "or '$curuser' in (c.userid, c.private)" : "");
+    $orOwner = ($curuser ? "or ? in (c.userid, c.private)" : "");
+    $orOwnerParams = ($curuser ? [$curuser] : []);
     $includePrivate = ($includePrivate && $mode == 'comments');
     $privateFilter = ($includePrivate ? "1" : "(c.private is null $orOwner)");
+    $privateParams = ($includePrivate ? [] : $orOwnerParams);
 
     // if there's a caught-up date, only query messages newer than that date
     $andNew = "";
+    $newParams = [];
     if ($caughtUpDate) {
-        $caughtUpDate = mysql_real_escape_string($caughtUpDate, $db);
-        $andNew = "and c.created > '$caughtUpDate'";
+        $andNew = "and c.created > ?";
+        $newParams = [$caughtUpDate];
     }
 
     // set up the query based on the mode
     $modeJoin = "";
     $modeWhere = "1";
+    $modeWhereParams = [];
     $modeGroup = "";
     $modeHaving = "";
-    $myItem = "(r.userid = '$quid' "
-              . "or u.id = '$quid' "
-              . "or l.userid = '$quid' "
-              . "or p.userid = '$quid')";
+    $modeHavingParams = [];
+    $myItem = "(r.userid = ? "
+              . "or u.id = ? "
+              . "or l.userid = ? "
+              . "or p.userid = ?)";
+    $myItemParams = array_fill(0, 4, $uid);
 
     // if we're logged in, we can check for muting
     $mutedCol = "0";
+    $mutedParams = [];
     if ($curuser) {
         $mutedCol = "(select count(*) from userfilters as uf "
-                      . "where uf.userid = '$curuser' "
+                      . "where uf.userid = ? "
                       .   "and uf.targetuserid = c.userid "
                       .   "and uf.filtertype = 'K')";
+        $mutedParams = [$curuser];
     }
     $andNotMuted = ($keepMuted ? "" : "and $mutedCol = 0");
+    $notMutedParams = ($keepMuted ? [] : $mutedParams);
 
     // Include only reviews from our sandbox or sandbox 0 (all users)
     $inSandbox = "uc.sandbox = 0";
@@ -51,7 +60,7 @@ function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
     {
         // get my sandbox
         $sandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$sandbox] = mysql_fetch_row($result);
         if ($sandbox != 0)
             $inSandbox = "uc.sandbox in (0, $sandbox)";
@@ -67,10 +76,11 @@ function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
         $modeJoin = "join ucomments as c2"
                     . " on c2.source = c.source and c2.sourceid = c.sourceid";
         $modeGroup =  "group by c.commentid";
-        $orOwner2 = ($curuser ? "or '$curuser' in (c2.userid, c2.private)" : "");
-        $modeHaving = "having sum(c2.userid = '$quid'"
+        $orOwner2 = ($curuser ? "or ? in (c2.userid, c2.private)" : "");
+        $modeHaving = "having sum(c2.userid = ?"
                       . " and (c2.private is null $orOwner2)) <> 0"
                       . " or $myItem";
+        $modeHavingParams = array_merge([$uid], $orOwnerParams, $myItemParams);
         break;
 
     case 'inbox':
@@ -79,14 +89,16 @@ function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
         $modeJoin = "left outer join ucomments as cparent "
                     . " on c.parent = cparent.commentid";
         $orOwnerParent = ($curuser ?
-            "or '$curuser' in (cparent.userid, cparent.private)" : "");
-        $modeWhere = "$myItem or (cparent.userid = '$quid'"
+            "or ? in (cparent.userid, cparent.private)" : "");
+        $modeWhere = "$myItem or (cparent.userid = ?"
                      . " and (cparent.private is null $orOwnerParent))";
+        $modeWhereParams = array_merge($myItemParams, [$uid], $orOwnerParams);
         break;
 
     case 'comments':
         // we only want comments written by this user
-        $modeWhere = "c.userid = '$quid'";
+        $modeWhere = "c.userid = ?";
+        $modeWhereParams = [$uid];
         break;
     }
 
@@ -142,7 +154,9 @@ function queryComments($db, $mode, $quid, $limit, $caughtUpDate, $keepMuted,
          $limit";
 
     // run the query
-    $result = mysql_query($query, $db);
+    $result = mysqli_execute_query($db, $query, array_merge(
+        $mutedParams, $privateParams, $modeWhereParams, $newParams,
+        $notMutedParams, $modeHavingParams));
 
     // count the total rows from the query
     $result2 = mysql_query("select found_rows()", $db);
@@ -224,13 +238,13 @@ function showCommentPage($db, $itemAuthor, $srcID, $srcCode,
 {
     // get the logged-in user
     $curuser = current_user_id();
-    $orOwner = ($curuser ? "or '$curuser' in (c.userid, c.private)" : "");
+    $orOwner = ($curuser ? "or ? in (c.userid, c.private)" : "");
 
     // if we're logged in, we can check for muting
     $mutedCol = "0";
     if ($curuser) {
         $mutedCol = "(select count(*) from userfilters as uf "
-                      . "where uf.userid = '$curuser' "
+                      . "where uf.userid = ? "
                       .   "and uf.targetuserid = c.userid "
                       .   "and uf.filtertype = 'K')";
     }
@@ -241,14 +255,17 @@ function showCommentPage($db, $itemAuthor, $srcID, $srcCode,
     {
         // get my sandbox
         $sandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$sandbox] = mysql_fetch_row($result);
         if ($sandbox != 0)
             $inSandbox = "uc.sandbox in (0, $sandbox)";
     }
 
     // query the comments
-    $result = mysql_query(
+    $params = ($curuser ? [$curuser, $curuser] : []);
+    $params[] = $srcCode;
+    $params[] = $srcID;
+    $result = mysqli_execute_query($db,
         "select
            c.commentid, c.parent, c.comment, c.userid, uc.name,
            date_format(c.created, '%M %e, %Y'),
@@ -260,11 +277,11 @@ function showCommentPage($db, $itemAuthor, $srcID, $srcCode,
            join users as uc on uc.id = c.userid
          where
            (c.private is null $orOwner)
-           and c.source = '$srcCode'
-           and c.sourceid = '$srcID'
+           and c.source = ?
+           and c.sourceid = ?
            and ($inSandbox)
          order by
-           c.created desc", $db);
+           c.created desc", $params);
 
     // fetch the comments
     $ccnt = mysql_num_rows($result);
@@ -505,11 +522,11 @@ function revealMutedComment(ele)
     }
 }
 
-function countComments($db, $srcCode, $qSrcID)
+function countComments($db, $srcCode, $srcID)
 {
     // set up the owner join if the owner information is provided
     $curuser = current_user_id();
-    $orOwner = ($curuser ? "or '$curuser' in (c.userid, c.private)" : "");
+    $orOwner = ($curuser ? "or ? in (c.userid, c.private)" : "");
 
     // Include only reviews from our sandbox or sandbox 0 (all users)
     $inSandbox = "uc.sandbox = 0";
@@ -517,13 +534,16 @@ function countComments($db, $srcCode, $qSrcID)
     {
         // get my sandbox
         $sandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$sandbox] = mysql_fetch_row($result);
         if ($sandbox != 0)
             $inSandbox = "uc.sandbox in (0, $sandbox)";
     }
 
-    $result = mysql_query(
+    $params = ($curuser ? [$curuser] : []);
+    $params[] = $srcCode;
+    $params[] = $srcID;
+    $result = mysqli_execute_query($db,
         "select
            count(*)
          from
@@ -531,9 +551,9 @@ function countComments($db, $srcCode, $qSrcID)
            join users as uc on uc.id = c.userid
          where
            (c.private is null $orOwner)
-           and (c.source = '$srcCode' and c.sourceid = '$qSrcID')
+           and (c.source = ? and c.sourceid = ?)
            and ($inSandbox)",
-        $db);
+        $params);
 
     [$cnt] = mysql_fetch_row($result);
     return $cnt;

@@ -347,8 +347,7 @@ function showImageCopyrightForm($defStatus, $defOwner)
     $uid = current_user_id();
     if ($uid) {
         $db = dbConnect();
-        $uid = mysql_real_escape_string($uid, $db);
-        $result = mysql_query("select name from users where id='$uid'", $db);
+        $result = mysqli_execute_query($db, "select name from users where id=?", [$uid]);
         if (mysql_num_rows($result) > 0) {
             $username = mysql_result($result, 0, "name");
             $defCC = "Copyright $username";

@@ -111,17 +111,6 @@ function showHiddenFields()
 include_once "dbconnect.php";
 $db = dbConnect();
 
-// quote a string for database use - return 'str' or NULL if empty
-function dbEscape($str)
-{
-    global $db;
-
-    if ($str == "")
-        return "null";
-    else
-        return "'" . mysql_real_escape_string($str, $db) . "'";
-}
-
 function currentPasswordError($psw)
 {
     global $db, $usernum;
@@ -162,7 +151,7 @@ function init()
     }
 
     // look up the current password data, for validation
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            email, name, publicemail, location,
            profile, profilestatus,
@@ -174,7 +163,7 @@ function init()
         from
            users
         where
-           id = '$usernum'", $db);
+           id = ?", [$usernum]);
 
     // abort if we can't look it up
     if (mysql_num_rows($result) == 0) {
@@ -310,24 +299,19 @@ function saveChanges()
                 $img[0], $img[1], $img[3], $img[4], $usernum);
 
             // set the update data for the picture
-            $setPic = ",picture='$imgID'";
+            $setPic = ",picture=?";
+            $setPicParams = [$imgID];
             $changedPic = true;
         } else if ($pic == "none") {
             // changing to no picture - set the picture to null
             $setPic = ",picture=null";
+            $setPicParams = [];
             $changedPic = true;
         } else {
             // keeping the old one - simply omit this column from the update
             $setPic = "";
+            $setPicParams = [];
         }
-
-        // quote the new strings
-        $qemail = mysql_real_escape_string($email, $db);
-        $qdname = mysql_real_escape_string($dname, $db);
-        $qpubemail = mysql_real_escape_string($pubemail, $db);
-        $qloc = mysql_real_escape_string($loc, $db);
-        $qprofile = mysql_real_escape_string($profile, $db);
-        $qgamefilter = mysql_real_escape_string($game_filter, $db);
 
         // make sure the location doesn't contain a url
         if (preg_match("/https?:/i", $loc)) {
@@ -337,22 +321,16 @@ function saveChanges()
         }
 
         if ($defaultOS == "")
-            $qdefos = $qdefosvsn = "null";
+            $defos = $defosvsn = null;
         else
-            [$qdefos, $qdefosvsn] =
-                array_map("dbEscape", explode(".", $defaultOS));
+            [$defos, $defosvsn] = array_map(
+                fn($s) => $s == "" ? null : $s, explode(".", $defaultOS));
 
         $qNoExes = (int)$noExes;
 
         $qPublicLists = ($playlistPub ? "P" : "")
                         . ($wishlistPub ? "W" : "")
                         . ($unwishlistPub ? "U" : "");
-
-        $qGender = mysql_real_escape_string($gender, $db);
-
-        $qmirror = mysql_real_escape_string($mirror, $db);
-
-        $qOffsite = mysql_real_escape_string($offsite, $db);
 
         $qAccessibility = ($accessibility ? 1 : 0);
 
@@ -381,8 +359,8 @@ function saveChanges()
 
         // ensure that the new email and display names aren't taken
         if ($emailChanged) {
-            $result = mysql_query("select id from users
-                where email = '$qemail'", $db);
+            $result = mysqli_execute_query($db, "select id from users
+                where email = ?", [$email]);
             if (mysql_num_rows($result) != 0) {
                 $errFlagged = "That email address is already registered by
                     another user.";
@@ -390,8 +368,8 @@ function saveChanges()
             }
         }
         if (strcmp($dname, $olddname) != 0) {
-            $result = mysql_query("select id from users
-                where name = '$qdname'", $db);
+            $result = mysqli_execute_query($db, "select id from users
+                where name = ?", [$dname]);
             if (mysql_num_rows($result) != 0) {
                 $errFlagged = "That Display Name is already taken by
                     another user.";
@@ -594,22 +572,31 @@ complete the re-activation process.</b>
 
         // update the database
         $setCode = "";
-        if ($emailChanged)
-            $setCode = ",activationcode='$actcode',resetexpires=null";
-        if (mysql_query("update users
-                set email = '$qemail', name = '$qdname', location = '$qloc',
-                   publicemail = '$qpubemail', profile = '$qprofile',
-                   profilestatus = '$newprostat',
-                   acctstatus = '$newstat',
-                   defaultos = $qdefos, defaultosvsn = $qdefosvsn,
-                   noexedownloads = '$qNoExes', publiclists = '$qPublicLists',
-                   gender = '$qGender', emailflags = '$emailflags',
-                   offsite_display = '$qOffsite',
-                   accessibility = '$qAccessibility',
-                   game_filter = '$qgamefilter'
+        $setCodeParams = [];
+        if ($emailChanged) {
+            $setCode = ",activationcode=?,resetexpires=null";
+            $setCodeParams = [$actcode];
+        }
+        if (mysqli_execute_query($db, "update users
+                set email = ?, name = ?, location = ?,
+                   publicemail = ?, profile = ?,
+                   profilestatus = ?,
+                   acctstatus = ?,
+                   defaultos = ?, defaultosvsn = ?,
+                   noexedownloads = ?, publiclists = ?,
+                   gender = ?, emailflags = ?,
+                   offsite_display = ?,
+                   accessibility = ?,
+                   game_filter = ?
                    $setPic
                    $setCode
-                where id = '$usernum'", $db) == false) {
+                where id = ?",
+                array_merge(
+                    [$email, $dname, $loc, $pubemail, $profile,
+                     $newprostat ?? '', $newstat, $defos, $defosvsn,
+                     $qNoExes, $qPublicLists, $gender, $emailflags, $offsite,
+                     $qAccessibility, $game_filter],
+                    $setPicParams, $setCodeParams, [$usernum])) == false) {
             $errFlagged = "An error occurred updating the database. You might
                 want to try again - if the problem persists,
                 <a href=\"/contact\">contact us</a> to let us know

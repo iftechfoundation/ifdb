@@ -99,7 +99,7 @@ function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_g
     {
         // get my sandbox
         $mysandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0)
             $sandbox = "(0,$mysandbox)";
@@ -789,24 +789,25 @@ function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_g
                 // equivalent; if it's a two-letter code, look up all
                 // three-letter equivalents; if it's longer, look up
                 // the two- and three-letter codes by name
-                $qtxt = mysql_real_escape_string($txt, $db);
                 if (strlen($txt) == 0) {
                     $expr = "(language = '' or language is null)";
                 } else {
-                    if (strlen($txt) == 2)
-                        $sql = "select id3 from iso639x where id2='$qtxt'";
-                    else if (strlen($txt) == 3)
-                        $sql = "select id2 from iso639x where id3='$qtxt'";
-                    else if (strlen($txt) > 0) {
-                        $qtxt = mysql_real_escape_string(
-                            quoteSqlLike($txt), $db);
+                    if (strlen($txt) == 2) {
+                        $sql = "select id3 from iso639x where id2=?";
+                        $params = [$txt];
+                    } else if (strlen($txt) == 3) {
+                        $sql = "select id2 from iso639x where id3=?";
+                        $params = [$txt];
+                    } else if (strlen($txt) > 0) {
+                        $ltxt = "%" . quoteSqlLike($txt) . "%";
                         $sql =
-                            "select id2 from iso639x where name like '%$qtxt%'
+                            "select id2 from iso639x where name like ?
                              union
-                             select id3 from iso639x where name like '%$qtxt%'";
+                             select id3 from iso639x where name like ?";
+                        $params = [$ltxt, $ltxt];
                     }
 
-                    $result = mysql_query($sql, $db);
+                    $result = mysqli_execute_query($db, $sql, $params);
 
                     // build the expression - match the original string or any
                     // of the results

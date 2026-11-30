@@ -148,11 +148,13 @@ function queryNews($db, $sourceType, $sourceID, $includeDeletions,
 
     // filter out muted users, if applicable
     $andNotMuted = "";
+    $params = [$sourceType, $sourceID];
     if ($curuser) {
         $andNotMuted = "and (select count(*) from userfilters "
-                         . "where userid = '$curuser' "
+                         . "where userid = ? "
                          . "and targetuserid = n.userid "
                          . "and filtertype = 'K') = 0";
+        $params[] = $curuser;
     }
 
     // Include only reviews from our sandbox or sandbox 0 (all users)
@@ -161,7 +163,7 @@ function queryNews($db, $sourceType, $sourceID, $includeDeletions,
     {
         // get my sandbox
         $mysandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0)
             $sandbox = "(0,$mysandbox)";
@@ -190,7 +192,7 @@ function queryNews($db, $sourceType, $sourceID, $includeDeletions,
     }
 
     // run the query
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select $calcFoundRows
            n.newsid, ifnull(n.original, n.newsid), n.status,
            n.created, date_format(n.created, '%M %e, %Y'),
@@ -206,14 +208,14 @@ function queryNews($db, $sourceType, $sourceID, $includeDeletions,
            left outer join news as nsuper on nsuper.supersedes = n.newsid
            $joinPrv
          where
-           n.source = '$sourceType' and n.sourceid = '$sourceID'
+           n.source = ? and n.sourceid = ?
            and n.status in $statusList
            and nsuper.newsid is null
            $andNotMuted
            and u.sandbox in $sandbox
          order by
            n.created desc
-         $limit", $db);
+         $limit", $params);
 
     // if there's a limit clause, query the row count separately; otherwise
     // the row count is simply what's returned from the query

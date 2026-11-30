@@ -13,11 +13,9 @@ include_once "current-user.php";
 $curuser = current_user_id();
 
 $uid = get_req_data('user');
-$quid = mysql_real_escape_string($uid, $db);
 $pageTitle = "All Recommended Lists";
 
 $gameid = get_req_data('game');
-$qgameid = mysql_real_escape_string($gameid, $db);
 
 $perPage = 10;
 [$pgAll, $pg] = parse_page(get_req_data('pg'));
@@ -37,13 +35,13 @@ if ($curuser)
 {
     // get my sandbox
     $mysandbox = 0;
-    $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+    $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
     [$mysandbox] = mysql_fetch_row($result);
     if ($mysandbox != 0) $sandbox = "1";
 }
 if ($gameid) {
-    $result = mysql_query(
-        "select title from games where id='$qgameid'", $db);
+    $result = mysqli_execute_query($db,
+        "select title from games where id=?", [$gameid]);
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested game was not found in the database.";
     } else {
@@ -56,11 +54,12 @@ if ($gameid) {
     // search the database for lists that include this game
     $joinList = ", reclistitems as rli_filter";
     $whereList = "rli_filter.listid = l.id "
-                 . "and rli_filter.gameid = '$qgameid'";
+                 . "and rli_filter.gameid = ?";
+    $params = [$gameid];
 
 } else {
-    $result = mysql_query(
-        "select name from users where id='$quid'", $db);
+    $result = mysqli_execute_query($db,
+        "select name from users where id=?", [$uid]);
     if (mysql_num_rows($result) == 0) {
         $errMsg = "The requested user was not found in the database.";
     } else {
@@ -72,7 +71,8 @@ if ($gameid) {
 
     // we just need to search for lists owned by this user ID
     $joinList = "";
-    $whereList = "l.userid = '$quid'";
+    $whereList = "l.userid = ?";
+    $params = [$uid];
 }
 
 pageHeader($pageTitle);
@@ -94,13 +94,13 @@ if ($errMsg) {
     }
 
     // count up how many lists we have total
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c
          from reclists as l, users as u $joinList
          where
             u.id = l.userid
             and $whereList
-            and $sandbox", $db);
+            and $sandbox", $params);
     $lstcnt = mysql_result($result, 0, "c");
 
     if ($pgAll && $lstcnt > 0) {
@@ -125,7 +125,7 @@ if ($errMsg) {
     $ord = $sortList[$sortReq];
 
     // query the lists
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select l.id, l.title, l.`desc`, date_format(l.moddate, '%M %e, %Y'),
             u.id, u.name,
             count(reclistitems.gameid)
@@ -137,7 +137,7 @@ if ($errMsg) {
             and $sandbox
         group by reclistitems.listid
         order by {$ord[0]}
-        limit $firstOnPage," . $perPage, $db);
+        limit ?, ?", array_merge($params, [$firstOnPage, $perPage]));
 
     if (mysql_num_rows($result) == 0) {
         if ($gameid)

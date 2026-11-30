@@ -502,8 +502,7 @@ if (isset($_REQUEST['burygame'])) {
         <form>TUID: <input type=hidden name=burygame value=''><input name=id><button>Submit</button></form>
         <?php
     } else {
-        $qid = mysql_real_escape_string($tuid, $db);
-        $result = mysql_query("select title, flags from games where id = '$qid'", $db);
+        $result = mysqli_execute_query($db, "select title, flags from games where id = ?", [$tuid]);
         if (!$result) {
             error_log(mysql_error($db));
             echo "There was an error finding this game.";
@@ -521,10 +520,10 @@ if (isset($_REQUEST['burygame'])) {
                 } else {
                     $newflags &= ~FLAG_SHOULD_HIDE;
                 }
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update games
-                    set flags = '$newflags'
-                    where id = '$qid'", $db);
+                    set flags = ?
+                    where id = ?", [$newflags, $tuid]);
                 if (!$result) {
                     error_log(mysql_error($db));
                     echo "There was an error setting the flag.";
@@ -583,10 +582,10 @@ if (isset($_REQUEST['reviewvotes'])) {
         echo "</table>\n";
     } else if (isset($_GET['userid'])) {
         $userid = $_GET['userid'];
-        $result = mysql_query("select
+        $result = mysqli_execute_query($db, "select
             name
             from users
-            where id='" . mysql_real_escape_string($userid, $db) . "'", $db);
+            where id=?", [$userid]);
         pageHeader("Review votes");
         if (!$result) {
             error_log(mysql_error($db));
@@ -599,7 +598,7 @@ if (isset($_REQUEST['reviewvotes'])) {
         $votername = htmlspecialchars($name ?? '');
         echo "<h1>Review votes: $votername</h1>";
 
-        $result = mysql_query("select
+        $result = mysqli_execute_query($db, "select
             reviews.userid as userid,
             users.name as name,
             count(reviewid) as count,
@@ -607,10 +606,10 @@ if (isset($_REQUEST['reviewvotes'])) {
             from reviewvotes
             join reviews on reviewid = reviews.id
             join users on reviews.userid = users.id
-            where reviewvotes.userid = '" . mysql_real_escape_string($userid, $db) ."'
+            where reviewvotes.userid = ?
             group by reviews.userid, users.name
             order by count(reviewid) desc
-        ", $db);
+        ", [$userid]);
 
         if (!$result) {
             error_log(mysql_error($db));
@@ -631,7 +630,7 @@ if (isset($_REQUEST['reviewvotes'])) {
         }
         echo "</table><hr>";
 
-        $result = mysql_query("select
+        $result = mysqli_execute_query($db, "select
             games.id as gameid,
             games.title as title,
             games.author as author,
@@ -648,9 +647,9 @@ if (isset($_REQUEST['reviewvotes'])) {
             join reviews on reviewid = reviews.id
             join games on gameid = games.id
             join users on reviews.userid = users.id
-            where reviewvotes.userid = '" . mysql_real_escape_string($userid, $db) ."'
+            where reviewvotes.userid = ?
             order by gameid, vote, reviews.moddate
-        ", $db);
+        ", [$userid]);
         if (!$result) {
             error_log(mysql_error($db));
             echo "There was an error loading this user's review votes.";
@@ -719,9 +718,8 @@ if (isset($_REQUEST['osvercheck'])) {
         echo "<b>OS ID=$id, name=" . htmlspecialchars($name)
             . "</b><br><div class=indented>";
 
-        $id = mysql_real_escape_string($id, $db);
-        $res2 = mysql_query("select vsnid, seq, name
-           from osversions where osid='$id' order by seq", $db);
+        $res2 = mysqli_execute_query($db, "select vsnid, seq, name
+           from osversions where osid=? order by seq", [$id]);
         for ($foundstar = false, $j = 0 ;
              $j < mysql_num_rows($res2) ; $j++) {
             [$vsnid, $seq, $vsnname] = mysql_fetch_row($res2);
@@ -737,8 +735,8 @@ if (isset($_REQUEST['osvercheck'])) {
 
             if ($apply) {
                 echo "- inserting</span><br>";
-                $res2 = mysql_query("insert into osversions
-                   (osid, seq, name) values ('$id', 0, '*')", $db);
+                $res2 = mysqli_execute_query($db, "insert into osversions
+                   (osid, seq, name) values (?, 0, '*')", [$id]);
                 if (!$res2) {
                     echo "<span class=errmsg>'*' insertion failed - "
                         . mysql_error($db) . "</span><br>";
@@ -770,10 +768,8 @@ if (isset($_REQUEST['osvercheck'])) {
             if ($apply) {
                 echo " - deleting</span><br>";
 
-                $osid = mysql_real_escape_string($osid, $db);
-                $vsnid = mysql_real_escape_string($vsnid, $db);
-                $res2 = mysql_query("delete from osversions
-                    where vsnid='$vsnid' and osid='$osid'", $db);
+                $res2 = mysqli_execute_query($db, "delete from osversions
+                    where vsnid=? and osid=?", [$vsnid, $osid]);
                 if (!$res2)
                     echo "<span class=errmsg>Deletion failed - "
                         . mysql_error($db) . "</span><br>";
@@ -1111,7 +1107,7 @@ else if (isset($_REQUEST['users'])) {
         $privMap[$code] = $name;
     }
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            id, name, email, publicemail, acctstatus, profilestatus,
            `privileges`,
@@ -1119,7 +1115,7 @@ else if (isset($_REQUEST['users'])) {
            date_format(lastlogin, '%d-%b-%Y')
         from users
         order by $orderBy, name
-        limit $firstOnPage, $perPage", $db);
+        limit ?, ?", [$firstOnPage, $perPage]);
 
     global $nonce;
     echo "<style nonce='$nonce'>#adminops__searchform { margin: 1ex 0px; }</style>";
@@ -1183,7 +1179,7 @@ else if (isset($_REQUEST['users'])) {
 } else if (isset($_REQUEST['loginsfrom']) && $_REQUEST['loginsfrom'] != "") {
 
     $qip = mysql_real_escape_string($_REQUEST['loginsfrom'], $db);
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
             u.id, u.name, u.email,
             date_format(max(l.`when`), '%d-%b-%Y %H:%i')
@@ -1192,11 +1188,11 @@ else if (isset($_REQUEST['users'])) {
             join users as u
                on u.id = l.uid
          where
-            l.ip = '$qip'
+            l.ip = ?
          group by
             u.id
          order by
-            l.`when` desc", $db);
+            l.`when` desc", [$_REQUEST['loginsfrom']]);
 
 
     global $nonce;
@@ -1229,12 +1225,12 @@ else if (isset($_REQUEST['users'])) {
 
     if ($_REQUEST['finduser'] != "")
     {
-        $upat = mysql_real_escape_string($_REQUEST['finduser'], $db);
-        $hupat = htmlspecialchars($upat);
+        $upat = $_REQUEST['finduser'];
+        $hupat = htmlspecialchars(mysql_real_escape_string($upat, $db));
         $upat = str_replace('*', '%', $upat);
         if (!preg_match('/%/', $upat)) $upat = "%{$upat}%";
 
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                id, name, email,
                date_format(created, '%d-%b-%Y'),
@@ -1242,10 +1238,10 @@ else if (isset($_REQUEST['users'])) {
              from
                users
              where
-               name like '$upat'
-               or email like '$upat'
+               name like ?
+               or email like ?
              order by
-               name asc", $db);
+               name asc", [$upat, $upat]);
 
         global $nonce;
         echo "<style nonce='$nonce'>\n"
@@ -1296,11 +1292,11 @@ else if (isset($_REQUEST['users'])) {
         . "action=\"adminops\">"
         . "<input type=hidden name=\"user\" value=\"$huid\">";
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select email, name, acctstatus, profilestatus,
             created, lastlogin, `privileges`,
             activationcode, remarks, sandbox
-         from users where id = '$quid'", $db);
+         from users where id = ?", [$uid]);
     [$email, $name, $stat, $proStat, $created, $login, $privcode,
         $actcode, $remarks, $sandbox]
         = mysql_fetch_row($result);
@@ -1554,11 +1550,11 @@ else if (isset($_REQUEST['users'])) {
         . "<b>Login history:</b><br>"
         . "<table>";
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select ip, date_format(`when`, '%d-%b-%Y %H:%i')
          from logins
-         where uid = '$quid'
-         order by `when` desc", $db);
+         where uid = ?
+         order by `when` desc", [$uid]);
 
     $n = mysql_num_rows($result);
     for ($i = 0 ; $i < $n ; $i++) {
@@ -1612,19 +1608,18 @@ else if (isset($_REQUEST['users'])) {
 
 } else if (isset($_REQUEST['delFilter'])) {
 
-    $qFilterID = mysql_real_escape_string(get_req_data('delFilter'), $db);
     if (isset($_POST['delFilterConfirm'])) {
 
         echo "*** not yet implemented ***<p><hr class=dots><p>";
 
     } else {
 
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                filterID, filterName, ckBoxName, showName, endDate,
                filterType, explanation
              from filters
-             where filterid = '$qFilterID'", $db);
+             where filterid = ?", [get_req_data('delFilter')]);
         if (mysql_num_rows($result) > 0) {
             [$filterID, $filterName, $ckBoxName, $showName, $endDate,
                 $filterType, $explanation] = mysql_fetch_row($result);
@@ -1651,7 +1646,6 @@ else if (isset($_REQUEST['users'])) {
            || isset($_REQUEST['addfilterGo'])) {
 
     $filterID = get_req_data('filterID');
-    $qFilterID = mysql_real_escape_string($filterID, $db);
     $filterName = get_req_data('filterName');
     $ckBoxName = get_req_data('ckBoxName');
     $showName = get_req_data('showName');
@@ -1665,12 +1659,12 @@ else if (isset($_REQUEST['users'])) {
     $showForm = true;
 
     if ($filterID && !isset($_REQUEST['filterName'])) {
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                filterName, ckBoxName, showName, endDate,
                filterType, explanation
              from filters
-             where filterid = '$qFilterID'", $db);
+             where filterid = ?", [$filterID]);
         if (mysql_num_rows($result) > 0) {
             [$filterName, $ckBoxName, $showName, $endDate, $filterType,
                 $explanation] = mysql_fetch_row($result);
@@ -1681,13 +1675,7 @@ else if (isset($_REQUEST['users'])) {
 
     if (isset($_POST['addfilterGo'])) {
 
-        $qFilterName = mysql_real_escape_string($filterName, $db);
-        $qShowName = mysql_real_escape_string($showName, $db);
-        $qCkBoxName = mysql_real_escape_String($ckBoxName, $db);
-        $qExplanation = mysql_real_escape_string($explanation, $db);
-        $qEndDate = ($endDate == ""
-                     ? "NULL"
-                     : "'" . parseDateVal($endDate) . "'");
+        $endDateVal = ($endDate == "" ? null : parseDateVal($endDate));
 
         if ($endDate == "''")
             $errMsg .= "Invalid end date - use DD-MON-YYYY format. ";
@@ -1697,24 +1685,26 @@ else if (isset($_REQUEST['users'])) {
 
         if (!$errMsg) {
             if ($filterID) {
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "update filters
                      set
-                       filterName = '$qFilterName',
-                       ckBoxName = '$qCkBoxName',
-                       showName = '$qShowName',
-                       endDate = $qEndDate,
-                       filterType = '$filterType',
-                       explanation = '$qExplanation'
-                     where filterid = '$qFilterID'", $db);
+                       filterName = ?,
+                       ckBoxName = ?,
+                       showName = ?,
+                       endDate = ?,
+                       filterType = ?,
+                       explanation = ?
+                     where filterid = ?",
+                    [$filterName, $ckBoxName, $showName, $endDateVal,
+                     $filterType, $explanation, $filterID]);
             } else {
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "insert into filters
                      (filterName, ckBoxName, showName, endDate, filterType,
                       explanation)
-                     values ('$qFilterName', '$qCkBoxName', '$qShowName',
-                             $qEndDate, '$filterType', '$qExplanation')",
-                    $db);
+                     values (?, ?, ?, ?, ?, ?)",
+                    [$filterName, $ckBoxName, $showName, $endDateVal,
+                     $filterType, $explanation]);
             }
             if ($result) {
                 $showForm = false;
@@ -1787,12 +1777,12 @@ else if (isset($_REQUEST['addnews'])) {
     if (isset($_POST['go'])) {
 
         // apply the insert
-        $title = mysql_real_escape_string(get_req_data('title'), $db);
-        $ldesc = mysql_real_escape_string(get_req_data('ldesc'), $db);
+        $title = get_req_data('title');
+        $ldesc = get_req_data('ldesc');
 
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into sitenews (title, ldesc, posted)
-             values ('$title', '$ldesc', now())", $db);
+             values (?, ?, now())", [$title, $ldesc]);
 
         if ($result) {
             $id = mysql_insert_id($db);

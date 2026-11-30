@@ -45,14 +45,14 @@ if (isset($_REQUEST['cleanpix'])) {
                 && (strcasecmp($newpix, "none") == 0 || isset($pix[$newpix])))
             {
                 $pix[$newpix] += 1;
-                $newpix = mysql_real_escape_string($newpix, $db);
                 $newpix = (strcasecmp($newpix, "none") == 0
-                           ? "NULL" : "'$newpix'");
-                $result2 = mysql_query(
-                    "update games set coverart = $newpix where id='$id'",
-                    $db);
+                           ? null : $newpix);
+                $result2 = mysqli_execute_query($db,
+                    "update games set coverart = ? where id=?",
+                    [$newpix, $id]);
                 if ($result2)
-                    echo " - successfully updated to $newpix<br>";
+                    echo " - successfully updated to " . ($newpix ?? "NULL")
+                        . "<br>";
                 else
                     echo " - error updating: " . mysql_error($db) . "<br>";
 
@@ -109,10 +109,10 @@ if (isset($_REQUEST['cleanpix'])) {
                 $pix[$newpix] += 1;
                 $deltas["coverart"] = (strcasecmp($newpix, "none") == 0
                                        ? "" : $newpix);
-                $sd = mysql_real_escape_string(serialize($deltas), $db);
-                $result2 = mysql_query(
-                    "update games_history set deltas='$sd'
-                     where id='$id' and pagevsn='$vsn'", $db);
+                $result2 = mysqli_execute_query($db,
+                    "update games_history set deltas=?
+                     where id=? and pagevsn=?",
+                    [serialize($deltas), $id, $vsn]);
                 if ($result2)
                     echo " - successfully updated to {$newpix}<br>";
                 else
@@ -206,14 +206,14 @@ if (isset($_REQUEST['cleanpix'])) {
     if ($limit < 0)
         $limit = 30;
 
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select persistentsessions.id, userid, persistentsessions.lastlogin,
            name, email,
            to_days(now()) - to_days(persistentsessions.lastlogin)
          from persistentsessions, users
          where
-           persistentsessions.lastlogin <= date_sub(now(), interval $limit day)
-            and users.id = persistentsessions.userid", $db);
+           persistentsessions.lastlogin <= date_sub(now(), interval ? day)
+            and users.id = persistentsessions.userid", [$limit]);
 
     if (mysql_num_rows($result) == 0)
         echo "No sessions were found that have been inactive for "
@@ -242,10 +242,10 @@ if (isset($_REQUEST['cleanpix'])) {
         echo "</table>";
 
         if (isset($_POST['delete'])) {
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "delete from persistentsessions
-                 where lastlogin <= date_sub(now(), interval $limit day)",
-                $db);
+                 where lastlogin <= date_sub(now(), interval ? day)",
+                [$limit]);
 
             if ($result)
                 echo "<span class=success>The sessions above have been "
@@ -312,27 +312,29 @@ if (isset($_REQUEST['cleanpix'])) {
         $rows[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
     foreach ($rows as $r) {
-        $gameid = mysql_real_escape_string($r['id'], $db);
+        $gameid = $r['id'];
         $title = $r['title'];
         $author = $r['author'];
         $sortTitle = $r['sort_title'];
         $sortAuthor = $r['sort_author'];
 
         $setVars = [];
+        $params = [];
 
-        if ($rebuild || $sortTitle == "")
-            $setVars[] = "sort_title = '"
-                         . mysql_real_escape_string(strtoupper(
-                             getSortingTitle($title)), $db) . "'";
+        if ($rebuild || $sortTitle == "") {
+            $setVars[] = "sort_title = ?";
+            $params[] = strtoupper(getSortingTitle($title));
+        }
 
-        if ($rebuild || $sortAuthor == "")
-            $setVars[] = "sort_author = '"
-                         . mysql_real_escape_string(strtoupper(
-                             getSortingPersonalNameList($author)), $db) . "'";
+        if ($rebuild || $sortAuthor == "") {
+            $setVars[] = "sort_author = ?";
+            $params[] = strtoupper(getSortingPersonalNameList($author));
+        }
 
         $setVars = implode(",", $setVars);
-        $result = mysql_query(
-            "update games set $setVars where id='$gameid'", $db);
+        $params[] = $gameid;
+        $result = mysqli_execute_query($db,
+            "update games set $setVars where id=?", $params);
         if (!$result) {
             $errMsg = "Update failed: id=$gameid; " . mysql_error($db);
             break;
@@ -359,23 +361,21 @@ if (isset($_REQUEST['cleanpix'])) {
         $gameid = mysql_result($result, $i, "id");
 
         // load its tag list
-        $tresult = mysql_query(
-            "select tag from gametags where gameid = '$gameid'", $db);
+        $tresult = mysqli_execute_query($db,
+            "select tag from gametags where gameid = ?", [$gameid]);
         for ($tags = [], $j = 0, $tcnt = mysql_num_rows($tresult) ;
              $j < $tcnt ; $j++)
             $tags[] = mysql_result($tresult, $j, "tag");
 
         // turn it into a flat string list
         if ($tcnt == 0)
-            $tags = "null";
+            $tags = null;
         else
-            $tags = "'"
-                    . mysql_real_escape_string(implode(",", $tags), $db)
-                    . "'";
+            $tags = implode(",", $tags);
 
         // update the game's TAGS field
-        $uresult = mysql_query(
-            "update games set tags = $tags where id = '$gameid'", $db);
+        $uresult = mysqli_execute_query($db,
+            "update games set tags = ? where id = ?", [$tags, $gameid]);
         if ($uresult)
             $okCnt++;
         else
@@ -400,8 +400,8 @@ if (isset($_REQUEST['cleanpix'])) {
         $title = htmlspecialchars(mysql_result($result, $i, "title"));
 
         // load the corresponding GAMETAGS list
-        $tresult = mysql_query(
-            "select tag from gametags where gameid = '$gameid'", $db);
+        $tresult = mysqli_execute_query($db,
+            "select tag from gametags where gameid = ?", [$gameid]);
         for ($gametags = [], $j = 0, $tcnt = mysql_num_rows($tresult) ;
              $j < $tcnt ; $j++)
             $gametags[] = mysql_result($tresult, $j, "tag");
@@ -542,10 +542,9 @@ if (isset($_REQUEST['cleanpix'])) {
                                       $tagAttr, $match, 0, 0)) {
 
                         // it's a Baf's game reference - look up the game
-                        $qbafsID = mysql_real_escape_string($match[2], $db);
-                        $result2 = mysql_query(
-                            "select id from games where bafsid='$qbafsID'",
-                            $db);
+                        $result2 = mysqli_execute_query($db,
+                            "select id from games where bafsid=?",
+                            [$match[2]]);
 
                         // if we found a match, rewrite it
                         if (mysql_num_rows($result2) > 0) {
@@ -604,9 +603,8 @@ if (isset($_REQUEST['cleanpix'])) {
 
         // if we're in APPLY mode, apply the changes
         if ($applyMode) {
-            $qtxt = mysql_real_escape_string($txt, $db);
-            $result2 = mysql_query(
-                "update reviews set review='$qtxt' where id='$rid'", $db);
+            $result2 = mysqli_execute_query($db,
+                "update reviews set review=? where id=?", [$txt, $rid]);
 
             if (!$result2) {
                 $errRows[] = $rid;

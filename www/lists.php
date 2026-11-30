@@ -45,7 +45,7 @@ function listMatchItem($match, $num, $showArt, $rating, $hrefTarget)
         . ($art ? "<br clear=left>" : "");
 }
 
-function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
+function showRecList($db, $listid, $ownerid, $ownername, $ownerloc,
                      $title, $desc, $moddate, $items, $hrefTarget,
                      $showComments, $showFlagged)
 {
@@ -67,22 +67,22 @@ function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
     if ($showComments) {
 
         // count the comments
-        $commentCnt = countComments($db, "L", $qlistid);
+        $commentCnt = countComments($db, "L", $listid);
 
         // generate the controls
         $commentCtl = "";
         if ($reqComments) {
             // currently viewing comments - show a Return-to-List control
-            $commentCtl .= "<a href=\"viewlist?id=$qlistid\">Return to "
+            $commentCtl .= "<a href=\"viewlist?id=$listid\">Return to "
                            . "the list</a> - ";
         } else if ($commentCnt > 0) {
             // there are existing comments - show a link to view them
-            $commentCtl .= "<a href=\"viewlist?id=$qlistid&comments\">"
+            $commentCtl .= "<a href=\"viewlist?id=$listid&comments\">"
                            . "View comments ($commentCnt)</a> - ";
         }
 
         // always offer to add a new comment
-        $commentCtl .= "<a href=\"listcomment?list=$qlistid\">"
+        $commentCtl .= "<a href=\"listcomment?list=$listid\">"
                        . "Add a comment</a>";
 
         // add the controls
@@ -92,9 +92,9 @@ function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
         if ($reqComments) {
 
             // show the comments
-            showCommentPage($db, $ownerid, $qlistid, "L",
-                            "viewlist?id=$qlistid",
-                            "listcomment?list=$qlistid",
+            showCommentPage($db, $ownerid, $listid, "L",
+                            "viewlist?id=$listid",
+                            "listcomment?list=$listid",
                             25, "Comments on this list", "comments");
 
             // in comment mode, we show only the comment page, not the list,
@@ -126,7 +126,7 @@ function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
     for ($i = $num = 0 ; $i < count($items) ; $i++) {
         // get the item
         $item = $items[$i];
-        $tuid = mysql_real_escape_string($item['tuid'], $db);
+        $tuid = $item['tuid'];
 
         // if the item is empty or has been deleted, skip it
         if ($tuid == "" || $tuid == "(deleted)")
@@ -157,10 +157,10 @@ function showRecList($db, $qlistid, $ownerid, $ownername, $ownerloc,
         // get the game's average rating
         $rating = false;
         if (!$shouldHide) {
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select avgRating, numRatingsInAvg
                 from $gameRatingsView
-                where gameid='$tuid'", $db);
+                where gameid = ?", [$tuid]);
             if (mysql_num_rows($result) > 0)
                 $rating = mysql_fetch_row($result);
         }

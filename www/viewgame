@@ -341,7 +341,7 @@ if (isset($_REQUEST['coverart'])) {
 // being asked to display
 function init()
 {
-    global $db, $id, $qid, $errMsg, $errCode;
+    global $db, $id, $errMsg, $errCode;
 
     // make sure we're connected
     if ($db == false) {
@@ -362,9 +362,6 @@ function init()
         }
         return;
     }
-
-    // get the quoted ID
-    $qid = mysql_real_escape_string($id, $db);
 }
 init();
 
@@ -454,7 +451,7 @@ if ($errCode == "notFound") {
 // Member review query - this selects REVIEWS (not just ratings, so
 // the 'review' field can't be null), BY MEMBERS (i.e., not special
 // reviews, so 'special' must be null).
-$selectMemberReviews = getReviewQueryByGame(
+[$selectMemberReviews, $memberReviewParams] = getReviewQueryByGame(
     $db, $id, "reviews.review is not null and reviews.special is null");
 
 // Rating query - this selects RATINGS (so the 'rating' field must
@@ -464,7 +461,7 @@ $selectMemberReviews = getReviewQueryByGame(
 // We'll also include reviews in this list, so it's
 // okay for the review field to be non-null.  If we wanted ONLY
 // ratings and not any reviews, we'd also require 'review is null'.
-$selectMemberRatings = getReviewQueryByGame(
+[$selectMemberRatings, $memberRatingParams] = getReviewQueryByGame(
     $db, $id, "reviews.rating is not null and reviews.special is null " .
         "and not(ifnull(`ifdb`.`reviews`.`RFlags`, 0) & 2)"
 );
@@ -772,19 +769,17 @@ if (is_null(getID()) && get_req_data('ifid') != "") {
     $title = get_req_data('title');
     $titleSearch = [];
     if ($title != "") {
-        $qtitle = mysql_real_escape_string($title, $db);
-        $qwords = mysql_real_escape_string(
-            implode(" ", fulltextWords($title)), $db);
-        $result = mysql_query(
+        $words = implode(" ", fulltextWords($title));
+        $result = mysqli_execute_query($db,
             "select
                 id, title, author from games
              where
-                title like '$qtitle'
-                or match (title) against ('$qwords' in boolean mode)
+                title like ?
+                or match (title) against (? in boolean mode)
              order by
-                if (title like '$qtitle', 0, 1),
-                match (title) against ('$qwords' in boolean mode) desc
-             limit 0, 3", $db);
+                if (title like ?, 0, 1),
+                match (title) against (? in boolean mode) desc
+             limit 0, 3", [$title, $words, $title, $words]);
         $titleSearch = mysqli_fetch_all($result, MYSQL_ASSOC);
     }
 
@@ -1010,9 +1005,8 @@ foreach ($authorList as $i => $au) {
         $au = substr_replace($au, "", $match[0][1], strlen($match[0][0]));
 
         // make sure the profile exists
-        $qpro = mysql_real_escape_string($pro, $db);
-        $result = mysql_query(
-            "select id, name from users where id='$qpro'", $db);
+        $result = mysqli_execute_query($db,
+            "select id, name from users where id=?", [$pro]);
         if (mysql_num_rows($result) != 0) {
             // build this profile link
             $hpro = urlencode($pro);
@@ -1177,20 +1171,22 @@ if (!isEmpty($genre)) {
             // these games, so there's no reason to recommend them.
             if ($curuser && !$cssOverride) {
                 $joinOtherUser = "";
-                $andOtherUser = "and r1.userid != '$curuser'
-                                and r2.userid != '$curuser'
+                $andOtherUser = "and r1.userid != ?
+                                and r2.userid != ?
                                 and r2.gameid not in (
-                                    select gameid from playedgames pg where pg.userid = '$curuser'
+                                    select gameid from playedgames pg where pg.userid = ?
                                     union
-                                    select gameid from wishlists wl where wl.userid = '$curuser'
+                                    select gameid from wishlists wl where wl.userid = ?
                                     union
-                                    select gameid from unwishlists uw where uw.userid = '$curuser'
+                                    select gameid from unwishlists uw where uw.userid = ?
                                 )";
+                $otherUserParams = array_fill(0, 5, $curuser);
             } else {
                 $joinOtherUser = "";
                 $andOtherUser = "";
+                $otherUserParams = [];
             }
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select
                 games.id as id,
                 games.title as title,
@@ -1203,7 +1199,7 @@ if (!isEmpty($genre)) {
                 reviews as r2)
                 $joinOtherUser
                 where
-                r1.gameid = '$qid'
+                r1.gameid = ?
                 and r1.special is null and r2.special is null
                 and r1.rating >= 4
                 and r2.gameid != r1.gameid
@@ -1216,7 +1212,7 @@ if (!isEmpty($genre)) {
                 $andOtherUser
                 group by r2.gameid
                 order by rand()
-                limit 0, 3", $db);
+                limit 0, 3", [$id, ...$otherUserParams]);
 
             // fetch the cross-recommendations
             $crossrecs = mysqli_fetch_all($result, MYSQL_ASSOC);
@@ -1227,30 +1223,32 @@ if (!isEmpty($genre)) {
         // add current-user exclusions for explicit cross-recs, if logged in
         if ($curuser && !$cssOverride) {
             $joinOtherUser = "left outer join playedgames as pg"
-                             . "  on pg.userid = '$curuser'"
+                             . "  on pg.userid = ?"
                              . "  and pg.gameid = c.togame"
                              . " left outer join wishlists as wl"
-                             . "  on wl.userid = '$curuser'"
+                             . "  on wl.userid = ?"
                              . "  and wl.gameid = c.togame"
                              . " left outer join unwishlists as uw"
-                             . "  on uw.userid = '$curuser'"
+                             . "  on uw.userid = ?"
                              . "  and uw.gameid = c.togame"
                              . " left outer join crossrecs as cmine "
                              . "  on cmine.fromgame = c.fromgame"
                              . "  and cmine.togame = c.togame"
-                             . "  and cmine.userid = '$curuser'";
+                             . "  and cmine.userid = ?";
             $andOtherUser = "and cmine.togame is null"
                             . " and pg.userid is null"
                             . " and wl.userid is null"
                             . " and uw.userid is null";
+            $otherUserParams = array_fill(0, 4, $curuser);
         } else {
             $joinOtherUser = "";
             $andOtherUser = "";
+            $otherUserParams = [];
         }
 
         // check for explicit cross-recommendations
         $sandbox = $mysandbox ? "1" : "not(u.sandbox) and not (u2.sandbox)";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                c.togame as id,
                g.title as title,
@@ -1260,7 +1258,7 @@ if (!isEmpty($genre)) {
                g.pagevsn,
                c.notes as notes,
                (select count(*) from crossrecs as c2
-                where c2.fromgame = '$qid' and c2.togame = c.togame)
+                where c2.fromgame = ? and c2.togame = c.togame)
                 as votecount
              from
                crossrecs as c
@@ -1270,7 +1268,7 @@ if (!isEmpty($genre)) {
                join users as u2 on c2.userid = u2.id
                $joinOtherUser
              where
-               c.fromgame = '$qid'
+               c.fromgame = ?
                and not (g.flags & " . FLAG_SHOULD_HIDE . ")
                and $sandbox
                $andOtherUser
@@ -1279,7 +1277,7 @@ if (!isEmpty($genre)) {
              order by
                rand()
              limit
-               0, 3", $db);
+               0, 3", [$id, ...$otherUserParams, $id]);
 
         $ecrossrecs = mysqli_fetch_all($result, MYSQL_ASSOC);
 
@@ -1300,10 +1298,10 @@ if (!isEmpty($genre)) {
 
 $embargoCnt = 0;
 if ($curuser) {
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select id, date_format(embargodate, '%M %e, %Y') from reviews
-         where userid = '$curuser' and gameid = '$qid'
-           and embargodate > now()", $db);
+         where userid = ? and gameid = ?
+           and embargodate > now()", [$curuser, $id]);
     $embargoCnt = mysql_num_rows($result);
     if ($embargoCnt > 0)
         [$embargoID, $embargoDate] = mysql_fetch_row($result);
@@ -1375,8 +1373,8 @@ if ($ratingCntTot == 0 && $memberReviewCnt == 0) {
 }
 
 if (!$should_hide) {
-    $result = mysql_query(
-        "select count(userid) from playedgames where gameid='$qid'", $db);
+    $result = mysqli_execute_query($db,
+        "select count(userid) from playedgames where gameid=?", [$id]);
     [$playlistCnt] = mysql_fetch_row($result);
 
     $emdash = false;
@@ -1392,8 +1390,8 @@ if (!$should_hide) {
         echo " played this game.</a>";
     }
 
-    $result = mysql_query(
-        "select count(userid) from wishlists where gameid='$qid'", $db);
+    $result = mysqli_execute_query($db,
+        "select count(userid) from wishlists where gameid=?", [$id]);
     [$wishlistCnt] = mysql_fetch_row($result);
 
     if ($wishlistCnt) {
@@ -1640,7 +1638,7 @@ if ($embargoCnt > 0)
             $sandbox = "(0,$mysandbox)";
         }
         // show other (non-editorial) special reviews
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select reviews.id as reviewid,
                rating, summary, review, moddate,
                date_format(moddate, '%M %e, %Y') as moddatefmt,
@@ -1648,13 +1646,13 @@ if ($embargoCnt > 0)
                specialreviewers.name as specialname,
                users.id as userid, users.name as username, location
              from reviews, specialreviewers, users
-             where gameid = '$qid'
+             where gameid = ?
                and reviews.special = specialreviewers.id
                and users.id = reviews.userid
                and editorial = 0
                and ifnull(now() >= reviews.embargodate, 1)
                and ifnull(users.sandbox, 0) in $sandbox
-             order by displayrank", $db);
+             order by displayrank", [$id]);
 
         if (mysql_num_rows($result) != 0) {
 
@@ -1681,10 +1679,11 @@ if ($embargoCnt > 0)
         // purposes, helpfulness is defined as helpful votes minus unhelpful
         // votes; this way, each unhelpful vote essentially cancels out a
         // helpful vote
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             $selectMemberReviews
             . " order by $orderByUserFilter, "
-            . " netHelpful desc, publicationdate desc, reviews.createdate desc", $db);
+            . " netHelpful desc, publicationdate desc, reviews.createdate desc",
+            $memberReviewParams);
 
         $rowcnt = mysql_num_rows($result);
         if ($rowcnt > 0) {
@@ -1926,7 +1925,7 @@ if ($embargoCnt > 0)
         // if there's news, and we're in the detail view, show the news
         //
     if ($detailView) {
-        newsSummary($db, "G", $qid, 3,
+        newsSummary($db, "G", $id, 3,
                     "<h2>News</h2><div class=indented>",
                     "</div>");
 
@@ -2030,8 +2029,8 @@ if ($embargoCnt > 0)
 
         // query the review by ID
         $reviewID = get_req_data('review');
-        $result = mysql_query(
-            getReviewQueryByReview($db, $reviewID), $db);
+        $result = mysqli_execute_query($db,
+            ...getReviewQueryByReview($db, $reviewID));
 
         if (mysql_num_rows($result) == 0) {
             echo "The requested review does not exist.";
@@ -2054,8 +2053,7 @@ if ($embargoCnt > 0)
             echo "</div>";
 
             // show the comments
-            $qReviewID = mysql_real_escape_string($reviewID, $db);
-            showCommentPage($db, $reviewAuthor, $qReviewID, "R",
+            showCommentPage($db, $reviewAuthor, $reviewID, "R",
                             "viewgame?id=$id&review=$reviewID",
                             "reviewcomment?review=$reviewID",
                             25, "Comments on this review", "comments");
@@ -2102,11 +2100,13 @@ if ($embargoCnt > 0)
             $orderBy = "$orderByUserFilter desc, $orderBy";
 
         // pick the appropriate base query
-        $query = ($ratingsView ? $selectMemberRatings : $selectMemberReviews);
+        [$query, $params] = ($ratingsView
+            ? [$selectMemberRatings, $memberRatingParams]
+            : [$selectMemberReviews, $memberReviewParams]);
 
         // run the query
-        $result = mysql_query(
-            "$query order by $orderBy, moddate desc $limit", $db);
+        $result = mysqli_execute_query($db,
+            "$query order by $orderBy, moddate desc $limit", $params);
 
         // get the query total - it might differ from the overall total
         // due to muting or other filters

@@ -17,7 +17,7 @@ include_once "current-user.php";
 include_once "commentutil.php";
 
 // get the query given a WHERE condition
-function getReviewQuery($db, $where)
+function getReviewQuery($db, $where, $whereParams)
 {
     // check for a logged-in user
     $curuser = current_user_id();
@@ -26,11 +26,13 @@ function getReviewQuery($db, $where)
     // and promotions and demotions.
     $notMuted = '1';
     $joinUserFilter = '';
+    $params = [];
     if ($curuser) {
         $notMuted = "(ifnull(userfilters.filtertype, '*') <> 'K')";
         $joinUserFilter = "left outer join userfilters "
                           . "on userfilters.targetuserid = reviews.userid "
-                          . "and userfilters.userid = '$curuser'";
+                          . "and userfilters.userid = ?";
+        $params[] = $curuser;
     }
 
     // Include only reviews from our sandbox or sandbox 0 (all users)
@@ -39,7 +41,7 @@ function getReviewQuery($db, $where)
     {
         // get my sandbox
         $mysandbox = 0;
-        $result = mysql_query("select sandbox from users where id='$curuser'", $db);
+        $result = mysqli_execute_query($db, "select sandbox from users where id=?", [$curuser]);
         [$mysandbox] = mysql_fetch_row($result);
         if ($mysandbox != 0)
             $sandbox = "(0,$mysandbox)";
@@ -59,7 +61,7 @@ function getReviewQuery($db, $where)
     // 'netHelpful' in the results specifically to allow sorting by
     // helpfulness.  We also select the mod date in raw form as well
     // as formatted for display, also to faciliate sorting.
-    return
+    return [
         "select sql_calc_found_rows
            reviews.id as reviewid, rating, summary, review, moddate,
            date_format(greatest(reviews.moddate, ifnull(embargodate, cast(0 as datetime))), '%M %e, %Y') as moddatefmt,
@@ -88,19 +90,18 @@ function getReviewQuery($db, $where)
            and $notMuted
            and ifnull(users.sandbox, 0) in $sandbox
          group by
-           reviews.id";
+           reviews.id",
+        array_merge($params, $whereParams)];
 }
 
 function getReviewQueryByReview($db, $revid)
 {
-    $revid = mysql_real_escape_string($revid, $db);
-    return getReviewQuery($db, "reviews.id = '$revid'");
+    return getReviewQuery($db, "reviews.id = ?", [$revid]);
 }
 
 function getReviewQueryByGame($db, $gameID, $cond = '1')
 {
-    $gameID = mysql_real_escape_string($gameID, $db);
-    return getReviewQuery($db, "reviews.gameid = '$gameID' and ($cond)");
+    return getReviewQuery($db, "reviews.gameid = ? and ($cond)", [$gameID]);
 }
 
 // --------------------------------------------------------------------------
@@ -265,7 +266,6 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
 
     // pull out the fields from the review record
     $reviewid = $rec['reviewid'];
-    $qreviewid = mysql_real_escape_string($reviewid, $db);
     $rating = $rec['rating'];
     $summary = htmlspecialchars($rec['summary'] ?? '');
     if (strcmp($rec['moddate'], '2025-08-30') < 0) {
@@ -310,9 +310,9 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
 
     // if it's an external review, fetch the extra data
     if ($specialCode == 'external') {
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select url, sourcename, sourceurl from extreviews
-             where reviewid = '$qreviewid'", $db);
+             where reviewid = ?", [$reviewid]);
         [$xurl, $xsrc, $xsrcurl] = mysql_fetch_row($result);
         $xsrc = htmlspecialchars($xsrc ?? '');
     }
@@ -444,7 +444,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
             $commentCount = 0;
         } else {
             // count the comments
-            $commentCount = countComments($db, "R", $qreviewid);
+            $commentCount = countComments($db, "R", $reviewid);
         }
 
         // set up the <a href> for adding a comment
@@ -503,9 +503,9 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
         // check for an existing vote for this user
         $oldvote = "null";
         if ($curuser) {
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select vote from reviewvotes
-                 where reviewid = '$qreviewid' and userid = '$curuser'", $db);
+                 where reviewid = ? and userid = ?", [$reviewid, $curuser]);
             if (mysql_num_rows($result) > 0)
                 $oldvote = "'" . mysql_result($result, 0, "vote") . "'";
         }

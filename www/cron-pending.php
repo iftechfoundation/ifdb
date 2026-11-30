@@ -74,21 +74,19 @@ for ($i = 0 ; $i < $rowcnt ; $i++)
         // successful reply - update the link to remove the pending flag
         $ok = true;
         $newAttrs = $attrs & ~GAMELINK_PENDING;
-        $url = mysql_real_escape_string($url, $db);
-        $linkTitle = mysql_real_escape_string($linkTitle, $db);
-        $ord = mysql_real_escape_string($ord, $db);
         $updres = with_transaction($db, fn($db) =>
             mysqli_execute_query($db,
                 "select id from games where id = ? for update", [$gameID])
-            && mysql_query(
+            && mysqli_execute_query($db,
             "update gamelinks
-             set attrs = '$newAttrs'
+             set attrs = ?
              where
-               gameid = '$gameID'
-               and url = '$url'
-               and title = '$linkTitle'
-               and displayorder = '$ord'
-               and attrs = '$attrs'", $db), $error);
+               gameid = ?
+               and url = ?
+               and title = ?
+               and displayorder = ?
+               and attrs = ?",
+            [$newAttrs, $gameID, $url, $linkTitle, $ord, $attrs]), $error);
 
         if (!$updres) {
             $showOutput = true;

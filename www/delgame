@@ -18,8 +18,8 @@ include_once "dbconnect.php";
 $db = dbConnect();
 
 $adminPriv = check_admin_privileges($db, $userid);
-$result = mysql_query(
-    "select `name` from users where id='$userid'", $db);
+$result = mysqli_execute_query($db,
+    "select `name` from users where id = ?", [$userid]);
 $userName = htmlspecialchars(mysql_result($result, 0, "name"));
 
 // Check for cascade mode.
@@ -27,13 +27,13 @@ $cascade = (get_req_data("refmode") == "cascade");
 $createFwd = $adminPriv && isset($_REQUEST['fwd']);
 
 // make sure we have a game
-$qid = mysql_real_escape_string(get_req_data("id"), $db);
-if ($qid == "")
+$id = get_req_data("id");
+if ($id == "")
     errExit("The game listing ID was not specified in the request.");
 
 // make sure it's a valid game
-$result = mysql_query(
-    "select title, editedby from games where id = '$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select title, editedby from games where id = ?", [$id]);
 if (mysql_num_rows($result) == 0)
     errExit("The specified game is not in the database.");
 
@@ -64,7 +64,7 @@ if (!$adminPriv) {
             }
         }
         if ($submitted_reasons === "" && $_POST['notes'] === "") {
-            errExit("You must provide a reason why the game should be deleted. <p><a href='{$root}delgame?id=$qid'>Go Back</a>");
+            errExit("You must provide a reason why the game should be deleted. <p><a href='{$root}delgame?id=$id'>Go Back</a>");
         }
         $notes = "(none)";
         if ($_POST['notes'] !== "") {
@@ -74,13 +74,13 @@ if (!$adminPriv) {
             IFDB game deletion request
 
             <p>
-                Game to Delete: <a href="{$root}viewgame?id=$qid">$title</a> ($qid)
+                Game to Delete: <a href="{$root}viewgame?id=$id">$title</a> ($id)
                 <br>Requesting User: <a href="{$root}showuser?id=$userid">$userName</a>
                 <br>Reasons:<ul>$submitted_reasons</ul>
                 Note: $notes
             </p>
 EOD;
-        $msg = "$body<p><a href='{$root}delgame?id=$qid'>Delete the game</a></p>";
+        $msg = "$body<p><a href='{$root}delgame?id=$id'>Delete the game</a></p>";
         $hdrs = "From: IFDB <noreply@ifdb.org>\r\n"
             . "Content-type: Text/HTML\r\n";
 
@@ -105,7 +105,7 @@ EOD;
         global $nonce;
         ?>
         <h1>Delete Game Listing - <?=$title?></h1>
-        <p>Please provide a reason why the game listing for <a href="/viewgame?id=<?=$qid?>"><?=$title?></a> should be deleted.
+        <p>Please provide a reason why the game listing for <a href="/viewgame?id=<?=$id?>"><?=$title?></a> should be deleted.
         The IFDB moderation team will review your request.</p>
         <p>Note: <b>IFDB doesn't store any games</b> - just metadata <i>about</i> the games, such as bibliography and reviews. Deleting a listing on IFDB won't delete the game itself, or any of its copies.</p>
         <form method="post">
@@ -158,7 +158,7 @@ EOD;
 // reference type; regular users can only cascade certain types.
 function refErrExit($refs)
 {
-    global $adminPriv, $qid, $db;
+    global $adminPriv, $id, $db;
 
     // determine if we can override the reference error: we can override
     // as long as all of the references we found are overridable
@@ -187,11 +187,11 @@ function refErrExit($refs)
     if ($override || $adminPriv) {
 
         $msg .= "<p>How would you like to proceed?"
-                . "<p><a href=\"delgame?id=$qid&refmode=cascade\">"
+                . "<p><a href=\"delgame?id=$id&refmode=cascade\">"
                 . "Delete it anyway</a>"
-                . "<p><a href=\"delgame?id=$qid&fwd&refmode=cascade\">"
+                . "<p><a href=\"delgame?id=$id&fwd&refmode=cascade\">"
                 . "Delete it, but merge the references into another game's page</a>"
-                . "<p><a href=\"viewgame?id=$qid\">No, return to the game's "
+                . "<p><a href=\"viewgame?id=$id\">No, return to the game's "
                 . "page</a>";
     } else {
         $msg .= "<p> If you feel that this listing should be deleted "
@@ -224,10 +224,10 @@ $refs = [];
 // only admins can delete games
 if (!$adminPriv) {
     // we can only delete our own listings
-    $result = mysql_query(
-        "select editedby, pagevsn from games_history where id='$qid'
-         union select editedby, pagevsn from games where id='$qid'
-         order by pagevsn", $db);
+    $result = mysqli_execute_query($db,
+        "select editedby, pagevsn from games_history where id = ?
+         union select editedby, pagevsn from games where id = ?
+         order by pagevsn", [$id, $id]);
     [$createdBy] = mysql_fetch_row($result);
     if ($createdBy != $userid) {
         pgErrExit("You cannot delete this listing because it was "
@@ -236,9 +236,9 @@ if (!$adminPriv) {
     }
 
     // check for other users in the change log
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select count(*) as c from games_history
-         where id='$qid' and ifnull(editedby, '') <> '$userid'", $db);
+         where id = ? and ifnull(editedby, '') <> ?", [$id, $userid]);
 
     if ($userid == ""
         || $userid != $editedby
@@ -253,79 +253,80 @@ if (!$adminPriv) {
 // wish lists, or tags.
 
 
-$result = mysql_query(
-    "select count(*) as c from gametags where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from gametags where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more tags associated with it", true];
 
-$result = mysql_query(
-    "select count(*) as c from extreviews where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from extreviews where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more off-site reviews", false];
 
-$result = mysql_query(
-    "select count(*) as c from playedgames where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from playedgames where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has been added to one or more "
                . "members' play lists", true];
 
-$result = mysql_query(
-    "select count(*) as c from wishlists where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from wishlists where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has been added to one or more "
                . "members' wishlists", true];
 
-$result = mysql_query(
-    "select count(*) as c from unwishlists where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from unwishlists where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has been added to one or more "
                . "members' \"not interested\" lists", true];
 
-$result = mysql_query(
-    "select count(*) as c from reclistitems where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from reclistitems where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has been listed in one or more "
                . "Recommended Lists", true];
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select count(*) as c from reviews
-     where gameid='$qid' and review is not null", $db);
+     where gameid = ? and review is not null", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more member reviews", false];
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select count(*) as c from reviews
-     where gameid='$qid' and review is null", $db);
+     where gameid = ? and review is null", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more member ratings", true];
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select count(*) as c from crossrecs
-     where fromgame='$qid' or togame='$qid'", $db);
+     where fromgame = ? or togame = ?", [$id, $id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game is mentioned in one or more "
                . "cross-recommendations", true];
 
-$result = mysql_query(
-    "select (select count(*) from pollvotes where gameid='$qid')
-       + (select count(*) from pollcomments where gameid='$qid') as c", $db);
+$result = mysqli_execute_query($db,
+    "select (select count(*) from pollvotes where gameid = ?)
+       + (select count(*) from pollcomments where gameid = ?) as c",
+    [$id, $id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has votes in one or more polls", true];
 
-$result = mysql_query(
-    "select count(*) as c from compgames where gameid='$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select count(*) as c from compgames where gameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game is referenced in one or more competitions", true];
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select count(*) as c from news
-     where source = 'G' and sourceid = '$qid'", $db);
+     where source = 'G' and sourceid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = ["This game has one or more news items", true];
 
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select count(*) as c from gamefwds
-     where fwdgameid = '$qid'", $db);
+     where fwdgameid = ?", [$id]);
 if (!$result || mysql_result($result, 0, "c") != 0)
     $refs[] = [
         "One or more games have forwarding redirects to this game", false];
@@ -373,7 +374,7 @@ if (!isset($_POST['confirm'])) {
     <p>Do you still want to delete this listing?
 
     <form method="post" action="delgame">
-        <input type="hidden" name="id" value="<?= htmlspecialchars($qid) ?>">
+        <input type="hidden" name="id" value="<?= htmlspecialchars($id) ?>">
         <input type="hidden" name="confirm" value="1">
         <?php if ($cascade) { ?>
             <input type="hidden" name="refmode" value="cascade">
@@ -391,7 +392,7 @@ if (!isset($_POST['confirm'])) {
     </form>
     <?php
 
-    echo "<p><a href=\"viewgame?id=$qid\">No, return to the game's "
+    echo "<p><a href=\"viewgame?id=$id\">No, return to the game's "
         . "page</a>";
 
     pageFooter();
@@ -402,7 +403,7 @@ if (!isset($_POST['confirm'])) {
 if ($createFwd)
 {
     // get the forwarding parameters
-    $fwdid = mysql_real_escape_string(get_req_data('fwdid'), $db);
+    $fwdid = get_req_data('fwdid');
     $fwdnotes = mysql_real_escape_string(get_req_data('fwdnotes'), $db);
     $fwdErr = false;
 
@@ -410,15 +411,15 @@ if ($createFwd)
     if ($fwdid)
     {
         // make sure the TUID refers to an existing game
-        $result = mysql_query(
-            "select id from games where id = '$fwdid'", $db);
+        $result = mysqli_execute_query($db,
+            "select id from games where id = ?", [$fwdid]);
         if (mysql_num_rows($result) == 0) {
             $fwdErr = "The forwarding TUID you entered doesn't refer to "
                       . "an existing game listing.";
         }
 
         // also, make sure it's not a circular redirect
-        if (strcasecmp($fwdid, $qid) == 0) {
+        if (strcasecmp($fwdid, $id) == 0) {
             $fwdErr = "This is the TUID for the game you're deleting - please "
                       . "enter a different game for the forwarding target.";
         }
@@ -455,7 +456,7 @@ if ($createFwd)
         Enter the target game's TUID below.
 
         <form name="fwdgame" method="post" action="delgame">
-           <input type=hidden name="id" value="<?php echo $qid ?>">
+           <input type=hidden name="id" value="<?php echo $id ?>">
            <input type=hidden name="fwd" value="">
            <input type=hidden name="confirm" value="1">
            <input type=hidden name="refmode" value="<?php
@@ -489,7 +490,7 @@ function applyFwd(id, title, author)
 
            <p><input type="submit" name="fwdSubmit"
                value="Delete Game and Create Forward">
-           <p><a href="viewgame?id=<?php echo $qid ?>">Cancel, return to the
+           <p><a href="viewgame?id=<?php echo $id ?>">Cancel, return to the
               game's page</a>
 
         </form>

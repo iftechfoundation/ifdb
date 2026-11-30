@@ -24,7 +24,7 @@ function getCommentReferencePage($srcID, $rec) {
 function getCommentReference($db, $srcID)
 {
     // query the review
-    $result = mysql_query(getReviewQueryByReview($db, $srcID), $db);
+    $result = mysqli_execute_query($db, ...getReviewQueryByReview($db, $srcID));
 
     // if we didn't find a review, it's a fatal error
     if (mysql_num_rows($result) == 0) {

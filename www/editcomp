@@ -21,9 +21,9 @@ if (!check_editing_privileges($db))
     exit();
 
 // get the username
-$result = mysql_query(
+$result = mysqli_execute_query($db,
     "select name, location from users
-    where id = '$userid'", $db);
+    where id = ?", [$userid]);
 [$username, $userloc] = mysql_fetch_row($result);
 $username = htmlspecialchars($username);
 $userloc = htmlspecialchars($userloc);
@@ -118,7 +118,7 @@ $fields = [
 //
 
 // get the ID of the comp we're editing
-$compID = mysql_real_escape_string(get_req_data("id"), $db);
+$compID = get_req_data("id");
 
 // If we're editing an existing entry, load the old record from the database
 $oldRec = [];
@@ -141,7 +141,7 @@ if ($compID == "new") {
 } else {
 
     // editing an old record - query the record we're editing
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select
            compid, title, series, `desc`, url, organizers, organizersExt,
            judges, judgesExt,
@@ -152,7 +152,7 @@ if ($compID == "new") {
          from
            competitions
          where
-           compid = '$compID'", $db);
+           compid = ?", [$compID]);
 
     // fetch it
     if (mysql_num_rows($result) > 0) {
@@ -164,11 +164,11 @@ if ($compID == "new") {
         $pageTitle = htmlspecialchars($oldRec["title"] ?? '') . " - Edit";
 
         // query the division list
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select divid, divname, divdesc
              from compdivs
-             where compid = '$compID'
-             order by divno", $db);
+             where compid = ?
+             order by divno", [$compID]);
 
         // fetch the division records
         for ($i = 0, $divs = [] ; $i < mysql_num_rows($result) ; $i++)
@@ -178,7 +178,7 @@ if ($compID == "new") {
         $oldRec["divisions"] = $divs;
 
         // query the games list
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                c.divid as divid, c.gameid as gameid, c.place as place,
                g.title as title, g.author as author
@@ -186,9 +186,9 @@ if ($compID == "new") {
                compgames as c
                join games as g on g.id = c.gameid
              where
-               c.compid = '$compID'
+               c.compid = ?
              order by
-               c.divid, c.seqno", $db);
+               c.divid, c.seqno", [$compID]);
 
         // fetch the game list
         for ($j = 0, $games = [] ; $j < mysql_num_rows($result) ;
@@ -496,12 +496,6 @@ function gameChangeArray($old)
     return $new;
 }
 
-// convert a value to a quoted and escaped string, or to NULL
-function valOrNull($val, $db)
-{
-    return $val ? "'" . mysql_real_escape_string($val, $db) . "'" : "null";
-}
-
 // mapping from temporary division IDs for new insertions to real IDs
 $newDivID = [];
 
@@ -516,18 +510,18 @@ function saveDivisions($newDivs)
 
         // decode this record
         $div = $newDivs[$i];
-        $id = mysql_real_escape_string($div["divid"], $db);
-        $name = mysql_real_escape_string($div["divname"], $db);
-        $desc = valOrNull($div["divdesc"], $db);
+        $id = $div["divid"];
+        $name = $div["divname"];
+        $desc = $div["divdesc"] ?: null;
 
         // if this is a new division, insert it; if old, update it
         if ($id < 0) {
             // new - insert it
             $progress = "INS7739";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "insert into compdivs
                  (compid, divno, divname, divdesc)
-                 values ('$compID', '$i', '$name', $desc)", $db);
+                 values (?, ?, ?, ?)", [$compID, $i, $name, $desc]);
 
             // note the assigned database ID
             $newDivID[$id] = $newid = mysql_insert_id($db);
@@ -539,10 +533,11 @@ function saveDivisions($newDivs)
 
             // old - update it
             $progress = "UPD7739";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "update compdivs
-                 set divno = '$i', divname = '$name', divdesc = $desc
-                 where compid = '$compID' and divid = '$id'", $db);
+                 set divno = ?, divname = ?, divdesc = ?
+                 where compid = ? and divid = ?",
+                [$i, $name, $desc, $compID, $id]);
 
             // add it to the keeper list
             $keepList[] = $id;
@@ -556,19 +551,20 @@ function saveDivisions($newDivs)
     // delete old divisions not in the keeper list
     if ($result) {
         $progress = "DEL7739";
-        $keepList = implode("','", $keepList);
-        $result = mysql_query(
+        $keepList = $keepList ?: [""];
+        $marks = implode(",", array_fill(0, count($keepList), "?"));
+        $result = mysqli_execute_query($db,
             "delete from compgames
              where
-               compid = '$compID'
-               and divid not in ('$keepList')", $db);
+               compid = ?
+               and divid not in ($marks)", [$compID, ...$keepList]);
     }
     if ($result) {
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "delete from compdivs
              where
-               compid = '$compID'
-               and divid not in ('$keepList')", $db);
+               compid = ?
+               and divid not in ($marks)", [$compID, ...$keepList]);
     }
 
     return [$result, $progress];
@@ -577,9 +573,9 @@ function saveDivisions($newDivs)
 // game deletion locks compgames first, so lock it before saving anything
 function lockCompGames($db, $compID)
 {
-    return mysql_query(
-        "select compid from compgames where compid = '$compID'
-         for update", $db);
+    return mysqli_execute_query($db,
+        "select compid from compgames where compid = ?
+         for update", [$compID]);
 }
 
 // save games
@@ -589,17 +585,15 @@ function saveGames($newGames)
 
     // delete all of the old games
     $progress = "DEL1999";
-    $result = mysql_query(
-        "delete from compgames where compid = '$compID'", $db);
+    $result = mysqli_execute_query($db,
+        "delete from compgames where compid = ?", [$compID]);
 
     // insert the new games
     for ($i = 0 ; $result && $i < count($newGames) ; $i++) {
 
-        // get the fields, properly quoted
+        // get the fields
         $game = $newGames[$i];
-        $divID = mysql_real_escape_string($game["divid"], $db);
-        $gameID = mysql_real_escape_string($game["gameid"], $db);
-        $place = mysql_real_escape_string($game["place"], $db);
+        $divID = $game["divid"];
 
         // if this is a new division, look up the real ID
         if ($divID < 0)
@@ -607,11 +601,12 @@ function saveGames($newGames)
 
         // insert the record
         $progress = "INS1999.$i";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "insert into compgames
               (compid, divid, gameid, place, seqno)
-              select '$compID', '$divID', id, '$place', '$i'
-              from games where id = '$gameID'", $db);
+              select ?, ?, id, ?, ?
+              from games where id = ?",
+            [$compID, $divID, $game["place"], $i, $game["gameid"]]);
     }
 
     return [$result, $progress];
@@ -624,10 +619,10 @@ function saveProfileLinks($new, $role)
 
     // query the existing links
     $progress = "SEL1147";
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "select userid from compprofilelinks
-         where compid = '$compID' and role = '$role'
-         for update", $db);
+         where compid = ? and role = ?
+         for update", [$compID, $role]);
 
     for ($i = 0, $old = [], $oldMap = [] ;
          $i < mysql_num_rows($result) ; $i++)
@@ -642,22 +637,24 @@ function saveProfileLinks($new, $role)
         $uid = $new[$i];
         if (!isset($oldMap[$uid])) {
             $progress = "INS1147.$i";
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "insert into compprofilelinks
                  (compid, userid, moddate, role)
-                 values ('$compID', '$uid', now(), '$role')", $db);
+                 values (?, ?, now(), ?)", [$compID, $uid, $role]);
         }
     }
 
     // delete everything not in the new list
     if ($result) {
         $progress = "DEL1147";
-        $result = mysql_query(
+        $new = $new ?: [""];
+        $marks = implode(",", array_fill(0, count($new), "?"));
+        $result = mysqli_execute_query($db,
             "delete from compprofilelinks
              where
-               compid = '$compID'
-               and role = '$role'
-               and userid not in ('" . implode("','", $new) . "')", $db);
+               compid = ?
+               and role = ?
+               and userid not in ($marks)", [$compID, $role, ...$new]);
     }
 
     // return the status indication
@@ -680,11 +677,11 @@ function parseProfileLinks(&$newRec, $field, &$errDetail)
          preg_match("/\{([a-z0-9]+)\}/i", $txt, $match,
                     PREG_OFFSET_CAPTURE, $ofs) ; $ofs = $match[0][1]+1) {
         // pull out this match and add it to the list
-        $proList[] = $pro = mysql_real_escape_string($match[1][0], $db);
+        $proList[] = $pro = $match[1][0];
 
         // validate it
-        $result = mysql_query(
-            "select id from users where id='$pro'", $db);
+        $result = mysqli_execute_query($db,
+            "select id from users where id = ?", [$pro]);
 
         if (mysql_num_rows($result) == 0) {
             $errDetail['eAuthor'][] =
@@ -704,31 +701,35 @@ function saveNew($newRec, $newID)
 {
     global $db, $userid, $compID;
 
-    // get the form fields, formatted and quoted
-    $title = mysql_real_escape_string($newRec["title"], $db);
-    $series = valOrNull($newRec["series"], $db);
-    $desc = valOrNull($newRec["desc"], $db);
-    $url = valOrNull($newRec["url"], $db);
-    $organizers = valOrNull($newRec["organizers"], $db);
-    $organizersExt = valOrNull($newRec["organizersExt"], $db);
-    $judges = valOrNull($newRec["judges"], $db);
-    $judgesExt = valOrNull($newRec["judgesExt"], $db);
-    $qualopen = valOrNull(parseDateVal($newRec["qualopen"]), $db);
-    $qualclose = valOrNull(parseDateVal($newRec["qualclose"]), $db);
-    $awarddate = valOrNull(parseDateVal($newRec["awarddate"]), $db);
+    // get the form fields, formatted
+    $title = $newRec["title"];
+    $series = $newRec["series"] ?: null;
+    $desc = $newRec["desc"] ?: null;
+    $url = $newRec["url"] ?: null;
+    $organizers = $newRec["organizers"] ?: null;
+    $organizersExt = $newRec["organizersExt"] ?: null;
+    $judges = $newRec["judges"] ?: null;
+    $judgesExt = $newRec["judgesExt"] ?: null;
+    $qualopen = parseDateVal($newRec["qualopen"]) ?: null;
+    $qualclose = parseDateVal($newRec["qualclose"]) ?: null;
+    $awarddate = parseDateVal($newRec["awarddate"]) ?: null;
 
     $progress = "INS8586.1";
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "insert into competitions
          (compid, title, series, `desc`, url,
           organizers, organizersExt, judges, judgesExt,
           qualopen, qualclose, awarddate,
           created, editedby, moddate, pagevsn)
          values
-         ('$newID', '$title', $series, $desc, $url,
-          $organizers, $organizersExt, $judges, $judgesExt,
-          $qualopen, $qualclose, $awarddate,
-          now(), '$userid', now(), 1)", $db);
+         (?, ?, ?, ?, ?,
+          ?, ?, ?, ?,
+          ?, ?, ?,
+          now(), ?, now(), 1)",
+        [$newID, $title, $series, $desc, $url,
+         $organizers, $organizersExt, $judges, $judgesExt,
+         $qualopen, $qualclose, $awarddate,
+         $userid]);
 
     // we've made it far enough to assign the new ID
     $compID = $newID;
@@ -760,55 +761,54 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
     $result = true;
 
     // save the history update
-    $deltas = mysql_real_escape_string(serialize($changesOld), $db);
-    $editedby = $oldRec["editedby"] === null ? "null"
-        : "'" . mysql_real_escape_string($oldRec["editedby"], $db) . "'";
-    $moddate = mysql_real_escape_string($oldRec["moddate"], $db);
-    $pagevsn = mysql_real_escape_string($oldRec["pagevsn"], $db);
-
     $progress = "IHS8586";
-    $result = mysql_query(
+    $result = mysqli_execute_query($db,
         "insert into comps_history
          (compid, editedby, moddate, pagevsn, deltas)
-         values ('$compID', $editedby, '$moddate', '$pagevsn', '$deltas')",
-        $db);
+         values (?, ?, ?, ?, ?)",
+        [$compID, $oldRec["editedby"], $oldRec["moddate"],
+         $oldRec["pagevsn"], serialize($changesOld)]);
 
     // update the new main competition record
     if ($result) {
 
-        // get the form fields, formatted and quoted
-        $title = mysql_real_escape_string($newRec["title"], $db);
-        $series = valOrNull($newRec["series"], $db);
-        $desc = valOrNull($newRec["desc"], $db);
-        $url = valOrNull($newRec["url"], $db);
-        $organizers = valOrNull($newRec["organizers"], $db);
-        $organizersExt = valOrNull($newRec["organizersExt"], $db);
-        $judges = valOrNull($newRec["judges"], $db);
-        $judgesExt = valOrNull($newRec["judgesExt"], $db);
-        $qualopen = valOrNull(parseDateVal($newRec["qualopen"]), $db);
-        $qualclose = valOrNull(parseDateVal($newRec["qualclose"]), $db);
-        $awarddate = valOrNull(parseDateVal($newRec["awarddate"]), $db);
+        // get the form fields, formatted
+        $title = $newRec["title"];
+        $series = $newRec["series"] ?: null;
+        $desc = $newRec["desc"] ?: null;
+        $url = $newRec["url"] ?: null;
+        $organizers = $newRec["organizers"] ?: null;
+        $organizersExt = $newRec["organizersExt"] ?: null;
+        $judges = $newRec["judges"] ?: null;
+        $judgesExt = $newRec["judgesExt"] ?: null;
+        $qualopen = parseDateVal($newRec["qualopen"]) ?: null;
+        $qualclose = parseDateVal($newRec["qualclose"]) ?: null;
+        $awarddate = parseDateVal($newRec["awarddate"]) ?: null;
 
         $progress = "INS8586.1";
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "update competitions
              set
-               title = '$title',
-               series = $series,
-               `desc` = $desc,
-               url = $url,
-               organizers = $organizers,
-               organizersExt = $organizersExt,
-               judges = $judges,
-               judgesExt = $judgesExt,
-               qualopen = $qualopen,
-               qualclose = $qualclose,
-               awarddate = $awarddate,
+               title = ?,
+               series = ?,
+               `desc` = ?,
+               url = ?,
+               organizers = ?,
+               organizersExt = ?,
+               judges = ?,
+               judgesExt = ?,
+               qualopen = ?,
+               qualclose = ?,
+               awarddate = ?,
                moddate = now(),
-               editedby = '$userid',
+               editedby = ?,
                pagevsn = pagevsn + 1
              where
-               compid = '$compID'", $db);
+               compid = ?",
+            [$title, $series, $desc, $url,
+             $organizers, $organizersExt, $judges, $judgesExt,
+             $qualopen, $qualclose, $awarddate,
+             $userid, $compID]);
     }
 
     // insert the divisions
@@ -894,9 +894,9 @@ if (!$errMsg && isset($_POST["save"])) {
                 // hasn't been updated concurrently while we were working
                 // on it
                 $progress = "SPV8856";
-                $result = mysql_query(
+                $result = mysqli_execute_query($db,
                     "select pagevsn from competitions
-                     where compid = '$compID' for update", $db);
+                     where compid = ? for update", [$compID]);
                 if (!$result)
                     return false;
                 [$pagevsn] = mysql_fetch_row($result);
@@ -984,9 +984,9 @@ if (!$errMsg && isset($_POST["save"])) {
             }
 
             // update to the new page version
-            $result = mysql_query(
+            $result = mysqli_execute_query($db,
                 "select pagevsn from competitions
-                 where compid = '$compID'", $db);
+                 where compid = ?", [$compID]);
             [$newRec["pagevsn"]] = mysql_fetch_row($result);
 
             // use the updated post as the display record, too

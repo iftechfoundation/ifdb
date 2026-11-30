@@ -32,29 +32,29 @@ if (isEmpty($id) || isEmpty($vote) || strstr("YNR", $vote) == false)
     send_action_response("Not Saved", "This voting link is not valid.");
 
 // make sure the game is valid
-$qid = mysql_real_escape_string($id, $db);
-$result = mysql_query("select id from reviews where id = '$qid'", $db);
+$result = mysqli_execute_query($db,
+    "select id from reviews where id = ?", [$id]);
 if (mysql_num_rows($result) == 0)
     send_action_response("Not Saved",
                          "This voting link refers to a non-existent review.");
 
 // check for any past review for the same game by the same user
-$result = mysql_query("select vote from reviewvotes
-    where reviewid = '$qid' and userid = '$userid'", $db);
+$result = mysqli_execute_query($db, "select vote from reviewvotes
+    where reviewid = ? and userid = ?", [$id, $userid]);
 if (mysql_num_rows($result) > 0)
     $oldvote = mysql_result($result, 0, "vote");
 
 // replace any past vote by the same user for the same review
-$result = with_transaction($db, function ($db) use ($qid, $userid, $vote) {
-    $result = mysql_query("select id from users where id = '$userid'
-        for update", $db)
-        && mysql_query("select id from reviews where id = '$qid'
-            lock in share mode", $db)
-        && mysql_query("delete from reviewvotes
-            where reviewid = '$qid' and userid = '$userid'", $db);
+$result = with_transaction($db, function ($db) use ($id, $userid, $vote) {
+    $result = mysqli_execute_query($db, "select id from users where id = ?
+        for update", [$userid])
+        && mysqli_execute_query($db, "select id from reviews where id = ?
+            lock in share mode", [$id])
+        && mysqli_execute_query($db, "delete from reviewvotes
+            where reviewid = ? and userid = ?", [$id, $userid]);
     if ($result && strstr("YN", $vote))
-        $result = mysql_query("insert into reviewvotes
-            (reviewid, userid, vote) values ('$qid', '$userid', '$vote')", $db);
+        $result = mysqli_execute_query($db, "insert into reviewvotes
+            (reviewid, userid, vote) values (?, ?, ?)", [$id, $userid, $vote]);
     return $result;
 });
 

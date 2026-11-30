@@ -163,7 +163,7 @@ include "imageuploadhandler.php";
 // --------------------------------------------------------------------------
 function init()
 {
-    global $id, $qid, $errMsg, $errDetail, $rec, $oslist, $osmap, $db;
+    global $id, $errMsg, $errDetail, $rec, $oslist, $osmap, $db;
 
     // make sure we're connected
     if ($db == false) {
@@ -185,9 +185,6 @@ function init()
     // editing an existing game - get the game ID
     $id = $_REQUEST['id'];
 
-    // quote the ID string for use in database queries
-    $qid = mysql_real_escape_string($id, $db);
-
     // check to see if we're editing an existing game or adding a new one
     if ($id == "new")
     {
@@ -197,7 +194,7 @@ function init()
     else
     {
         // we're editing an existing game - look it up
-        [$rec, $errMsg] = loadGameRecord($db, $qid);
+        [$rec, $errMsg] = loadGameRecord($db, $id);
     }
 
     // initialize the link format list and map
@@ -337,8 +334,8 @@ function showFieldErrorDetail($col)
 // --------------------------------------------------------------------------
 
 // get the username
-$result = mysql_query("select name, location from users
-    where id = '$userid'", $db);
+$result = mysqli_execute_query($db, "select name, location from users
+    where id = ?", [$userid]);
 $username = mysql_result($result, 0, "name");
 $userloc = mysql_result($result, 0, "location");
 

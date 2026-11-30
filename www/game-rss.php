@@ -30,19 +30,16 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
     // start with an empty news item list
     $items = [];
 
-    // quote the game ID
-    $qid = mysql_real_escape_string($id, $db);
-
     // if they want reviews, add those items
     if ($feedType == GAME_RSS_REVIEWS || $feedType == GAME_RSS_ALL) {
 
-        $selectMemberReviews = getReviewQueryByGame(
+        [$selectMemberReviews, $params] = getReviewQueryByGame(
             $db, $id,
             "reviews.review is not null and reviews.special is null");
 
         // query the reviews
-        $result = mysql_query(
-            "$selectMemberReviews order by publicationdate desc", $db);
+        $result = mysqli_execute_query($db,
+            "$selectMemberReviews order by publicationdate desc", $params);
 
         // build the item
         for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
@@ -96,14 +93,14 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
             $nextLinks[$l['url']] = $l;
 
         // query the update history
-        $result = mysql_query(
+        $result = mysqli_execute_query($db,
             "select
                h.pagevsn, h.deltas, h.moddate, u.name
              from
                games_history as h
                join users as u on u.id = h.editedby
-             where h.id = '$qid'
-             order by h.pagevsn desc", $db);
+             where h.id = ?
+             order by h.pagevsn desc", [$id]);
 
         $spamResult = mysqli_execute_query($db,
             "select pagevsn from games_history where id = ? and spam = 1",
@@ -221,7 +218,7 @@ function getGameRssItems($db, $id, $feedType, $gameTitle, $links, $extFeed)
         $onGame = ($extFeed ? " for $gameTitle" : "");
 
         // add the news history
-        queryNewsRss($items, $db, "G", $qid, 50,
+        queryNewsRss($items, $db, "G", $id, 50,
                      "makeGameRSSTitle", $onGame);
     }
 
