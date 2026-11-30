@@ -93,24 +93,13 @@ if ($confirm == 'Y' && $flag && !$errMsg) {
         $qReviewID = mysql_real_escape_string($reviewID, $db);
         $qNotes = mysql_real_escape_string($notes, $db);
 
-        // delete any redundant flag
-        $progress = "RFI701";
+        $progress = "RFD702";
         $result = mysql_query(
-            "delete from reviewflags
-             where
-                reviewid = '$qReviewID'
-                and flagger = '$curuser'
-                and flagtype = '$flag'", $db);
-
-        // insert the new flag
-        if ($result) {
-            $progress = "RFD702";
-            $result = mysql_query(
-                "insert into reviewflags
-                 (reviewid, flagger, flagtype, notes, created)
-                 values ('$qReviewID', '$curuser', '$flag',
-                 '$qNotes', now())", $db);
-        }
+            "insert into reviewflags
+             (reviewid, flagger, flagtype, notes, created)
+             values ('$qReviewID', '$curuser', '$flag',
+             '$qNotes', now())
+             on duplicate key update notes = '$qNotes', created = now()", $db);
 
         if ($result) {
             $progress = "RFN703";
