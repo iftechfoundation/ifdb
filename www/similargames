@@ -112,6 +112,7 @@ function init()
 
 $errMsg = false;
 $errCode = false;
+$title = "";
 
 
 // I don't know what this is for (it's from the viewgame page)

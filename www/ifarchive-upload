@@ -294,7 +294,7 @@ uploadForm.addEventListener('submit', function (event) {
         I am not the author, but to the best of my knowledge the author is okay with this.</td></tr>
   <tr><td align=right>Suggested directory:</td><td><nobr>if-archive/</nobr></td>
     <td><input type="text" name="directory" size="35" maxlength="100"
-         id="archiveDir" value="<?php echo $path ?>"/></td></tr>
+         id="archiveDir"/></td></tr>
 
   <tr><td align=right>Agreement:</td><td>&nbsp;</td>
      <td><input type="checkbox" name="human" id="human">
