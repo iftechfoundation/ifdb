@@ -25,10 +25,11 @@ $srcpage = get_req_data('src');
 if (!$srcpage)
     $srcpage = get_req_data('httpreferer');
 if (!$srcpage)
-    $srcpage = $_SERVER['HTTP_REFERER'];
+    $srcpage = $_SERVER['HTTP_REFERER'] ?? '';
 $srcpageParam = urlencode($srcpage);
 
 $flag = false;
+$expl = "";
 $errMsg = false;
 $succMsg = false;
 
