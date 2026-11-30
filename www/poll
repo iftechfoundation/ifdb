@@ -647,7 +647,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
         if (count($matches) == 0) {
             $result = mysqli_execute_query($db,
                 "select
-                   games.id as games, games.title as title,
+                   games.id as id, games.title as title,
                    games.author as author, games.coverart as coverart
                  from
                    ifids
