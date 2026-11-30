@@ -7,11 +7,11 @@ include_once "dbconnect.php";
 // Updates the tags column of a game with its list of tags from gametags,
 // and return those tags.
 //
-function updateGameTagsColumn($gameid) {
-    $db = dbConnect();
-
+function updateGameTagsColumn($db, $gameid) {
     $result = mysqli_execute_query($db,
         "select tag from gametags where gameid = ?", [$gameid]);
+    if (!$result)
+        return [false, []];
 
     $tagList = [];
     while ([$tag] = mysql_fetch_row($result)) {

@@ -161,25 +161,29 @@ foreach ($tags as $t) {
 }
 
 
-// delete any old tags set by this user
-mysqli_execute_query($db,
-    "delete from gametags where userid = ? and gameid = ?", [$userid, $id]);
-
-// insert the new tags
-$result = true;
-foreach ($tags as $t) {
+// replace this user's tags, then copy the game's full set into GAMES
+$tagInfo = null;
+$result = with_transaction($db, function ($db)
+    use ($id, $userid, $tags, &$tagInfo) {
     $result = mysqli_execute_query($db,
-        "insert into gametags (gameid, userid, tag)
-         values (?, ?, ?)
-         on duplicate key update tag = tag", [$id, $userid, $t]);
-    if (!$result)
-        break;
-}
-
-if ($result) {
-    // copy the new full set of tags for the game into the GAMES table
-    [$result, $tagInfo] = updateGameTagsColumn($id);
-}
+        "select id from users where id = ? lock in share mode", [$userid])
+        && mysqli_execute_query($db,
+            "select id from games where id = ? for update", [$id])
+        && mysqli_execute_query($db,
+            "delete from gametags where userid = ? and gameid = ?",
+            [$userid, $id]);
+    foreach ($tags as $t) {
+        if (!$result)
+            return false;
+        $result = mysqli_execute_query($db,
+            "insert into gametags (gameid, userid, tag)
+             values (?, ?, ?)
+             on duplicate key update tag = tag", [$id, $userid, $t]);
+    }
+    if ($result)
+        [$result, $tagInfo] = updateGameTagsColumn($db, $id);
+    return $result;
+});
 
 // explain what happened
 if ($result) {
