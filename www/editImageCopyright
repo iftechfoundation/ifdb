@@ -49,7 +49,7 @@ $statMsg = false;
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['update'])) {
 
     // do the update
-    if (update_image_copyright($id, false, false, $copyStat, $copyMsg, $errMsg))
+    if (update_image_copyright($id, $copyStat, $copyMsg, $errMsg))
         $statMsg = "<span class=success>Your changes were saved.</span><p>";
     else
         $statMsg = "<span class=errmsg>$errMsg "
