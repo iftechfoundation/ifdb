@@ -437,7 +437,7 @@ if ($userid && $id && isset($_POST['submitVote'])) {
 
         // return to the vote form
         $_REQUEST['addVote'] = 'synthesized due to error';
-        $_REQUEST['gameid'] = $gameID;
+        $_REQUEST['game'] = $gameID;
     }
 }
 
@@ -587,12 +587,12 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 
         if (mysql_num_rows($result) != 0) {
             // found it - we're editing an existing vote
-            [$voteQuote, $voteDesc] = mysql_fetch_row($result);
+            $row = mysql_fetch_row($result);
+            if ($voteQuote === false)
+                [$voteQuote, $voteDesc] = $row;
             $noChangeMsg = "without updating your vote";
         } else {
             // there's no existing vote
-            $voteQuote = false;
-            $voteDesc = false;
             $noChangeMsg = "without submitting a vote";
         }
 
@@ -647,7 +647,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
         if (count($matches) == 0) {
             $result = mysqli_execute_query($db,
                 "select
-                   games.id as games, games.title as title,
+                   games.id as id, games.title as title,
                    games.author as author, games.coverart as coverart
                  from
                    ifids
@@ -678,9 +678,11 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
             ["%$titleLike", $titleMatch, $titleLike, "%$titleLike%",
              $titleMatch]);
 
-        $cnt = mysql_num_rows($result);
-        for ($i = 0 ; $i < $cnt ; $i++)
-            $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
+        $matchIDs = array_column($matches, 'id');
+        while ($row = mysql_fetch_array($result, MYSQL_ASSOC)) {
+            if (!in_array($row['id'], $matchIDs, true))
+                $matches[] = $row;
+        }
 
         // if we found any matches, show the matches for disambiguation
         // and confirmation
