@@ -587,12 +587,12 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 
         if (mysql_num_rows($result) != 0) {
             // found it - we're editing an existing vote
-            [$voteQuote, $voteDesc] = mysql_fetch_row($result);
+            $row = mysql_fetch_row($result);
+            if ($voteQuote === false)
+                [$voteQuote, $voteDesc] = $row;
             $noChangeMsg = "without updating your vote";
         } else {
             // there's no existing vote
-            $voteQuote = false;
-            $voteDesc = false;
             $noChangeMsg = "without submitting a vote";
         }
 
