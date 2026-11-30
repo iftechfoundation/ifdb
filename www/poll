@@ -437,7 +437,7 @@ if ($userid && $id && isset($_POST['submitVote'])) {
 
         // return to the vote form
         $_REQUEST['addVote'] = 'synthesized due to error';
-        $_REQUEST['gameid'] = $gameID;
+        $_REQUEST['game'] = $gameID;
     }
 }
 
