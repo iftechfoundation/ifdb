@@ -459,7 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
                    // if it's already resolved, just show the resolved item
                    if ($tuid != "") {
                        // show the item
-                       listMatchItem($match[0], false, true, false);
+                       listMatchItem($match[0], false, true, false, false);
                    } else {
                        // show the original user entry for the item
                        echo "\"$title\"</td></tr>";
