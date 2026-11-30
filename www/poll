@@ -678,9 +678,11 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
             ["%$titleLike", $titleMatch, $titleLike, "%$titleLike%",
              $titleMatch]);
 
-        $cnt = mysql_num_rows($result);
-        for ($i = 0 ; $i < $cnt ; $i++)
-            $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
+        $matchIDs = array_column($matches, 'id');
+        while ($row = mysql_fetch_array($result, MYSQL_ASSOC)) {
+            if (!in_array($row['id'], $matchIDs, true))
+                $matches[] = $row;
+        }
 
         // if we found any matches, show the matches for disambiguation
         // and confirmation
