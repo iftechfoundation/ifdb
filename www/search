@@ -970,6 +970,10 @@ if ($api_mode) {
     }
 
     $showFlagged = isset($_GET['showFlagged']) && $_GET['showFlagged'];
+    if ($searchType == "game" && !$showFlagged) {
+        $rows = array_values(array_filter($rows,
+            fn($row) => !($row['flags'] & FLAG_SHOULD_HIDE)));
+    }
     // send the results
     foreach ($rows as $i => $row)
     {
@@ -979,10 +983,6 @@ if ($api_mode) {
         case "game":
             $id = $row['id'];
             $shouldHide = $row['flags'] & FLAG_SHOULD_HIDE;
-            if (!$showFlagged && $shouldHide) {
-                break;
-            }
-
             $item = [
                 'tuid' => $id,
                 'title' => $row['title'],
