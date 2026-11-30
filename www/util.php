@@ -2536,6 +2536,17 @@ function close_user_acct($db, $uid, $stat, &$progress)
             $result = forget_remembered_logins($db, $uid);
         }
 
+        // lock the games the user tagged, rated, or timed
+        if ($result) {
+            $progress = "locking user's games";
+            $result = mysqli_execute_query($db,
+                "select id from games where id in
+                   (select gameid from reviews where userid = ?
+                    union select gameid from gametags where userid = ?
+                    union select gameid from playertimes where userid = ?)
+                 for update", [$uid, $uid, $uid]);
+        }
+
         // rebuild the tag list for any games this user has tagged, without
         // this user's tags
         if ($result) {
