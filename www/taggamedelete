@@ -51,12 +51,18 @@ foreach(($input_json['tags'] ?? []) as $tag) {
 }
 
 $questionMarks = implode(',', array_fill(0, count($tags), '?'));
-$result = mysqli_execute_query($db, "delete from gametags where gameid = ? and tag in ($questionMarks)", array_merge([$id], $tags));
+$tagInfo = null;
+$result = with_transaction($db, function ($db)
+    use ($id, $tags, $questionMarks, &$tagInfo) {
+    $result = mysqli_execute_query($db,
+        "select id from games where id = ? for update", [$id])
+        && mysqli_execute_query($db, "delete from gametags where gameid = ? and tag in ($questionMarks)", array_merge([$id], $tags));
 
-if ($result) {
     // copy the new full set of tags for the game into the GAMES table
-    [$result, $tagInfo] = updateGameTagsColumn($id);
-}
+    if ($result)
+        [$result, $tagInfo] = updateGameTagsColumn($db, $id);
+    return $result;
+});
 
 // explain what happened
 if ($result) {
