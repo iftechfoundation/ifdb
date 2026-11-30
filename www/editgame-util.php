@@ -177,6 +177,10 @@ function loadGameRecord($db, $id)
             coverart, cover_art_description, downloadnotes
          from games
          where id = ?", [$id]);
+    $dbErr = [false, "A database error occurred loading the game record.",
+              "a database query failed"];
+    if (!$result)
+        return $dbErr;
     if (mysql_num_rows($result) == 0)
         return [
             false,
@@ -201,6 +205,8 @@ function loadGameRecord($db, $id)
         from gamelinks
         where gameid = ?
         order by displayorder", [$id]);
+    if (!$result)
+        return $dbErr;
     $rows = mysql_num_rows($result);
     $links = [];
     for ($i = 0 ; $i < $rows ; $i++)
@@ -212,6 +218,8 @@ function loadGameRecord($db, $id)
     // build the list of IFIDs
     $result = mysqli_execute_query($db, "select ifid from ifids
         where gameid = ? order by ifidid", [$id]);
+    if (!$result)
+        return $dbErr;
     $rows = mysql_num_rows($result);
     for ($i = 0, $ifids = [] ; $i < $rows ; $i++)
         $ifids[] = mysql_result($result, $i, "ifid");
@@ -235,6 +243,8 @@ function loadGameRecord($db, $id)
            left outer join reviews on extreviews.reviewid = reviews.id
          where extreviews.gameid = ?
          order by extreviews.displayorder", [$id]);
+    if (!$result)
+        return $dbErr;
     for ($extrev = [], $i = 0 ; $i < mysql_num_rows($result) ; $i++)
         $extrev[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
@@ -254,6 +264,8 @@ function loadGameRecord($db, $id)
            gamexrefs.fromid = ?
          order by
            gamexrefs.displayorder", [$id]);
+    if (!$result)
+        return $dbErr;
 
     // fetch them
     for ($xrefs = [], $i = 0 ; $i < mysql_num_rows($result) ; $i++)
@@ -318,8 +330,14 @@ function saveGameChanges($db, $adminPriv, $apiMode,
     // fetch the latest version of the game record, in case it changed
     // since we started working - we have the game locked now, so there's
     // no change of a race condition from this point forward
-    if ($id != "new")
+    if ($id != "new") {
         [$rec, $errMsg] = loadGameRecord($db, $id);
+        if (!$rec) {
+            $saveErrMsg = $errMsg;
+            $saveErrCode = "DbError";
+            return false;
+        }
+    }
 
     if ($restoredVsn !== null) {
         $check = $result ? mysqli_execute_query($db,
