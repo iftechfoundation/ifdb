@@ -459,7 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
                    // if it's already resolved, just show the resolved item
                    if ($tuid != "") {
                        // show the item
-                       listMatchItem($match[0], false, true, false);
+                       listMatchItem($match[0], false, true, false, "_blank");
                    } else {
                        // show the original user entry for the item
                        echo "\"$title\"</td></tr>";
@@ -481,7 +481,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
                                . "<label for=\"matchradio{$i}-{$j}\"> ";
 
                            // show the item
-                           listMatchItem($m, false, false, false, false);
+                           listMatchItem($m, false, false, false, "_blank");
 
                            // end the radio button
                            echo "</label></label><br>";
