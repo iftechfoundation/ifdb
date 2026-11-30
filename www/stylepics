@@ -295,7 +295,7 @@ if (isset($_REQUEST['delete']) && $userid == $curuser) {
     if ($result) {
 
         // check for confirmation
-        $confID = $_SESSION['stylepics-delete-conf'];
+        $confID = $_SESSION['stylepics-delete-conf'] ?? null;
         if ($confID && get_req_data('confirm') == $confID) {
 
             // confirmed - delete the image from the stylepics table
