@@ -1781,7 +1781,9 @@ class TransactionAborted extends RuntimeException {}
 // truthy value and rolling back otherwise.  A nested call uses a savepoint, so
 // its rollback undoes only its own work, and its commit waits for the outer
 // transaction; if the whole transaction is lost inside a nested call, the
-// outermost call rolls back.  Returns $fn's result, or false if the
+// outermost call rolls back.  Autocommit stays off and a savepoint marks the
+// transaction, so if the server rolls it back after a deadlock, statements
+// that run afterward can't commit.  Returns $fn's result, or false if the
 // transaction fails, setting $error to the database error, if any.
 function with_transaction($db, $fn, &$error = null)
 {
@@ -1796,19 +1798,22 @@ function with_transaction($db, $fn, &$error = null)
             ? mysqli_savepoint($db, $savepoint)
             : mysqli_query($db,
                   "set transaction isolation level read committed")
-              && mysqli_begin_transaction($db))) {
+              && mysqli_autocommit($db, false)
+              && mysqli_begin_transaction($db)
+              && mysqli_savepoint($db, $savepoint))) {
         $error = mysqli_error($db);
         if ($depth)
             throw new TransactionAborted($error);
+        mysqli_rollback($db);
+        mysqli_autocommit($db, true);
         return false;
     }
 
     $state->depth++;
     try {
         $result = $fn($db);
-        if ($result && ($depth
-                ? mysqli_release_savepoint($db, $savepoint)
-                : mysqli_commit($db)))
+        if ($result && mysqli_release_savepoint($db, $savepoint)
+                && ($depth || mysqli_commit($db)))
             return $result;
 
         $error = mysqli_error($db) ?: $state->error;
@@ -1834,8 +1839,10 @@ function with_transaction($db, $fn, &$error = null)
         throw $e;
     } finally {
         $state->depth = $depth;
-        if (!$depth)
+        if (!$depth) {
             $state->error = null;
+            mysqli_autocommit($db, true);
+        }
     }
 }
 
