@@ -118,7 +118,7 @@ if ($editMode) {
             . "\":<br><div class=indented>";
 
         // build the title as a list of mandatory words for boolean search
-        $titleMatch = fulltextAllWords($searchFor, fulltextStopwords($db));
+        $titleMatch = fulltextAllWords($searchFor, FULLTEXT_STOPWORDS);
 
         // build a LIKE title as well
         $titleLike = quoteSqlLike($searchFor);
