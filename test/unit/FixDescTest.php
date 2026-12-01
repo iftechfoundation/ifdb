@@ -120,6 +120,15 @@ final class FixDescTest extends TestCase
         $this->assertSame("<pre><code>&lt;spoiler&gt;\nb\n</code></pre>\n", markdownMultilineText("    <spoiler>\n    b"));
     }
 
+    public function testMarkdownAfterIfictionBreak(): void
+    {
+        $this->assertSame("<p>a<br/><em>b</em></p>\n", markdownMultilineText("a\n<br/>\n*b*"));
+        $this->assertSame("<p>a</p>\n<p><br/><em>b</em></p>\n", markdownMultilineText("a\n\n<br/>\n*b*"));
+        $this->assertSame("<blockquote>\n<p>a<br/><em>b</em></p>\n</blockquote>\n", markdownMultilineText("> a\n> <br/>\n> *b*"));
+        $this->assertSame("<pre><code>&lt;br/&gt;x\n</code></pre>\n", markdownMultilineText("~~~\n<br/>x\n~~~"));
+        $this->assertSame("<p>a<br/><br>\nb</p>\n", markdownMultilineText("a<br/>\\\nb"));
+    }
+
     public function testMarkdownLine(): void
     {
         $this->assertSame("Title <em>a</em> b c", markdownLine("# Title\n\n*a*\nb  \n<H1>c</H1>"));
