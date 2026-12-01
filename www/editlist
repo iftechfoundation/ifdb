@@ -343,7 +343,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_REQUEST['preview'])) {
                 $matches[] = mysql_fetch_array($result, MYSQL_ASSOC);
 
             // build the title as a list of mandatory words for boolean search
-            $titleMatch = fulltextAllWords($title, fulltextStopwords($db));
+            $titleMatch = fulltextAllWords($title, FULLTEXT_STOPWORDS);
             $title = quoteSqlLike($title);
 
             // do a full-text search against titles

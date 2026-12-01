@@ -333,17 +333,8 @@ function fulltextAllWords($s, $stopwords = [])
     return implode(" ", $terms);
 }
 
-function fulltextStopwords($db)
-{
-    static $stopwords = null;
-    if ($stopwords === null) {
-        $stopwords = [];
-        $result = mysql_query("select value from stopwords", $db);
-        while ($row = mysql_fetch_row($result))
-            $stopwords[] = mb_strtolower($row[0]);
-    }
-    return $stopwords;
-}
+// changing these needs a migration and an update to sql/create-db.sql
+const FULLTEXT_STOPWORDS = ["a", "an", "and", "of", "the"];
 
 // quote a SQL RLIKE term - escape regular-expression characters
 function quoteSqlRLike($s)
