@@ -580,6 +580,7 @@ complete the re-activation process.</b>
         if (mysqli_execute_query($db, "update users
                 set email = ?, name = ?, location = ?,
                    publicemail = ?, profile = ?,
+                   profilemoddate = now(),
                    profilestatus = ?,
                    acctstatus = ?,
                    defaultos = ?, defaultosvsn = ?,
@@ -830,7 +831,9 @@ captchaSupportScripts($captchaKey);
             Describe Yourself:
             <br>
             <span class=microhelp>(Your IF interests, accomplishments,
-               etc.)</span>
+               etc.)<br><?php
+                  echo helpWinLink("help-formatting", "Formatting Hints");
+            ?></span>
          </td>
          <td>
             <textarea name="profile" id="profile" rows=10 cols=60><?php

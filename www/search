@@ -1021,7 +1021,7 @@ if ($api_mode) {
                 'tuid' => $id,
                 'title' => $row['title'],
                 'link' => get_root_url() . "viewlist?id=$id",
-                'desc' => fixDesc($row['desc']),
+                'desc' => formatDesc($row['desc'], isMarkdownDate($row['moddate'])),
                 'creatorID' => $row['userid'],
                 'creatorName' => $row['username'],
                 'numItems' => $row['itemcount'],
@@ -1035,7 +1035,7 @@ if ($api_mode) {
                 'tuid' => $id,
                 'title' => $row['title'],
                 'link' => get_root_url() . "poll?id=$id",
-                'desc' => fixDesc($row['desc']),
+                'desc' => formatDesc($row['desc'], isMarkdownDate($row['moddate'])),
                 'creatorID' => $row['userid'],
                 'creatorName' => $row['username'],
                 'numVotes' => $row['votecnt'],
@@ -1050,7 +1050,7 @@ if ($api_mode) {
                 'tuid' => $id,
                 'title' => $row['title'],
                 'link' => get_root_url() . "viewcomp?id=$id",
-                'desc' => fixDesc($row['desc']),
+                'desc' => formatDesc($row['desc'], isMarkdownDate($row['moddate'])),
                 'numGames' => $row['gamecnt'],
                 'numDivisions' => $row['divcnt'],
             ];
@@ -1451,8 +1451,7 @@ else if ($term || $browse)
                 // get the row data
                 $id = $row['id'];
                 $title = htmlspecialchars($row['title']);
-                $descInfo = summarizeHtml($row['desc'], 240);
-                $desc = fixDesc($descInfo[0]);
+                [$desc] = summarizeDesc($row['desc'], isMarkdownDate($row['moddate']), 240);
                 $userid = $row['userid'];
                 $username = htmlspecialchars($row['username']);
                 $items = $row['itemcount'];
@@ -1472,8 +1471,7 @@ else if ($term || $browse)
             case "poll":
                 $id = $row['id'];
                 $title = htmlspecialchars($row['title']);
-                $descInfo = summarizeHtml($row['desc'], 240);
-                $desc = fixDesc($descInfo[0]);
+                [$desc] = summarizeDesc($row['desc'], isMarkdownDate($row['moddate']), 240);
                 $userid = $row['userid'];
                 $username = htmlspecialchars($row['username']);
                 $votecnt = $row['votecnt'];
@@ -1500,8 +1498,7 @@ else if ($term || $browse)
             case "comp":
                 $id = $row['compid'];
                 $title = htmlspecialchars($row['title'] ?? '');
-                $descInfo = summarizeHtml($row['desc'], 240);
-                $desc = fixDesc($descInfo[0]);
+                [$desc] = summarizeDesc($row['desc'], isMarkdownDate($row['moddate']), 240);
                 $adate = $row['awarddate'];
                 $gamecnt = $row['gamecnt'];
                 $divcnt = $row['divcnt'];
@@ -1520,8 +1517,7 @@ else if ($term || $browse)
                 $id = $row['id'];
                 $name = htmlspecialchars($row['name']);
                 $loc = htmlspecialchars($row['location']);
-                $profileInfo = summarizeHtml($row['profile'], 140);
-                $profile = fixDesc($profileInfo[0]);
+                [$profile] = summarizeDesc($row['profile'], isMarkdownDate($row['profilemoddate']), 140);
                 $created = $row['createdfmt'];
                 $pic = $row['haspic'];
                 $score = isset($row['score']) ? $row['score'] : 0;
