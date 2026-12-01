@@ -1127,10 +1127,10 @@ function fixDesc($desc, $specials = 0)
                 } else if ($tagName == 'a') {
 
                     // valid HREF links: allow properly quoted links to
-                    // http://, ftp:// and news: URLs
-                    $upat = "(https?:\/\/|ftp:\/\/|news:)";
-                    $upatSq = "/^href='({$upat}[^']+)'$/i";
-                    $upatDq = "/^href=\"({$upat}[^\"]+)\"$/i";
+                    // http://, ftp:// and news: URLs, and relative URLs
+                    $upat = "((?:https?:\/\/|ftp:\/\/|news:)(?![\"'])|[\w.~%()-]*[\/?#]|[\w.~%()-]+(?=[\"']$))";
+                    $upatSq = "/^href='({$upat}[^']*)'$/i";
+                    $upatDq = "/^href=\"({$upat}[^\"]*)\"$/i";
 
                     // anchor
                     if ($isClose) {
