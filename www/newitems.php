@@ -679,7 +679,7 @@ function showNewItemList($db, $first, $last, $items, $options)
         else if ($pick == 'S')
         {
             // it's site news
-            echo "<div class=\"site-news\">IFDB <a href='/news'>site news</a> <span class=notes><i>{$row['fmtdate']}</i></span>"
+            echo "<div class=\"site-news\">IFDB <a href='/news?item={$row['sitenewsid']}'>site news</a> <span class=notes><i>{$row['fmtdate']}</i></span>"
                 . "<br><div class=indented><b>{$row['title']}</b>: "
                 . siteNewsHtml($row['moddate'], $row['desc']) . "</div></div>";
         }
