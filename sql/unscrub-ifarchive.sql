@@ -1,18 +1,27 @@
 USE ifdb;
 
 CREATE TABLE `audit` (
-  `userid` varchar(32) NOT NULL DEFAULT '',
+  `auditid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `userid` varchar(32) DEFAULT NULL,
   `ts` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `action` mediumtext NOT NULL
-) ENGINE=MyISAM;
+  `action` mediumtext NOT NULL,
+  PRIMARY KEY (`auditid`),
+  KEY `fk_audit_userid` (`userid`),
+  CONSTRAINT `fk_audit_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `userfilters` (
+  `userfilterid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `userid` char(32) NOT NULL,
   `targetuserid` char(32) NOT NULL,
   `filtertype` char(1) NOT NULL,
+  PRIMARY KEY (`userfilterid`),
+  UNIQUE KEY `uk_userfilters` (`userid`,`targetuserid`),
   KEY `userid` (`userid`),
-  KEY `targetuserid` (`targetuserid`)
-) ENGINE=MyISAM;
+  KEY `targetuserid` (`targetuserid`),
+  CONSTRAINT `fk_userfilters_targetuserid` FOREIGN KEY (`targetuserid`) REFERENCES `users` (`id`),
+  CONSTRAINT `fk_userfilters_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 ALTER TABLE `users`
     ADD COLUMN `email` varchar(255) NOT NULL DEFAULT '' AFTER `welcomeopen`,
@@ -36,56 +45,84 @@ ALTER TABLE `users`
     ADD COLUMN `remarks` mediumtext DEFAULT NULL AFTER `caughtupdate`,
     ADD COLUMN `tosversion` int(11) NOT NULL DEFAULT 1 AFTER `remarks`,
     ADD COLUMN `Sandbox` int(11) NOT NULL DEFAULT 0 AFTER `tosversion`,
-    ADD KEY `email` (`email`(250))
+    ADD KEY `email` (`email`(250)),
+    ADD CONSTRAINT `fk_users_defaultos` FOREIGN KEY (`defaultos`) REFERENCES `operatingsystems` (`id`),
+    ADD CONSTRAINT `fk_users_defaultosvsn` FOREIGN KEY (`defaultosvsn`) REFERENCES `osversions` (`vsnid`),
+    ADD CONSTRAINT `fk_users_stylesheetid` FOREIGN KEY (`stylesheetid`) REFERENCES `stylesheets` (`stylesheetid`)
 ;
 
 CREATE TABLE `formatprivs` (
+  `formatprivid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `fmtid` int(11) unsigned NOT NULL DEFAULT 0,
-  `userid` varchar(32) NOT NULL DEFAULT ''
-) ENGINE=MyISAM;
+  `userid` varchar(32) NOT NULL DEFAULT '',
+  PRIMARY KEY (`formatprivid`),
+  UNIQUE KEY `uk_formatprivs` (`userid`,`fmtid`),
+  KEY `fk_formatprivs_fmtid` (`fmtid`),
+  CONSTRAINT `fk_formatprivs_fmtid` FOREIGN KEY (`fmtid`) REFERENCES `filetypes` (`id`),
+  CONSTRAINT `fk_formatprivs_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `logins` (
+  `loginid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `uid` varchar(32) NOT NULL DEFAULT '',
-  `ip` varchar(16) NOT NULL DEFAULT '',
+  `ip` varchar(45) NOT NULL DEFAULT '',
   `when` datetime NOT NULL,
+  PRIMARY KEY (`loginid`),
   KEY `uid` (`uid`),
-  KEY `ip` (`ip`)
-) ENGINE=MyISAM;
+  KEY `ip` (`ip`),
+  CONSTRAINT `fk_logins_uid` FOREIGN KEY (`uid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `nonces` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `nonceid` varchar(256) NOT NULL,
   `hash` varchar(40) NOT NULL,
   `created` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
   KEY `nonceid` (`nonceid`(250))
-) ENGINE=MyISAM;
+) ENGINE=InnoDB;
 
 CREATE TABLE `osprivs` (
+  `osprivid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `osid` int(11) unsigned NOT NULL DEFAULT 0,
-  `userid` varchar(32) NOT NULL DEFAULT ''
-) ENGINE=MyISAM;
+  `userid` varchar(32) NOT NULL DEFAULT '',
+  PRIMARY KEY (`osprivid`),
+  UNIQUE KEY `uk_osprivs` (`userid`,`osid`),
+  KEY `fk_osprivs_osid` (`osid`),
+  CONSTRAINT `fk_osprivs_osid` FOREIGN KEY (`osid`) REFERENCES `operatingsystems` (`id`),
+  CONSTRAINT `fk_osprivs_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `persistentsessions` (
   `id` varchar(64) NOT NULL DEFAULT '',
   `userid` varchar(32) NOT NULL DEFAULT '',
   `lastlogin` datetime NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `userid` (`userid`)
-) ENGINE=MyISAM;
+  KEY `userid` (`userid`),
+  CONSTRAINT `fk_persistentsessions_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `privileges` (
+  `privilegeid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `code` char(1) NOT NULL DEFAULT '',
-  `name` varchar(32) NOT NULL DEFAULT ''
-) ENGINE=MyISAM;
+  `name` varchar(32) NOT NULL DEFAULT '',
+  PRIMARY KEY (`privilegeid`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `reviewflags` (
-  `reviewid` bigint(20) NOT NULL,
+  `reviewflagid` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `reviewid` bigint(20) unsigned NOT NULL,
   `flagger` varchar(32) NOT NULL,
   `flagtype` char(1) NOT NULL,
   `notes` mediumtext DEFAULT NULL,
   `created` datetime NOT NULL,
+  PRIMARY KEY (`reviewflagid`),
+  UNIQUE KEY `uk_reviewflags` (`reviewid`,`flagger`,`flagtype`),
   KEY `reviewid` (`reviewid`),
-  KEY `flagger` (`flagger`)
-) ENGINE=MyISAM;
+  KEY `flagger` (`flagger`),
+  CONSTRAINT `fk_reviewflags_flagger` FOREIGN KEY (`flagger`) REFERENCES `users` (`id`),
+  CONSTRAINT `fk_reviewflags_reviewid` FOREIGN KEY (`reviewid`) REFERENCES `reviews` (`id`)
+) ENGINE=InnoDB;
 
 ALTER TABLE `reviewvotes`
   ADD COLUMN `userid` char(32) NOT NULL DEFAULT '',
@@ -95,6 +132,9 @@ INSERT INTO `users` (`id`, `name`, `email`, `created`, `acctstatus`)
   SELECT 'uj3dp63rojp82big', 'Anonymized Votes', 'anonymizedvotes@ifdb.org', now(), 'X'
   FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `id` = 'uj3dp63rojp82big');
 UPDATE `reviewvotes` SET `userid` = 'uj3dp63rojp82big';
+ALTER TABLE `reviewvotes`
+  ADD CONSTRAINT `fk_reviewvotes_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+;
 
 CREATE TABLE `stylepics` (
   `userid` varchar(32) NOT NULL DEFAULT '',
@@ -102,8 +142,9 @@ CREATE TABLE `stylepics` (
   `picture` varchar(64) NOT NULL DEFAULT '',
   `desc` mediumtext DEFAULT NULL,
   `picturebytes` int(11) DEFAULT NULL,
-  PRIMARY KEY (`userid`,`name`)
-) ENGINE=MyISAM;
+  PRIMARY KEY (`userid`,`name`),
+  CONSTRAINT `fk_stylepics_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `throttle` (
   `action` varchar(16) NOT NULL,
@@ -112,11 +153,14 @@ CREATE TABLE `throttle` (
   `when` datetime NOT NULL,
   KEY `action_when` (`action`,`when`),
   KEY `when` (`when`),
-  KEY `userid` (`userid`)
+  KEY `userid` (`userid`),
+  CONSTRAINT `fk_throttle_userid` FOREIGN KEY (`userid`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB;
 
 ALTER TABLE `ucomments`
-  ADD COLUMN `private` varchar(32) DEFAULT NULL AFTER `modified`
+  ADD COLUMN `private` varchar(32) DEFAULT NULL AFTER `modified`,
+  ADD KEY `fk_ucomments_private` (`private`),
+  ADD CONSTRAINT `fk_ucomments_private` FOREIGN KEY (`private`) REFERENCES `users` (`id`)
 ;
 
 --
@@ -169,6 +213,17 @@ select `averaged`.`gameid` AS `gameid`,
   `averaged`.`numRatingsInAvg` AS `numRatingsInAvg`,
   `averaged`.`numRatingsTotal` AS `numRatingsTotal`,
   `averaged`.`numMemberReviews` AS `numMemberReviews`,
+  (
+    select max(greatest(`r`.`createdate`, ifnull(`r`.`embargodate`, `r`.`createdate`)))
+    from `ifdb`.`reviews` `r`
+      join `ifdb`.`users` `u` on `u`.`id` = `r`.`userid`
+      left outer join `ifdb`.`specialreviewers` `s` on `s`.`id` = `r`.`special`
+    where `r`.`gameid` = `averaged`.`gameid`
+      and `r`.`review` is not null
+      and ifnull(current_timestamp() >= `r`.`embargodate`, 1)
+      and ifnull(`s`.`code`, '') <> 'external'
+      and `u`.`Sandbox` in (0)
+  ) AS `lastReviewDate`,
   `averaged`.`avgRating` AS `avgRating`,
   pow(
     (
@@ -177,7 +232,7 @@ select `averaged`.`gameid` AS `gameid`,
       + pow(3 - `averaged`.`avgRating`, 2) * `averaged`.`rated3`
       + pow(4 - `averaged`.`avgRating`, 2) * `averaged`.`rated4`
       + pow(5 - `averaged`.`avgRating`, 2) * `averaged`.`rated5`
-    ) / `averaged`.`numRatingsInAvg`,
+    ) / nullif(`averaged`.`numRatingsInAvg`, 0),
     0.5
   ) AS `stdDevRating`,
 (
@@ -222,7 +277,7 @@ from (
         + `rating_counts`.`rated3` * 3
         + `rating_counts`.`rated4` * 4
         + `rating_counts`.`rated5` * 5
-      ) / `rating_counts`.`numRatingsInAvg` AS `avgRating`
+      ) / nullif(`rating_counts`.`numRatingsInAvg`, 0) AS `avgRating`
     from (
         select `grouped`.`gameid` AS `gameid`,
           sum(
@@ -319,6 +374,17 @@ select `averaged`.`gameid` AS `gameid`,
   `averaged`.`numRatingsInAvg` AS `numRatingsInAvg`,
   `averaged`.`numRatingsTotal` AS `numRatingsTotal`,
   `averaged`.`numMemberReviews` AS `numMemberReviews`,
+  (
+    select max(greatest(`r`.`createdate`, ifnull(`r`.`embargodate`, `r`.`createdate`)))
+    from `ifdb`.`reviews` `r`
+      join `ifdb`.`users` `u` on `u`.`id` = `r`.`userid`
+      left outer join `ifdb`.`specialreviewers` `s` on `s`.`id` = `r`.`special`
+    where `r`.`gameid` = `averaged`.`gameid`
+      and `r`.`review` is not null
+      and ifnull(current_timestamp() >= `r`.`embargodate`, 1)
+      and ifnull(`s`.`code`, '') <> 'external'
+      and `u`.`Sandbox` in (0, 1)
+  ) AS `lastReviewDate`,
   `averaged`.`avgRating` AS `avgRating`,
   pow(
     (
@@ -327,7 +393,7 @@ select `averaged`.`gameid` AS `gameid`,
       + pow(3 - `averaged`.`avgRating`, 2) * `averaged`.`rated3`
       + pow(4 - `averaged`.`avgRating`, 2) * `averaged`.`rated4`
       + pow(5 - `averaged`.`avgRating`, 2) * `averaged`.`rated5`
-    ) / `averaged`.`numRatingsInAvg`,
+    ) / nullif(`averaged`.`numRatingsInAvg`, 0),
     0.5
   ) AS `stdDevRating`,
 (
@@ -372,7 +438,7 @@ from (
         + `rating_counts`.`rated3` * 3
         + `rating_counts`.`rated4` * 4
         + `rating_counts`.`rated5` * 5
-      ) / `rating_counts`.`numRatingsInAvg` AS `avgRating`
+      ) / nullif(`rating_counts`.`numRatingsInAvg`, 0) AS `avgRating`
     from (
         select `grouped`.`gameid` AS `gameid`,
           sum(
@@ -624,8 +690,8 @@ group by `l`.`userid`
 
 CREATE VIEW `userScores` AS
 select `userscoreitems`.`userid` AS `userid`,
-  sum(`userscoreitems`.`score`) AS `score`,
-(
+  greatest(0, sum(`userscoreitems`.`score`)) AS `score`,
+  greatest(0,
     max(`userscoreitems`.`isReview`) * sum(`userscoreitems`.`score`)
   ) AS `rankingScore`,
   sum(`userscoreitems`.`isReview`) AS `reviewCount`
@@ -675,12 +741,26 @@ create table userScores_mv (
     KEY `score` (`score`),
     KEY `rankingScore` (`rankingScore`),
     KEY `reviewCount` (`reviewCount`)
-) ENGINE = MyISAM DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 lock tables userScores_mv write, userScores read;
 truncate table userScores_mv;
 insert into userScores_mv select *, now() from userScores;
 unlock tables;
+
+update databaseStats_mv,
+    (select count(review) as reviewCount,
+        count(if(review is null, rating, null)) as ratingCount
+    from reviews
+    where special is null
+    and ifnull(now() >= embargodate, 1)) as r,
+    (select count(*) as memberCount
+    from users
+    where acctstatus = 'A') as u
+set databaseStats_mv.reviewCount = r.reviewCount,
+    databaseStats_mv.ratingCount = r.ratingCount,
+    databaseStats_mv.memberCount = u.memberCount,
+    databaseStats_mv.updated = now();
 
 drop table if exists gameRatingsSandbox0_mv;
 create table gameRatingsSandbox0_mv (
@@ -693,6 +773,7 @@ create table gameRatingsSandbox0_mv (
   `numRatingsInAvg` int unsigned,
   `numRatingsTotal` int unsigned,
   `numMemberReviews` int unsigned,
+  `lastReviewDate` datetime,
   `avgRating` double,
   `stdDevRating` double,
   `starsort` double,
@@ -703,8 +784,9 @@ create table gameRatingsSandbox0_mv (
   KEY `numMemberReviews` (`numMemberReviews`),
   KEY `avgRating` (`avgRating`),
   KEY `stdDevRating` (`stdDevRating`),
-  KEY `starsort` (`starsort`)
-) ENGINE = MyISAM DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+  KEY `starsort` (`starsort`),
+  KEY `lastReviewDate` (`lastReviewDate`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 lock tables gameRatingsSandbox0_mv write, gameRatingsSandbox0 read;
 truncate table gameRatingsSandbox0_mv;
@@ -718,6 +800,7 @@ CREATE PROCEDURE refresh_gameRatingsSandbox0_mv (
     IN new_gameid varchar(32)
 )
 BEGIN
+SET @gameid = NULL;
 select *
 from gameRatingsSandbox0
 where gameid = new_gameid into @gameid,
@@ -729,6 +812,7 @@ where gameid = new_gameid into @gameid,
     @numRatingsInAvg,
     @numRatingsTotal,
     @numMemberReviews,
+    @lastReviewDate,
     @avgRating,
     @stdDevRating,
     @starsort;
@@ -746,6 +830,7 @@ values (
         @numRatingsInAvg,
         @numRatingsTotal,
         @numMemberReviews,
+        @lastReviewDate,
         @avgRating,
         @stdDevRating,
         @starsort,
@@ -760,6 +845,7 @@ update gameid = @gameid,
     numRatingsInAvg = @numRatingsInAvg,
     numRatingsTotal = @numRatingsTotal,
     numMemberReviews = @numMemberReviews,
+    lastReviewDate = @lastReviewDate,
     avgRating = @avgRating,
     stdDevRating = @stdDevRating,
     starsort = @starsort,
@@ -839,6 +925,7 @@ CREATE PROCEDURE refresh_gametimes_mv (
     IN new_gameid varchar(32)
 )
 BEGIN
+SET @gameid = NULL;
 select *
 from gametimes
 where gameid = new_gameid
@@ -875,3 +962,32 @@ call refresh_gametimes_mv(NEW.gameid);
 CREATE TRIGGER playertime_delete
 AFTER DELETE ON playertimes FOR EACH ROW
 call refresh_gametimes_mv(OLD.gameid);
+
+DROP PROCEDURE IF EXISTS refresh_recentgamenews_mv;
+DELIMITER $$
+
+CREATE PROCEDURE refresh_recentgamenews_mv (
+    IN new_newsid BIGINT(20)
+)
+BEGIN
+SET @news_id = NULL;
+SET @game_id = NULL;
+SET @news_create_date = NULL;
+SELECT news_id, game_id, news_create_date
+FROM recentgamenews
+WHERE news_id = new_newsid
+INTO @news_id, @game_id, @news_create_date;
+IF @news_id IS NULL THEN
+    DELETE FROM recentgamenews_mv WHERE news_id = new_newsid;
+ELSE
+    INSERT INTO recentgamenews_mv
+    VALUES (@news_id, @game_id, @news_create_date)
+    ON DUPLICATE KEY UPDATE
+        news_id = @news_id,
+        game_id = @game_id,
+        news_create_date = @news_create_date;
+END IF;
+END;
+$$
+
+DELIMITER ;
