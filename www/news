@@ -160,6 +160,8 @@ while ($row = mysql_fetch_row($result)) {
 
     // display the item
     echo "<p><b>$title</b>: " . siteNewsHtml($moddate, $ldesc);
+    if (!$item)
+        echo " <span class=details><a href=\"news?item=$itemid\">Direct link</a></span>";
 
     if ($adminPriv) {
         echo "<p><a href='/adminops?editnews&item=".htmlspecialchars($item)."'>Admin: Edit news item</a></p>";
