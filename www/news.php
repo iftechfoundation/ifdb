@@ -38,7 +38,7 @@ function newsSummary($db, $sourceType, $sourceID, $maxItems,
                 $newshead, $newsbody] = mysql_fetch_row($result);
 
             $newshead = htmlspecialchars($newshead ?? '');
-            $newsbody = fixDesc($newsbody, FixDescSpoiler);
+            $newsbody = formatDesc($newsbody, isMarkdownDate($newsmodRaw), FixDescSpoiler);
             $newsuname = htmlspecialchars($newsuname);
             $newsunameOrig = htmlspecialchars($newsunameOrig);
 
@@ -113,7 +113,7 @@ function queryNewsRss(&$items, $db, $sourceType, $sourceID, $maxItems,
         $nuname = htmlspecialchars($nuname ?? '');
         $nunameOrig = htmlspecialchars($nunameOrig ?? '');
         $rssdate = date("D, j M Y H:i:s ", strtotime($ncre)) . 'UT';
-        $nbody = htmlspecialchars(fixDesc($nbody));
+        $nbody = htmlspecialchars(formatDesc($nbody, isMarkdownDate($nmod)));
 
         $nlink = htmlspecialchars(
             get_root_url() . "newslog?newsid=$norig");
