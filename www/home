@@ -120,13 +120,19 @@ if ($debugflag) echo "debug mode enabled...<br>";
             <?php
             // get the latest site news, polls, competitions, and lists, and show a mix
             $itemTypes = NEWITEMS_SITENEWS | NEWITEMS_LISTS | NEWITEMS_POLLS | NEWITEMS_COMPS | NEWITEMS_COMPNEWS;
-            [$items, $game_filter_was_applied] = getNewItems($db, 8, $itemTypes, [
-               'sitenews_limit' => 1,
+            [$site_news] = getNewItems($db, 20, NEWITEMS_SITENEWS, ['days' => 3]);
+            [$items] = getNewItems($db, 8, $itemTypes & ~NEWITEMS_SITENEWS, [
                'lists_limit' => 2,
                'polls_limit' => 2,
                'comps_limit' => 2,
                'days' => 3
             ]);
+            if (count($site_news) > 1) {
+               [, $date, $newest] = $site_news[0];
+               array_unshift($items, ['SL', $date, ['fmtdate' => $newest['fmtdate'], 'site_news' => array_column($site_news, 2)]]);
+            } else {
+               $items = array_merge($site_news, $items);
+            }
             if ($items) {
                showNewItems($db, 0, 8, $items, [
                   'allowHiddenBanner' => false,
