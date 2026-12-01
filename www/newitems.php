@@ -683,6 +683,13 @@ function showNewItemList($db, $first, $last, $items, $options)
                 . "<br><div class=indented><b>{$row['title']}</b>: "
                 . siteNewsHtml($row['moddate'], $row['desc']) . "</div></div>";
         }
+        else if ($pick == 'SL')
+        {
+            echo "<div class=\"site-news\">IFDB site news <span class=notes><i>{$row['fmtdate']}</i></span><ul>";
+            foreach ($row['site_news'] as $n)
+                echo "<li><a href='/news?item={$n['sitenewsid']}'><b>{$n['title']}</b></a></li>";
+            echo "</ul></div>";
+        }
         else if ($pick == 'L')
         {
             // it's a list
