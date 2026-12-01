@@ -72,6 +72,8 @@ include "adminops-components/recent-activity.php";
 
 //----------------- end of recent activity -------------
 
+include "adminops-components/program-report.php";
+
 //----------------- BEGIN MANAGE SUSPICIOUS DOMAINS -----------
 
 if (isset($_REQUEST['domains'])) {
@@ -2151,6 +2153,7 @@ function cleanutf8($str)
     <li><a href="adminops?users&sortby=new">User list</a></li>
     <li><a href="adminops?finduser">User search</a></li>
     <li><a href="adminops?recentactivity&days=3">Recent activity</a></li>
+    <li><a href="adminops?programreport">Monthly program report</a></li>
     <li><a href="adminops?userSelfComments">User self-comments</a></li>
     <li><a href="adminops?adminemail">Send admin email</a></li>
     <li><a href="adminops?addnews">Add a Site News item</a></li>
