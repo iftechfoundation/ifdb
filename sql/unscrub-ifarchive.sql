@@ -1,18 +1,11 @@
 USE ifdb;
 
-DROP TABLE IF EXISTS `audit`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `audit` (
   `userid` varchar(32) NOT NULL DEFAULT '',
   `ts` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `action` mediumtext NOT NULL
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
-DROP TABLE IF EXISTS `userfilters`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `userfilters` (
   `userid` char(32) NOT NULL,
   `targetuserid` char(32) NOT NULL,
@@ -20,7 +13,6 @@ CREATE TABLE `userfilters` (
   KEY `userid` (`userid`),
   KEY `targetuserid` (`targetuserid`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 ALTER TABLE `users`
     ADD COLUMN `email` varchar(255) NOT NULL DEFAULT '',
@@ -47,26 +39,11 @@ ALTER TABLE `users`
     ADD KEY `email` (`email`)
 ;
 
---
--- Table structure for table `formatprivs`
---
-
-DROP TABLE IF EXISTS `formatprivs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `formatprivs` (
   `fmtid` int(11) unsigned NOT NULL DEFAULT '0',
   `userid` varchar(32) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `logins`
---
-
-DROP TABLE IF EXISTS `logins`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `logins` (
   `uid` varchar(32) NOT NULL DEFAULT '',
   `ip` varchar(16) NOT NULL DEFAULT '',
@@ -74,43 +51,19 @@ CREATE TABLE `logins` (
   KEY `uid` (`uid`),
   KEY `ip` (`ip`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `nonces`
---
-
-DROP TABLE IF EXISTS `nonces`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `nonces` (
   `nonceid` varchar(256) NOT NULL,
   `hash` varchar(40) NOT NULL,
   `created` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY `nonceid` (`nonceid`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `osprivs`
---
-
-DROP TABLE IF EXISTS `osprivs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `osprivs` (
   `osid` int(11) unsigned NOT NULL DEFAULT '0',
   `userid` varchar(32) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `persistentsessions`
---
-
-DROP TABLE IF EXISTS `persistentsessions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `persistentsessions` (
   `id` varchar(64) NOT NULL DEFAULT '',
   `userid` varchar(32) NOT NULL DEFAULT '',
@@ -118,28 +71,12 @@ CREATE TABLE `persistentsessions` (
   PRIMARY KEY (`id`),
   KEY `userid` (`userid`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `privileges`
---
-
-DROP TABLE IF EXISTS `privileges`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `privileges` (
   `code` char(1) NOT NULL DEFAULT '',
   `name` varchar(32) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `reviewflags`
---
-
-DROP TABLE IF EXISTS `reviewflags`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `reviewflags` (
   `reviewid` bigint(20) NOT NULL,
   `flagger` varchar(32) NOT NULL,
@@ -149,7 +86,6 @@ CREATE TABLE `reviewflags` (
   KEY `reviewid` (`reviewid`),
   KEY `flagger` (`flagger`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 ALTER TABLE `reviewvotes`
   ADD COLUMN `userid` char(32) NOT NULL DEFAULT '',
@@ -160,13 +96,6 @@ INSERT INTO `users` (`id`, `name`, `email`, `created`, `acctstatus`)
   FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `id` = 'uj3dp63rojp82big');
 UPDATE `reviewvotes` SET `userid` = 'uj3dp63rojp82big';
 
---
--- Table structure for table `stylepics`
---
-
-DROP TABLE IF EXISTS `stylepics`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `stylepics` (
   `userid` varchar(32) NOT NULL DEFAULT '',
   `name` varchar(128) NOT NULL DEFAULT '',
@@ -175,7 +104,6 @@ CREATE TABLE `stylepics` (
   `picturebytes` int(11) DEFAULT NULL,
   PRIMARY KEY (`userid`,`name`)
 ) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 CREATE TABLE IF NOT EXISTS `throttle` (
   `action` varchar(16) NOT NULL,
@@ -190,76 +118,6 @@ CREATE TABLE IF NOT EXISTS `throttle` (
 ALTER TABLE `ucomments`
   ADD COLUMN `private` varchar(32) DEFAULT NULL
 ;
-
---
--- Temporary table structure for view `userScores`
---
-
-DROP TABLE IF EXISTS `userScores`;
-/*!50001 DROP VIEW IF EXISTS `userScores`*/;
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `userScores` (
-  `userid` tinyint NOT NULL,
-  `score` tinyint NOT NULL,
-  `rankingScore` tinyint NOT NULL,
-  `reviewCount` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Table structure for table `userfilters`
---
-
-DROP TABLE IF EXISTS `userfilters`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `userfilters` (
-  `userid` char(32) NOT NULL,
-  `targetuserid` char(32) NOT NULL,
-  `filtertype` char(1) NOT NULL,
-  KEY `userid` (`userid`),
-  KEY `targetuserid` (`targetuserid`)
-) ENGINE=MyISAM;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Temporary table structure for view `userscoreitems`
---
-
-DROP TABLE IF EXISTS `userscoreitems`;
-/*!50001 DROP VIEW IF EXISTS `userscoreitems`*/;
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `userscoreitems` (
-  `userid` tinyint NOT NULL,
-  `score` tinyint NOT NULL,
-  `isReview` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `visreviews`
---
-
-DROP TABLE IF EXISTS `visreviews`;
-/*!50001 DROP VIEW IF EXISTS `visreviews`*/;
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `visreviews` (
-  `id` tinyint NOT NULL,
-  `summary` tinyint NOT NULL,
-  `review` tinyint NOT NULL,
-  `rating` tinyint NOT NULL,
-  `userid` tinyint NOT NULL,
-  `createdate` tinyint NOT NULL,
-  `moddate` tinyint NOT NULL,
-  `embargodate` tinyint NOT NULL,
-  `special` tinyint NOT NULL,
-  `gameid` tinyint NOT NULL,
-  `RFlags` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Final view structure for view `gameRatings`
@@ -301,21 +159,7 @@ group by `reviews`.`gameid`
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
--- Final view structure for view `gameRatingsSandbox0`
---
-
-/*!50001 DROP TABLE IF EXISTS `gameRatingsSandbox0`*/;
-/*!50001 DROP VIEW IF EXISTS `gameRatingsSandbox0`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8 */;
-/*!50001 SET character_set_results     = utf8 */;
-/*!50001 SET collation_connection      = utf8_general_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
-/*!50001 VIEW `gameRatingsSandbox0` AS
+CREATE VIEW `gameRatingsSandbox0` AS
 select `averaged`.`gameid` AS `gameid`,
   `averaged`.`rated1` AS `rated1`,
   `averaged`.`rated2` AS `rated2`,
@@ -463,27 +307,9 @@ from (
           ) `grouped`
         group by `grouped`.`gameid`
       ) `rating_counts`
-  ) `averaged`
-*/;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
+  ) `averaged`;
 
---
--- Final view structure for view `gameRatingsSandbox01`
---
-
-/*!50001 DROP TABLE IF EXISTS `gameRatingsSandbox01`*/;
-/*!50001 DROP VIEW IF EXISTS `gameRatingsSandbox01`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8 */;
-/*!50001 SET character_set_results     = utf8 */;
-/*!50001 SET collation_connection      = utf8_general_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
-/*!50001 VIEW `gameRatingsSandbox01` AS
+CREATE VIEW `gameRatingsSandbox01` AS
 select `averaged`.`gameid` AS `gameid`,
   `averaged`.`rated1` AS `rated1`,
   `averaged`.`rated2` AS `rated2`,
@@ -630,11 +456,7 @@ from (
           ) `grouped`
         group by `grouped`.`gameid`
       ) `rating_counts`
-  ) `averaged`
-*/;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
+  ) `averaged`;
 
 --
 -- Final view structure for view `gamelinkstats`
@@ -720,33 +542,6 @@ group by `reviews`.`gameid`
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
 --
--- Final view structure for view `userScores`
---
-
-/*!50001 DROP TABLE IF EXISTS `userScores`*/;
-/*!50001 DROP VIEW IF EXISTS `userScores`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8 */;
-/*!50001 SET character_set_results     = utf8 */;
-/*!50001 SET collation_connection      = utf8_general_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50001 VIEW `userScores` AS
-select `userscoreitems`.`userid` AS `userid`,
-  sum(`userscoreitems`.`score`) AS `score`,
-(
-    max(`userscoreitems`.`isReview`) * sum(`userscoreitems`.`score`)
-  ) AS `rankingScore`,
-  sum(`userscoreitems`.`isReview`) AS `reviewCount`
-from `userscoreitems`
-group by `userscoreitems`.`userid`
-*/;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
 -- Final view structure for view `userscoreitems`
 --
 
@@ -826,6 +621,16 @@ group by `l`.`userid`
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
+
+CREATE VIEW `userScores` AS
+select `userscoreitems`.`userid` AS `userid`,
+  sum(`userscoreitems`.`score`) AS `score`,
+(
+    max(`userscoreitems`.`isReview`) * sum(`userscoreitems`.`score`)
+  ) AS `rankingScore`,
+  sum(`userscoreitems`.`isReview`) AS `reviewCount`
+from `userscoreitems`
+group by `userscoreitems`.`userid`;
 
 --
 -- Final view structure for view `visreviews`
