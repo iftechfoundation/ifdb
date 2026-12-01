@@ -2,7 +2,7 @@ USE ifdb;
 
 CREATE TABLE `audit` (
   `userid` varchar(32) NOT NULL DEFAULT '',
-  `ts` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `ts` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `action` mediumtext NOT NULL
 ) ENGINE=MyISAM;
 
@@ -15,32 +15,32 @@ CREATE TABLE `userfilters` (
 ) ENGINE=MyISAM;
 
 ALTER TABLE `users`
-    ADD COLUMN `email` varchar(255) NOT NULL DEFAULT '',
-    ADD COLUMN `emailflags` tinyint(2) NOT NULL DEFAULT '3',
-    ADD COLUMN `profilestatus` varchar(1) DEFAULT NULL,
-    ADD COLUMN `password` varchar(255) NOT NULL DEFAULT '',
-    ADD COLUMN `pswsalt` varchar(32) NOT NULL DEFAULT '',
-    ADD COLUMN `activationcode` varchar(40) DEFAULT NULL COMMENT 'Used for email activations and password resets',
-    ADD COLUMN `resetexpires` datetime DEFAULT NULL COMMENT 'Set while activationcode is a password reset code',
-    ADD COLUMN `acctstatus` char(1) NOT NULL DEFAULT 'A',
-    ADD COLUMN `lastlogin` datetime DEFAULT NULL,
-    ADD COLUMN `privileges` varchar(32) NOT NULL DEFAULT '''''',
-    ADD COLUMN `defaultos` int(11) unsigned DEFAULT NULL,
-    ADD COLUMN `defaultosvsn` int(11) unsigned DEFAULT NULL,
-    ADD COLUMN `noexedownloads` tinyint(1) NOT NULL DEFAULT '0',
-    ADD COLUMN `publiclists` varchar(10) DEFAULT NULL,
-    ADD COLUMN `stylesheetid` bigint(20) DEFAULT NULL,
-    ADD COLUMN `offsite_display` char(1) NOT NULL DEFAULT 'A',
-    ADD COLUMN `accessibility` tinyint(1) DEFAULT NULL,
-    ADD COLUMN `caughtupdate` datetime DEFAULT NULL,
-    ADD COLUMN `remarks` mediumtext,
-    ADD COLUMN `tosversion` int(11) NOT NULL DEFAULT '1',
-    ADD COLUMN `Sandbox` int(11) NOT NULL DEFAULT '0',
-    ADD KEY `email` (`email`)
+    ADD COLUMN `email` varchar(255) NOT NULL DEFAULT '' AFTER `welcomeopen`,
+    ADD COLUMN `emailflags` tinyint(2) NOT NULL DEFAULT 3 AFTER `email`,
+    ADD COLUMN `profilestatus` varchar(1) DEFAULT NULL AFTER `emailflags`,
+    ADD COLUMN `password` varchar(255) NOT NULL DEFAULT '' AFTER `profilestatus`,
+    ADD COLUMN `pswsalt` varchar(32) NOT NULL DEFAULT '' AFTER `password`,
+    ADD COLUMN `activationcode` varchar(40) DEFAULT NULL COMMENT 'Used for email activations and password resets' AFTER `pswsalt`,
+    ADD COLUMN `resetexpires` datetime DEFAULT NULL COMMENT 'Set while activationcode is a password reset code' AFTER `activationcode`,
+    ADD COLUMN `acctstatus` char(1) NOT NULL DEFAULT 'A' AFTER `resetexpires`,
+    ADD COLUMN `lastlogin` datetime DEFAULT NULL AFTER `acctstatus`,
+    ADD COLUMN `privileges` varchar(32) NOT NULL DEFAULT '''''' AFTER `lastlogin`,
+    ADD COLUMN `defaultos` int(11) unsigned DEFAULT NULL AFTER `privileges`,
+    ADD COLUMN `defaultosvsn` int(11) unsigned DEFAULT NULL AFTER `defaultos`,
+    ADD COLUMN `noexedownloads` tinyint(1) NOT NULL DEFAULT 0 AFTER `defaultosvsn`,
+    ADD COLUMN `publiclists` varchar(10) DEFAULT NULL AFTER `noexedownloads`,
+    ADD COLUMN `stylesheetid` bigint(20) DEFAULT NULL AFTER `publiclists`,
+    ADD COLUMN `offsite_display` char(1) NOT NULL DEFAULT 'A' AFTER `stylesheetid`,
+    ADD COLUMN `accessibility` tinyint(1) DEFAULT NULL AFTER `offsite_display`,
+    ADD COLUMN `caughtupdate` datetime DEFAULT NULL AFTER `accessibility`,
+    ADD COLUMN `remarks` mediumtext DEFAULT NULL AFTER `caughtupdate`,
+    ADD COLUMN `tosversion` int(11) NOT NULL DEFAULT 1 AFTER `remarks`,
+    ADD COLUMN `Sandbox` int(11) NOT NULL DEFAULT 0 AFTER `tosversion`,
+    ADD KEY `email` (`email`(250))
 ;
 
 CREATE TABLE `formatprivs` (
-  `fmtid` int(11) unsigned NOT NULL DEFAULT '0',
+  `fmtid` int(11) unsigned NOT NULL DEFAULT 0,
   `userid` varchar(32) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM;
 
@@ -55,12 +55,12 @@ CREATE TABLE `logins` (
 CREATE TABLE `nonces` (
   `nonceid` varchar(256) NOT NULL,
   `hash` varchar(40) NOT NULL,
-  `created` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY `nonceid` (`nonceid`)
+  `created` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  KEY `nonceid` (`nonceid`(250))
 ) ENGINE=MyISAM;
 
 CREATE TABLE `osprivs` (
-  `osid` int(11) unsigned NOT NULL DEFAULT '0',
+  `osid` int(11) unsigned NOT NULL DEFAULT 0,
   `userid` varchar(32) NOT NULL DEFAULT ''
 ) ENGINE=MyISAM;
 
@@ -81,7 +81,7 @@ CREATE TABLE `reviewflags` (
   `reviewid` bigint(20) NOT NULL,
   `flagger` varchar(32) NOT NULL,
   `flagtype` char(1) NOT NULL,
-  `notes` mediumtext,
+  `notes` mediumtext DEFAULT NULL,
   `created` datetime NOT NULL,
   KEY `reviewid` (`reviewid`),
   KEY `flagger` (`flagger`)
@@ -100,23 +100,23 @@ CREATE TABLE `stylepics` (
   `userid` varchar(32) NOT NULL DEFAULT '',
   `name` varchar(128) NOT NULL DEFAULT '',
   `picture` varchar(64) NOT NULL DEFAULT '',
-  `desc` mediumtext,
+  `desc` mediumtext DEFAULT NULL,
   `picturebytes` int(11) DEFAULT NULL,
   PRIMARY KEY (`userid`,`name`)
 ) ENGINE=MyISAM;
 
-CREATE TABLE IF NOT EXISTS `throttle` (
+CREATE TABLE `throttle` (
   `action` varchar(16) NOT NULL,
   `ip` varchar(45) NOT NULL,
   `userid` varchar(32) DEFAULT NULL,
   `when` datetime NOT NULL,
-  KEY `action_when` (`action`, `when`),
+  KEY `action_when` (`action`,`when`),
   KEY `when` (`when`),
   KEY `userid` (`userid`)
-);
+) ENGINE=InnoDB;
 
 ALTER TABLE `ucomments`
-  ADD COLUMN `private` varchar(32) DEFAULT NULL
+  ADD COLUMN `private` varchar(32) DEFAULT NULL AFTER `modified`
 ;
 
 --
