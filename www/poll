@@ -661,7 +661,7 @@ if ($userid && $id && isset($_REQUEST['addVote'])) {
 
         // if that still didn't work, try it as a full-text search, using the
         // words in the title as a list of mandatory boolean-search terms
-        $titleMatch = fulltextAllWords($gameTitle, fulltextStopwords($db));
+        $titleMatch = fulltextAllWords($gameTitle, FULLTEXT_STOPWORDS);
         $titleLike = quoteSqlLike($gameTitle);
 
         $result = mysqli_execute_query($db,
