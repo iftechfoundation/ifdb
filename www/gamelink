@@ -35,7 +35,7 @@ if (isset($_REQUEST['id'])) {
 
     // generate the title in the form "+word1 +word2 ..."
     $title = get_req_data('title');
-    $ftitle = fulltextAllWords($title, fulltextStopwords($db));
+    $ftitle = fulltextAllWords($title, FULLTEXT_STOPWORDS);
 
     // look up games matching the title
     $result = mysqli_execute_query($db, "select id, title, author from games

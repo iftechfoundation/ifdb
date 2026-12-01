@@ -5,9 +5,8 @@ IFDB_FULL_EXPORT=$1
 rm -rf initdb
 mkdir initdb
 {
-    echo "create database if not exists ifdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS ifdb; GRANT ALL ON ifdb.* TO ifdb; use ifdb;"
-    # FULLTEXT indexes need the stopwords table to exist before they're built
-    LC_ALL=C sed -n -e '/^CREATE TABLE `stopwords`/,/;$/p' -e '/^INSERT INTO `stopwords`/,/;$/p' $IFDB_FULL_EXPORT/ifdb-*.sql
+    cat sql/create-db.sql
+    echo "GRANT ALL ON ifdb.* TO ifdb;"
     cat $IFDB_FULL_EXPORT/ifdb-*.sql
 } > initdb/ifdb.sql
 echo "create database if not exists ifdb_images0; use ifdb_images0;" | cat - $IFDB_FULL_EXPORT/ifdb_images0-*.sql > initdb/ifdb_images0.sql
