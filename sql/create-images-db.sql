@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS ifdb_images0.images (
   `userid` varchar(32) DEFAULT NULL,
   `createdate` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
 
 CREATE TABLE IF NOT EXISTS ifdb_images1.images (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS ifdb_images1.images (
   `userid` varchar(32) DEFAULT NULL,
   `createdate` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
 
 CREATE TABLE IF NOT EXISTS ifdb_images2.images (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS ifdb_images2.images (
   `userid` varchar(32) DEFAULT NULL,
   `createdate` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
 
 CREATE TABLE IF NOT EXISTS ifdb_images3.images (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS ifdb_images3.images (
   `userid` varchar(32) DEFAULT NULL,
   `createdate` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
 
 CREATE TABLE IF NOT EXISTS ifdb_images4.images (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -63,4 +63,4 @@ CREATE TABLE IF NOT EXISTS ifdb_images4.images (
   `userid` varchar(32) DEFAULT NULL,
   `createdate` date DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_german2_ci;
