@@ -74,7 +74,8 @@ function getGameFilter($db)
 }
 
 
-function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_game_filter = 0)
+function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_game_filter = 0,
+                  $hideBuried = false)
 {
     // Sometimes people search with old Latin-1 URLs, e.g. ö as %F6, breaking UTF-8 regexes.
     if ($term !== '' && !mb_check_encoding($term, 'UTF-8')) {
@@ -326,6 +327,9 @@ function doSearch($db, $term, $searchType, $sortby, $limit, $browse, $override_g
                        games.pagevsn,
                        games.flags";
         $baseWhere = "";
+        if ($hideBuried) {
+            $baseWhere = "and not (games.flags & " . FLAG_SHOULD_HIDE . ")";
+        }
         $groupBy = "";
         $baseOrderBy = "";
         $tableList = "games
