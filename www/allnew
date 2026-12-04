@@ -22,7 +22,11 @@ $firstOnPage = ($pg - 1) * PER_PAGE;
 $lastOnPage = $firstOnPage + PER_PAGE - 1;
 
 // query the items
-[$items, $game_filter_was_applied] = getNewItems($db, PER_PAGE, $type, ['offset' => $firstOnPage]);
+[$items, $game_filter_was_applied, $hiddenItems] = getNewItems($db, PER_PAGE, $type, [
+    'offset' => $firstOnPage,
+    'showFlagged' => $showFlagged,
+    'detect_hidden' => true,
+]);
 $tot = count($items);
 
 $params = [];
@@ -50,7 +54,10 @@ echo "<h1>$pageTitle</h1>\n<div class='prerender-moderate'>\n";
 echo "$pageCtl<p><hr class=dots><p>";
 
 // show the new items
-showNewItems($db, 0, PER_PAGE - 1, $items, ['showFlagged' => $showFlagged]);
+showNewItems($db, 0, PER_PAGE - 1, $items, [
+    'showFlagged' => $showFlagged,
+    'hiddenItems' => $hiddenItems,
+]);
 
 // show the page controls again at the bottom
 echo "<p><hr class=dots><p>$pageCtl<br>\n";

@@ -53,28 +53,49 @@ function getNewItems($db, $limit = 10, $itemTypes = NEWITEMS_ALLITEMS, $options 
         $options['apply_game_filter'] = true;
     }
 
+    $options['hide_buried'] = empty($options['showFlagged']);
+    $pageSize = (int)$limit;
     $limit++;
     $offset = (int)($options['offset'] ?? 0);
 
+    $items = newItemsFetch($db, $options, $andNotMuted, $sandbox, $limit, $offset, $itemTypes);
+
+    $hidden = false;
+    if (!empty($options['detect_hidden']) && $options['hide_buried']
+        && ($itemTypes & (NEWITEMS_GAMES | NEWITEMS_GAMENEWS))) {
+        $options['hide_buried'] = false;
+        $flagged = newItemsFetch($db, $options, $andNotMuted, $sandbox, $limit, $offset, $itemTypes);
+        foreach (array_slice($flagged, 0, $pageSize) as [$pick, , $row]) {
+            $isGame = $pick == 'G' || ($pick == 'N' && $row['sourceType'] == 'G');
+            if ($isGame && ($row['flags'] & FLAG_SHOULD_HIDE)) {
+                $hidden = true;
+                break;
+            }
+        }
+    }
+    return [$items, $game_filter_was_applied, $hidden];
+}
+
+function newItemsFetch($db, $options, $andNotMuted, $sandbox, $limit, $offset, $itemTypes)
+{
     $sources = newItemsSources($db, $options, $andNotMuted, $sandbox, $limit, $itemTypes);
     $idQueries = [];
     foreach ($sources as $src) {
-        if (!($itemTypes & $src['flag'])) {
-            continue;
+        if ($itemTypes & $src['flag']) {
+            $idQueries[] = $src['idQuery'];
         }
-        $idQueries[] = $src['idQuery'];
     }
     if (!$idQueries) {
-        return [[], $game_filter_was_applied];
+        return [];
     }
 
     $result = mysql_query(
         "select kind, d, id from (" . implode(" union all ", $idQueries) . ") as newitems
          order by d desc
-         limit " . (int)$limit . " offset $offset", $db);
+         limit " . (int)$limit . " offset " . (int)$offset, $db);
     if (!$result) {
         error_log(mysql_error($db));
-        return [[], $game_filter_was_applied];
+        return [];
     }
 
     $keys = [];
@@ -105,15 +126,15 @@ function getNewItems($db, $limit = 10, $itemTypes = NEWITEMS_ALLITEMS, $options 
     }
 
     usort($items, "sortNewItemsByDate");
-    return [$items, $game_filter_was_applied];
+    return $items;
 }
 
 // Use doSearch so a saved game filter is applied while still hitting indexed sorts.
-function newItemsFilteredGameIds($db, $sortby, $limit)
+function newItemsFilteredGameIds($db, $sortby, $limit, $hideBuried = false)
 {
     $limit = max(1, (int)$limit);
     $limit = max($limit * 3, $limit + 16);
-    [$rows] = doSearch($db, "", "game", $sortby, "limit $limit", 0, 0);
+    [$rows] = doSearch($db, "", "game", $sortby, "limit $limit", 0, 0, $hideBuried);
     $ids = [];
     foreach ($rows as $row) {
         if (!empty($row['id'])) {
@@ -138,6 +159,11 @@ function newItemsDayWhere($column, $days)
         return "1";
     }
     return "$column > date_sub(now(), interval " . (int)$days . " day)";
+}
+
+function newItemsBuriedWhere($column, $options)
+{
+    return empty($options['hide_buried']) ? "" : " and not ($column & " . FLAG_SHOULD_HIDE . ")";
 }
 
 function newItemsKeyedRows($db, $sql, $idField)
@@ -207,6 +233,7 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
     $gamesLimit = (int)$options['games_limit'];
     $slack = max($reviewsLimit * 3, $reviewsLimit + 16);
     $applyGameFilter = !empty($options['apply_game_filter']);
+    $hideBuried = !empty($options['hide_buried']);
 
     // When a filter is active, find enough matching games first via indexed doSearch
     // sorts, then constrain game-related new-item queries to those IDs. Without a
@@ -218,7 +245,7 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
     ];
     if ($applyGameFilter) {
         if ($itemTypes & NEWITEMS_GAMES) {
-            $newestGameIds = newItemsFilteredGameIds($db, 'lnew', $gamesLimit);
+            $newestGameIds = newItemsFilteredGameIds($db, 'lnew', $gamesLimit, $hideBuried);
             $filteredGameIdsSql['G'] = $newestGameIds
                 ? newItemsSqlIdList($db, $newestGameIds) : "''";
         }
@@ -228,7 +255,7 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
                 ? newItemsSqlIdList($db, $reviewedGameIds) : "''";
         }
         if ($itemTypes & NEWITEMS_GAMENEWS) {
-            $newsGameIds = newItemsFilteredGameIds($db, 'recent_game_news', $gamesLimit);
+            $newsGameIds = newItemsFilteredGameIds($db, 'recent_game_news', $gamesLimit, $hideBuried);
             $filteredGameIdsSql['NG'] = $newsGameIds
                 ? newItemsSqlIdList($db, $newsGameIds) : "''";
         }
@@ -286,7 +313,8 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
     $gamesIdQuery = "select 'G' as kind, games.created as d, cast(games.id as char) as id
                         from games
                         join $ratingsView on games.id = gameid
-                        where " . newItemsDayWhere("games.created", $days);
+                        where " . newItemsDayWhere("games.created", $days)
+                        . newItemsBuriedWhere("games.flags", $options);
     if ($applyGameFilter && ($itemTypes & NEWITEMS_GAMES)) {
         $gamesIdQuery .= " and games.id in (" . $filteredGameIdsSql['G'] . ")";
     }
@@ -301,7 +329,8 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
                           and n.status = 'A'
                           and nsuper.newsid is null
                           and uorig.sandbox in $sandbox
-                          and " . newItemsDayWhere("n.created", $days) . "
+                          and " . newItemsDayWhere("n.created", $days)
+                          . newItemsBuriedWhere("g.flags", $options) . "
                           " . str_replace('#USERID#', 'n.userid', $andNotMuted);
     if ($applyGameFilter && ($itemTypes & NEWITEMS_GAMENEWS)) {
         $gameNewsIdQuery .= " and g.id in (" . $filteredGameIdsSql['NG'] . ")";
@@ -375,7 +404,8 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
                        games.desc as `desc`, games.created as d,
                        date_format(games.created, '%M %e, %Y') as fmtdate,
                        games.system as devsys,
-                       (games.coverart is not null) as hasart, games.pagevsn
+                       (games.coverart is not null) as hasart, games.pagevsn,
+                       games.flags
                      from games
                      where games.id in ($idList)",
                     'id');
@@ -472,7 +502,7 @@ function newItemsSources($db, $options, $andNotMuted, $sandbox, $limit = 10,
                     $db, $ids, "G",
                     "join games as g on g.id = n.sourceid",
                     "g.id as sourceID, g.title as sourceTitle, "
-                    . "(g.coverart is not null) as hasart, g.pagevsn",
+                    . "(g.coverart is not null) as hasart, g.pagevsn, g.flags",
                     $andNotMuted, $sandbox);
             },
         ],
@@ -557,8 +587,8 @@ function showNewItemList($db, $first, $last, $items, $options)
     // show the items
     $totcnt = count($items);
 
-    $showHiddenBanner = false;
-    if (!$showFlagged && $allowHiddenBanner) {
+    $showHiddenBanner = !empty($options['hiddenItems']);
+    if (!$showHiddenBanner && !$showFlagged && $allowHiddenBanner) {
         for ($idx = $first ; $idx <= $last && $idx < $totcnt ; $idx++)
         {
             [$pick, $rawDate, $row] = $items[$idx];
