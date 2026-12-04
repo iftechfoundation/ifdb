@@ -36,7 +36,8 @@ varPageHeader("IFDB Code of Conduct", false, get_req_data('helpwin'));
 
 <ul>
 <li>Linking to illegal material</li>
-<li>Automated creation of game entries without moderator permission</li>
+<li>Automated creation of game entries without moderator permission, including entries submitted by bots or AI agents</li>
+<li>Listing games from a publisher or game service you run or work for, without moderator permission. (You may list your own games, even under a studio name, if each is released on its own rather than as part of a multi-game app, library, or service.)</li>
 <li>Posting spam, malware, or misleading links</li>
 </ul>
 
