@@ -31,7 +31,7 @@ function genNewUserAdminLinks($actcode)
 {
     $actions = [
         ["approve", "<b>Approve</b> - Send activation email", ""],
-        ["flush", "<b>Delete</b> - Delete user completely",
+        ["delete", "<b>Delete</b> - Delete user completely",
             "Do you really want to delete this user?"],
         ["ban", "<b>Ban</b> - Forbid login; hide reviews, comments, and profile",
             "Do you really want to ban this user?"],
