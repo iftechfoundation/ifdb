@@ -1925,15 +1925,71 @@ function lockGameDeletionTables($db)
            pollvotes write, pollvotes as pv2 read,
            pollcomments write, pollcomments as pc2 read, ucomments write,
            reviewflags write, reviewtags write, reviewvotes write,
-           news write, compgames write", $db);
+           news write, compgames write,
+           game_deletions write, game_deletion_rows write", $db);
+}
+
+function primaryKeyColumn($db, $table)
+{
+    static $keys = [];
+    if (!isset($keys[$table])) {
+        $result = mysql_query(
+            "show keys from `$table` where key_name = 'PRIMARY'", $db);
+        $row = mysql_fetch_array($result, MYSQLI_ASSOC);
+        if (!$row)
+            return null;
+        $keys[$table] = $row['Column_name'];
+    }
+    return $keys[$table];
 }
 
 // ------------------------------------------------------------------------
 //
-// Permanently delete a game listing, while holding lockGameDeletionTables
+// Save the rows that a deletion step is about to delete
+//
+function archiveDeletedRows($db, $deletionid, $step, $table, $where, $params)
+{
+    $pk = primaryKeyColumn($db, $table);
+    if (!$pk)
+        return false;
+    $result = mysqli_execute_query($db,
+        "select * from $table where $where order by $pk", $params);
+    if (!$result)
+        return false;
+
+    $binary = [];
+    foreach (mysqli_fetch_fields($result) as $field) {
+        if ($field->charsetnr == 63
+            && in_array($field->type, [MYSQLI_TYPE_BLOB, MYSQLI_TYPE_STRING,
+                                       MYSQLI_TYPE_VAR_STRING]))
+            $binary[] = $field->name;
+    }
+
+    while ($row = mysql_fetch_array($result, MYSQLI_ASSOC)) {
+        foreach ($binary as $col) {
+            if ($row[$col] !== null)
+                $row[$col] = ['base64' => base64_encode($row[$col])];
+        }
+        $data = json_encode($row);
+        if ($data === false
+            || !mysqli_execute_query($db,
+                "insert into game_deletion_rows
+                   (deletionid, step, tablename, userid, data)
+                 values (?, ?, ?, ?, ?)",
+                [$deletionid, $step, $table,
+                 $row['userid'] ?? $row['flagger'] ?? null, $data]))
+            return false;
+    }
+    return true;
+}
+
+// ------------------------------------------------------------------------
+//
+// Delete a game listing, while holding lockGameDeletionTables
 // with autocommit off, and commit or roll back. With $cascade, references to
-// the game are deleted too, or merged into $fwdid when it's set. Returns null
-// on success, or an error message.
+// the game are deleted too, or merged into $fwdid when it's set. Unless it's
+// merged, the deleted rows are saved so restoreGameDeletion can restore them.
+// Returns null on success, or an error message.
 //
 function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                            $fwdnotes = '', $includeSqlError = false)
@@ -1943,11 +1999,13 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
     $ids = [$fwdid, $gameid];
     $merge = [$fwdid, $gameid, $fwdid];
     $target = $fwd ? loadGameRecord($db, $fwdid)[0] : null;
+    $del = fn($code, $table, $where, $params) =>
+        [$code, "delete from $table where $where", $params, $table, $where];
 
     $steps = [];
     $steps[] = $fwd
         ? ["EXR5201", "update extreviews set gameid = ? where gameid = ?", $ids]
-        : ["EXR5201", "delete from extreviews where gameid = ?", $id];
+        : $del("EXR5201", "extreviews", "gameid = ?", $id);
     if ($fwd)
         $steps[] = ["GMT5250.u",
             "update gametags set gameid = ?
@@ -1955,31 +2013,31 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                and not exists (select 1 from gametags as gt2
                  where gt2.gameid = ? and gt2.userid <=> gametags.userid
                    and gt2.tag = gametags.tag)", $merge];
-    $steps[] = ["GMT5250.d", "delete from gametags where gameid = ?", $id];
+    $steps[] = $del("GMT5250.d", "gametags", "gameid = ?", $id);
     $steps[] = $fwd
         ? ["LNK5202", "update gamelinks set gameid = ? where gameid = ?", $ids]
-        : ["LNK5202", "delete from gamelinks where gameid = ?", $id];
+        : $del("LNK5202", "gamelinks", "gameid = ?", $id);
     if ($fwd)
         $steps[] = ["PRO5203.u",
             "update gameprofilelinks set gameid = ?
              where gameid = ?
                and userid not in (select userid
                  from gameprofilelinks as gpl2 where gpl2.gameid = ?)", $merge];
-    $steps[] = ["PRO5203.d", "delete from gameprofilelinks where gameid = ?", $id];
+    $steps[] = $del("PRO5203.d", "gameprofilelinks", "gameid = ?", $id);
     if ($fwd)
         $steps[] = ["IFI5204.u",
             "update ifids set gameid = ?
              where gameid = ?
                and ifid not in (select ifid
                  from ifids as if2 where if2.gameid = ?)", $merge];
-    $steps[] = ["IFI5204.d", "delete from ifids where gameid = ?", $id];
+    $steps[] = $del("IFI5204.d", "ifids", "gameid = ?", $id);
     if ($fwd)
         $steps[] = ["PLT5207.u",
             "update playertimes set gameid = ?
              where gameid = ?
                and userid not in (select userid
                  from playertimes as pt2 where pt2.gameid = ?)", $merge];
-    $steps[] = ["PLT5207.d", "delete from playertimes where gameid = ?", $id];
+    $steps[] = $del("PLT5207.d", "playertimes", "gameid = ?", $id);
     if ($fwd)
         $steps[] = ["XRF5208.u",
             "update gamexrefs set toid = ?
@@ -1988,9 +2046,8 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                and (fromid, reftype) not in (select fromid, reftype
                  from gamexrefs as gx2 where gx2.toid = ?)",
             [$fwdid, $gameid, $fwdid, $fwdid]];
-    $steps[] = ["XRF5208.d",
-        "delete from gamexrefs where fromid = ? or toid = ?",
-        [$gameid, $gameid]];
+    $steps[] = $del("XRF5208.d", "gamexrefs",
+        "fromid = ? or toid = ?", [$gameid, $gameid]);
 
     if ($cascade) {
         foreach ([["PLG5251", "playedgames", "pg2", "userid"],
@@ -2005,7 +2062,7 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                        and $key not in (select $key
                          from $table as $alias where $alias.gameid = ?)",
                     $merge];
-            $steps[] = ["$code.d", "delete from $table where gameid = ?", $id];
+            $steps[] = $del("$code.d", $table, "gameid = ?", $id);
         }
 
         if ($fwd) {
@@ -2037,16 +2094,15 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         }
 
         $reviews = "select id from reviews where gameid = ?";
-        $steps[] = ["RVC5254.1",
-            "delete from ucomments
-             where source = 'R' and sourceid in ($reviews)", $id];
-        $steps[] = ["RVF5254.2",
-            "delete from reviewflags where reviewid in ($reviews)", $id];
-        $steps[] = ["RVT5254.3",
-            "delete from reviewtags where reviewid in ($reviews)", $id];
-        $steps[] = ["RVV5254.4",
-            "delete from reviewvotes where reviewid in ($reviews)", $id];
-        $steps[] = ["REV5254", "delete from reviews where gameid = ?", $id];
+        $steps[] = $del("RVC5254.1", "ucomments",
+            "source = 'R' and sourceid in ($reviews)", $id);
+        $steps[] = $del("RVF5254.2", "reviewflags",
+            "reviewid in ($reviews)", $id);
+        $steps[] = $del("RVT5254.3", "reviewtags",
+            "reviewid in ($reviews)", $id);
+        $steps[] = $del("RVV5254.4", "reviewvotes",
+            "reviewid in ($reviews)", $id);
+        $steps[] = $del("REV5254", "reviews", "gameid = ?", $id);
 
         if ($fwd) {
             $steps[] = ["CRS5255.1",
@@ -2064,9 +2120,8 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                        and cr2.userid <=> crossrecs.userid)",
                 [$fwdid, $gameid, $fwdid, $fwdid]];
         }
-        $steps[] = ["CRS5255.3",
-            "delete from crossrecs where fromgame = ? or togame = ?",
-            [$gameid, $gameid]];
+        $steps[] = $del("CRS5255.3", "crossrecs",
+            "fromgame = ? or togame = ?", [$gameid, $gameid]);
 
         if ($fwd)
             $steps[] = ["PLV5256.u",
@@ -2074,22 +2129,21 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
                  where gameid = ?
                    and (pollid, userid) not in (select pollid, userid
                      from pollvotes as pv2 where pv2.gameid = ?)", $merge];
-        $steps[] = ["PLV5256.d", "delete from pollvotes where gameid = ?", $id];
+        $steps[] = $del("PLV5256.d", "pollvotes", "gameid = ?", $id);
         if ($fwd)
             $steps[] = ["PLC5256.u",
                 "update pollcomments set gameid = ?
                  where gameid = ?
                    and pollid not in (select pollid
                      from pollcomments as pc2 where pc2.gameid = ?)", $merge];
-        $steps[] = ["PLC5256.d", "delete from pollcomments where gameid = ?", $id];
+        $steps[] = $del("PLC5256.d", "pollcomments", "gameid = ?", $id);
         $steps[] = $fwd
             ? ["CMG5256", "update compgames set gameid = ? where gameid = ?", $ids]
-            : ["CMG5256", "delete from compgames where gameid = ?", $id];
+            : $del("CMG5256", "compgames", "gameid = ?", $id);
         $steps[] = $fwd
             ? ["NWS5256", "update news set sourceid = ?
                            where sourceid = ? and source = 'G'", $ids]
-            : ["NWS5256", "delete from news
-                           where source = 'G' and sourceid = ?", $id];
+            : $del("NWS5256", "news", "source = 'G' and sourceid = ?", $id);
     }
 
     if ($fwd) {
@@ -2100,29 +2154,197 @@ function deleteGameListing($db, $gameid, $cascade = true, $fwdid = null,
         $steps[] = ["UFW5258",
             "update gamefwds set fwdgameid = ? where fwdgameid = ?", $ids];
     } else if ($cascade) {
-        $steps[] = ["DFW5259",
-            "delete from gamefwds where fwdgameid = ?", $id];
+        $steps[] = $del("DFW5259", "gamefwds", "fwdgameid = ?", $id);
     }
 
-    $steps[] = ["HST5205", "delete from games_history where id = ?", $id];
-    $steps[] = ["GME5206", "delete from games where id = ?", $id];
+    $steps[] = $del("HST5205", "games_history", "id = ?", $id);
+    $steps[] = $del("GME5206", "games", "id = ?", $id);
     if ($fwd)
         $steps[] = ["HST5261", null, null];
     $steps[] = ["CTX5260", "commit", []];
 
-    foreach ($steps as [$progress, $sql, $params]) {
-        if (!($sql === null
-                ? recordMergedVersion($db, $fwdid, $target)
-                : mysqli_execute_query($db, $sql, $params))) {
-            $sqlerr = $includeSqlError
-                ? "; database error: " . htmlspecialchars(mysql_error($db))
-                : "";
-            mysql_query("rollback", $db);
-            return "An error occurred deleting the game from the database "
-                . "(error code $progress$sqlerr).";
-        }
+    $fail = function ($progress) use ($db, $includeSqlError) {
+        $sqlerr = $includeSqlError
+            ? "; database error: " . htmlspecialchars(mysql_error($db))
+            : "";
+        mysql_query("rollback", $db);
+        return "An error occurred deleting the game from the database "
+            . "(error code $progress$sqlerr).";
+    };
+
+    $deletionid = null;
+    if (!$fwd) {
+        if (!mysqli_execute_query($db,
+                "insert into game_deletions
+                   (gameid, title, author, deletedby, deleted)
+                 select id, title, author, ?, now() from games where id = ?",
+                [current_user_id(), $gameid]))
+            return $fail("DEL5262");
+        $deletionid = mysql_insert_id($db);
+    }
+
+    foreach ($steps as $i => $step) {
+        [$progress, $sql, $params] = $step;
+        $ok = $sql === null
+            ? recordMergedVersion($db, $fwdid, $target)
+            : (!$deletionid || !isset($step[3])
+               || archiveDeletedRows($db, $deletionid, $i,
+                                     $step[3], $step[4], $params))
+              && mysqli_execute_query($db, $sql, $params);
+        if (!$ok)
+            return $fail($progress);
     }
     return null;
+}
+
+// ------------------------------------------------------------------------
+//
+// Restore a game listing deleted by deleteGameListing. A row whose parent
+// has since been deleted is skipped, or, if the parent is another deleted
+// game, moved to that game's deletion. For "on delete set null" references
+// and editors, the reference is cleared instead. Returns null on success, or
+// an error message.
+//
+function restoreGameDeletion($db, $deletionid, &$skipped = 0)
+{
+    $error = null;
+    $skipped = 0;
+    $ok = with_transaction($db,
+        function ($db) use ($deletionid, &$error, &$skipped) {
+            $result = mysqli_execute_query($db,
+                "select gameid from game_deletions
+                 where deletionid = ? and restored is null
+                 for update", [$deletionid]);
+            if (!$result)
+                return false;
+            if (!mysql_num_rows($result)) {
+                $error = "This listing was already restored or purged.";
+                return false;
+            }
+            $gameid = mysql_result($result, 0, "gameid");
+            $result = mysqli_execute_query($db,
+                "select 1 from games where id = ?", [$gameid]);
+            if (!$result)
+                return false;
+            if (mysql_num_rows($result)) {
+                $error = "Another listing now has this TUID.";
+                return false;
+            }
+
+            // parents were deleted after their children, with lower ids first
+            $result = mysqli_execute_query($db,
+                "select deletionrowid, tablename, data
+                 from game_deletion_rows
+                 where deletionid = ?
+                 order by step desc, deletionrowid
+                 for update", [$deletionid]);
+            if (!$result)
+                return false;
+            while ($r = mysql_fetch_array($result, MYSQLI_ASSOC)) {
+                $restored = restoreArchivedRow(
+                    $db, $r['tablename'], json_decode($r['data'], true));
+                if ($restored === false) {
+                    $error = "Couldn't restore a row in {$r['tablename']}: "
+                        . mysql_error($db);
+                    return false;
+                }
+                if ($restored === true)
+                    continue;
+
+                [$parent, $value] = $restored;
+                $later = $parent == 'games' ? mysqli_execute_query($db,
+                    "select deletionid from game_deletions
+                     where gameid = ? and restored is null
+                       and deletionid <> ?
+                     order by deletionid desc limit 1
+                     for update", [$value, $deletionid]) : null;
+                if ($later
+                    && ($later = mysql_result($later, 0, "deletionid"))) {
+                    if (!mysqli_execute_query($db,
+                            "update game_deletion_rows
+                             set deletionid = ?, step = 0
+                             where deletionrowid = ?",
+                            [$later, $r['deletionrowid']]))
+                        return false;
+                } else {
+                    $skipped++;
+                }
+            }
+
+            return mysqli_execute_query($db,
+                    "update games set tags = (
+                       select group_concat(tag separator ',')
+                       from gametags where gameid = ?)
+                     where id = ?", [$gameid, $gameid])
+                && mysqli_execute_query($db,
+                    "delete from game_deletion_rows where deletionid = ?",
+                    [$deletionid])
+                && mysqli_execute_query($db,
+                    "update game_deletions
+                     set restored = now(), restoredby = ?
+                     where deletionid = ?", [current_user_id(), $deletionid]);
+        }, $dbError);
+    if ($ok)
+        return null;
+    return $error ?? "A database error occurred: $dbError";
+}
+
+// Insert a row saved by archiveDeletedRows. Returns true if it was inserted,
+// [parent table, key] if it wasn't because that parent no longer exists, or
+// false on error.
+function restoreArchivedRow($db, $table, $row)
+{
+    static $columns = [], $foreignKeys = [], $parents = [];
+
+    if (!isset($columns[$table])) {
+        $result = mysqli_execute_query($db,
+            "select column_name, extra like '%GENERATED%'
+             from information_schema.columns
+             where table_schema = database() and table_name = ?", [$table]);
+        $foreignKeys[$table] = mysqli_execute_query($db,
+            "select k.column_name, k.referenced_table_name,
+               k.referenced_column_name, c.delete_rule = 'SET NULL'
+             from information_schema.key_column_usage as k
+               join information_schema.referential_constraints as c
+                 on c.constraint_schema = k.constraint_schema
+                   and c.constraint_name = k.constraint_name
+                   and c.table_name = k.table_name
+             where k.table_schema = database() and k.table_name = ?
+               and k.referenced_table_name is not null", [$table]);
+        if (!$result || !$foreignKeys[$table])
+            return false;
+        $columns[$table] = array_column(mysqli_fetch_all($result), 1, 0);
+        $foreignKeys[$table] = mysqli_fetch_all($foreignKeys[$table]);
+    }
+
+    foreach ($foreignKeys[$table] as [$col, $parent, $parentCol, $setNull]) {
+        $value = $row[$col] ?? null;
+        if ($value === null || isset($parents["$parent.$parentCol"][$value]))
+            continue;
+        $result = mysqli_execute_query($db,
+            "select 1 from $parent where $parentCol = ?", [$value]);
+        if (!$result)
+            return false;
+        if (mysql_num_rows($result))
+            $parents["$parent.$parentCol"][$value] = true;
+        else if ($setNull || $col == 'editedby')
+            $row[$col] = null;
+        else
+            return [$parent, $value];
+    }
+
+    $cols = [];
+    $values = [];
+    foreach ($row as $col => $value) {
+        if ($columns[$table][$col] ?? false)
+            continue;
+        $cols[] = "`$col`";
+        $values[] = is_array($value) ? base64_decode($value['base64']) : $value;
+    }
+    return (bool)mysqli_execute_query($db,
+        "insert into $table (" . implode(", ", $cols) . ")
+         values (" . implode(", ", array_fill(0, count($cols), "?")) . ")",
+        $values);
 }
 
 ?>

@@ -74,6 +74,8 @@ include "adminops-components/recent-activity.php";
 
 include "adminops-components/program-report.php";
 
+include "adminops-components/deleted-games.php";
+
 //----------------- BEGIN MANAGE SUSPICIOUS DOMAINS -----------
 
 if (isset($_REQUEST['domains'])) {
@@ -2179,6 +2181,7 @@ function cleanutf8($str)
     <li><a href="adminops?lockdown">Lockdown controls</a></li>
     <li><a href="adminops?burygame">Bury game</a></li>
     <li><a href="adminops?duplicateDetector">Duplicate game detector</a></li>
+    <li><a href="adminops?deletedgames">Deleted game listings</a></li>
 </ul>
 
 <h3>Tags</h3>
