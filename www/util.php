@@ -1714,8 +1714,7 @@ function check_editing_privileges($db)
         break;
 
     case 'B':
-    case 'X':
-        // banned/closed
+        // banned
         pageHeader("Account closed");
         echo "Your user account has been closed. "
             . "Editing is not available with this account. ";

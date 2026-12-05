@@ -24,7 +24,7 @@ $pagetitle = "Edit Game Details";
 include_once "dbconnect.php";
 $db = dbConnect();
 
-// can't be a troll, an unapproved new user, a banned user, or a closed account
+// can't be a troll, an unapproved new user, or a banned user
 if (!check_editing_privileges($db))
     exit();
 
