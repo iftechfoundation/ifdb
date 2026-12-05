@@ -13,7 +13,7 @@ function gamesSoleAuthoredByUser($db, $userid, $orderBy = 'sort_title',
 {
     $result = mysqli_execute_query($db,
         "select g.id, g.title, g.sort_title, g.author, g.pagevsn,
-                cast(g.moddate as datetime) as moddate,
+                cast(g.moddate as datetime) as moddate, g.flags,
                 count(*) over() as total
          from games g
          where g.editedby = ?
@@ -146,7 +146,7 @@ if (!is_string($sortReq) || !isset($sortList[$sortReq]))
 
 // get the user's name and account status
 $result = mysqli_execute_query($db,
-    "select name, acctstatus from users where id = ?", [$uid]);
+    "select name, acctstatus, sandbox from users where id = ?", [$uid]);
 if (!$result || mysqli_num_rows($result) == 0) {
     pageHeader("All Updates");
     echo "The specified user ID was not found in the database.";
@@ -155,25 +155,43 @@ if (!$result || mysqli_num_rows($result) == 0) {
 }
 $userRow = mysqli_fetch_assoc($result);
 $username = htmlspecialchars($userRow['name']);
-$acctStatus = $userRow['acctstatus'];
+$canCleanUp = $adminPriv
+    && ($userRow['acctstatus'] == 'B' || $userRow['sandbox'] == 1);
 $huid = htmlspecialchars($uid);
 $filterQuery = $filter ? "&filter=" . urlencode($filter) : "";
 
-// Bulk cleanup actions for banned-user filters (admin only)
-if ($adminPriv
-    && $acctStatus == 'B'
+// Bulk cleanup actions for banned or sandboxed users (admin only)
+if ($canCleanUp
     && $_SERVER['REQUEST_METHOD'] == 'POST'
     && $filter != '') {
 
-    $button = ['soleAuthored' => 'deleteSoleAuthoredGames',
-               'latestEdit' => 'rollbackLatestGameEdits',
-               'notLatestEdit' => 'markHistoryEditsSpam'][$filter];
-    if (isset($_POST[$button]) && !isset($_POST['confirm'])) {
-        [$total] = fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', 1, 0);
+    $button = null;
+    $buttonFilters = ['deleteSoleAuthoredGames' => 'soleAuthored',
+                      'burySoleAuthoredGames' => 'soleAuthored',
+                      'rollbackLatestGameEdits' => 'latestEdit',
+                      'markHistoryEditsSpam' => 'notLatestEdit'];
+    foreach ($buttonFilters as $b => $f) {
+        if ($f == $filter && isset($_POST[$b]))
+            $button = $b;
+    }
+    $total = null;
+    if ($button == 'burySoleAuthoredGames' && !isset($_POST['confirm'])) {
+        $total = count(array_filter(gamesSoleAuthoredByUser($db, $uid),
+            fn($g) => !($g['flags'] & FLAG_SHOULD_HIDE)));
+        if ($total == 0) {
+            $statusHtml .= "<p><span class=success>These listings are "
+                . "already buried.</span></p>";
+            $button = null;
+        }
+    }
+    if ($button && !isset($_POST['confirm'])) {
+        $total ??= fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', 1, 0)[0];
         $listings = ($total == 1 ? "1 listing" : "all $total listings");
-        if ($filter == 'soleAuthored')
+        if ($button == 'deleteSoleAuthoredGames')
             $question = "Permanently delete $listings where $username is "
                 . "the only editor? This can't be undone.";
+        else if ($button == 'burySoleAuthoredGames')
+            $question = "Bury $listings where $username is the only editor?";
         else if ($filter == 'latestEdit')
             $question = "Roll back $listings where $username is the latest "
                 . "editor to the last version by another editor?";
@@ -195,8 +213,7 @@ if ($adminPriv
         exit();
     }
 
-    if ($filter == 'soleAuthored'
-        && isset($_POST['deleteSoleAuthoredGames'])) {
+    if ($button == 'deleteSoleAuthoredGames') {
         $deleted = 0;
         $failed = [];
         $games = gamesSoleAuthoredByUser($db, $uid);
@@ -231,8 +248,28 @@ if ($adminPriv
         }
     }
 
-    if ($filter == 'latestEdit'
-        && isset($_POST['rollbackLatestGameEdits'])) {
+    if ($button == 'burySoleAuthoredGames') {
+        $result = mysqli_execute_query($db,
+            "update games g
+             set g.flags = g.flags | ?
+             where g.editedby = ?
+               and g.flags & ? = 0
+               and not exists (
+                 select 1 from games_history h
+                 where h.id = g.id and ifnull(h.editedby, '') <> ?
+               )",
+            [FLAG_SHOULD_HIDE, $uid, FLAG_SHOULD_HIDE, $uid]);
+        if ($result) {
+            $buried = mysqli_affected_rows($db);
+            $statusHtml .= "<p><span class=success>Buried $buried game listing"
+                . ($buried == 1 ? "" : "s") . ".</span></p>";
+        } else {
+            $statusHtml .= "<p><span class=errmsg>Error burying listings: "
+                . htmlspecialchars(mysqli_error($db)) . "</span></p>";
+        }
+    }
+
+    if ($button == 'rollbackLatestGameEdits') {
         $rolledBack = 0;
         $failed = [];
         foreach (gamesLatestSharedEditsByUser($db, $uid) as $g) {
@@ -255,8 +292,7 @@ if ($adminPriv
         }
     }
 
-    if ($filter == 'notLatestEdit'
-        && isset($_POST['markHistoryEditsSpam'])) {
+    if ($button == 'markHistoryEditsSpam') {
         $result = mysqli_execute_query($db,
             "update games_history h
              join games g on g.id = h.id
@@ -318,14 +354,16 @@ $lastOnPage = $firstOnPage + $perPage - 1;
 if ($lastOnPage > $cnt - 1)
     $lastOnPage = $cnt - 1;
 
-if ($adminPriv && $acctStatus == 'B' && $filter != '' && $cnt > 0) {
+if ($canCleanUp && $filter != '' && $cnt > 0) {
     echo "<form method=\"post\" action=\"allupdates?user=$huid$filterQuery\">";
     echo "<input type=\"hidden\" name=\"user\" value=\"$huid\">";
     echo "<input type=\"hidden\" name=\"filter\" value=\""
         . htmlspecialchars($filter) . "\">";
     if ($filter == 'soleAuthored') {
         echo "<p><button type=\"submit\" name=\"deleteSoleAuthoredGames\" value=\"1\">"
-            . "Delete these listings</button></p>";
+            . "Delete these listings</button> "
+            . "<button type=\"submit\" name=\"burySoleAuthoredGames\" value=\"1\">"
+            . "Bury these listings</button></p>";
     } else if ($filter == 'latestEdit') {
         echo "<p><button type=\"submit\" name=\"rollbackLatestGameEdits\" value=\"1\">"
             . "Roll back these versions</button></p>";
@@ -377,7 +415,10 @@ if (count($pageRows) == 0) {
 
         // show the entry
         echo "<p><a href=\"viewgame?id=$hgameid\"><i>$title</i></a>, "
-            . "by $author<br><div class=indented><span class=details>";
+            . "by $author";
+        if ((int)($row['flags'] ?? 0) & FLAG_SHOULD_HIDE)
+            echo " <span class=details>(buried)</span>";
+        echo "<br><div class=indented><span class=details>";
 
         if ($filter == 'notLatestEdit') {
             // Only the publicly visible history versions that would be marked

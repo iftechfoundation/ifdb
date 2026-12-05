@@ -1412,7 +1412,7 @@ else if (isset($_REQUEST['users'])) {
         . "<p>Remarks: $remarks<br>"
         . "<p>" . $adminButtons;
 
-    if ($stat == 'B') {
+    if ($stat == 'B' || $sandbox == 1) {
         $result = mysqli_execute_query($db,
             "select count(*)
              from games g
