@@ -75,9 +75,9 @@ $username = htmlspecialchars($username);
 // check for inactive users
 if (($curuser && $curuser == $userid) || $adminPrivate)
 {
-    // we can view our own comments even when the account is closed
+    // we can always view our own comments
 }
-else if ($acctStatus == 'X' || $acctStatus == 'B')
+else if ($acctStatus == 'B')
 {
     pageHeader("Comment History");
     echo "<h1>Comment History</h1>";

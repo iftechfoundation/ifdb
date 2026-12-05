@@ -28,7 +28,7 @@ function current_user_id()
     return $userid;
 }
 
-// Logins end when the account is banned, closed or pending review, or
+// Logins end when the account is banned or pending review, or
 // when the password has changed since the session logged in.
 function is_login_revoked($userid)
 {
