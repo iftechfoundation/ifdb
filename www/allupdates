@@ -188,8 +188,10 @@ if ($canCleanUp
         $total ??= fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', 1, 0)[0];
         $listings = ($total == 1 ? "1 listing" : "all $total listings");
         if ($button == 'deleteSoleAuthoredGames')
-            $question = "Permanently delete $listings where $username is "
-                . "the only editor? This can't be undone.";
+            $question = "Delete $listings where $username is the only "
+                . "editor? You can restore them later from the "
+                . "<a href=\"adminops?deletedgames\">Deleted game "
+                . "listings</a> page.";
         else if ($button == 'burySoleAuthoredGames')
             $question = "Bury $listings where $username is the only editor?";
         else if ($filter == 'latestEdit')

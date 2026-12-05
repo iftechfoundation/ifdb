@@ -2524,6 +2524,35 @@ function delete_user($db, $uid, &$progress)
             $result = forget_remembered_logins($db, $uid);
         }
 
+        // delete the user's content from deleted game listings, including
+        // anything on the user's reviews
+        if ($result) {
+            $progress = "deleting user's content from deleted games";
+            $result = mysqli_execute_query($db,
+                "delete c from game_deletion_rows as c
+                   join game_deletion_rows as r
+                     on r.deletionid = c.deletionid
+                       and r.tablename = 'reviews'
+                       and json_value(r.data, '$.id')
+                         = json_value(c.data, '$.reviewid')
+                 where r.userid = ?
+                   and c.tablename in
+                     ('ucomments', 'reviewtags', 'reviewvotes', 'reviewflags')",
+                [$uid])
+                && mysqli_execute_query($db,
+                "delete from game_deletion_rows
+                 where userid = ?
+                   or tablename = 'ucomments'
+                     and json_value(data, '$.private') = ?
+                   or tablename = 'pollcomments'
+                     and json_value(data, '$.pollid') in
+                       (select pollid from polls where userid = ?)
+                   or tablename = 'reclistitems'
+                     and json_value(data, '$.listid') in
+                       (select id from reclists where userid = ?)",
+                [$uid, $uid, $uid, $uid]);
+        }
+
         // lock the games the user tagged, rated, or timed
         if ($result) {
             $progress = "locking user's games";
