@@ -7,6 +7,8 @@ source ifdb.sql
 
 drop table audit;
 drop table formatprivs;
+drop table game_deletion_rows;
+drop table game_deletions;
 drop table games2;
 drop table logins;
 drop table nonces;
