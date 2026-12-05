@@ -130,8 +130,8 @@ if (mysql_num_rows($result) == 0) {
     // figure their score system ranking
     [$score, $rank, $rankName] = userScore($uid);
 
-    // check for closed accounts
-    if ($acctstatus == 'X' || $acctstatus == 'B') {
+    // check for banned accounts
+    if ($acctstatus == 'B') {
         $errMsg = "This member account has been closed.";
     }
     if ($acctstatus == 'R') {

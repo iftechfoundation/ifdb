@@ -61,7 +61,7 @@ if (isset($_REQUEST['programreport'])) {
     }
     echo "</select></label>
         <button>Show</button></form>";
-    echo "<p>Totals are rebuilt from current data, so deleted items and closed accounts are left out of past months.</p>";
+    echo "<p>Totals are rebuilt from current data, so deleted items and inactive accounts are left out of past months.</p>";
 
     echo "<h2>" . $monthStart->format('F Y') . "</h2>";
     echo "<table border=1 cellpadding=4><tr><th></th><th>Added</th><th>Total at month end</th></tr>";

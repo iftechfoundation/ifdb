@@ -1094,8 +1094,7 @@ else if (isset($_REQUEST['users'])) {
         $lastOnPage = $cnt - 1;
 
     $statMap = ["A" => "Active", "D" => "Pending Activation",
-        "B" => "Banned", "X" => "Closed",
-        "R" => "Pending Review"];
+        "B" => "Banned", "R" => "Pending Review"];
     $proStatMap = ["T" => "Trusted", "R" => "Pending Review",
         "" => "Normal"];
 
@@ -1160,7 +1159,7 @@ else if (isset($_REQUEST['users'])) {
         }
         $priv = implode(", ", $priv);
 
-        if ($statCode == 'B' || $statCode == 'X')
+        if ($statCode == 'B')
             $proStat = '-';
 
         $bg = (($i % 2) == 0) ? "evenRow" : "oddRow";
@@ -1307,8 +1306,7 @@ else if (isset($_REQUEST['users'])) {
     [$adminButtons, $adminForms] = genNewUserAdminLinks($actcode);
 
     $statMap = ["A" => "Active", "D" => "Pending Activation",
-        "B" => "Banned", "X" => "Closed",
-        "R" => "Pending Review"];
+        "B" => "Banned", "R" => "Pending Review"];
 
     $proStatMap = ["T" => "Trusted", "R" => "Pending Review",
         "" => "Normal"];
@@ -1361,8 +1359,8 @@ else if (isset($_REQUEST['users'])) {
 
         $oldSandbox = $sandbox;
         $newSandbox = $_REQUEST['sandbox'];
-        // banned/closed users shouldn't show up
-        if ($stat == 'B' || $stat == 'X') $newSandbox = 1;
+        // banned users shouldn't show up
+        if ($stat == 'B') $newSandbox = 1;
         if (isset($sandboxMap[$newSandbox]))
             $sandbox = $newSandbox;
 
