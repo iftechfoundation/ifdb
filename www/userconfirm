@@ -143,12 +143,6 @@ function verify() {
                               . "email sent to "
                               . htmlspecialchars($email) . ".";
 
-                } else if ($action == 'delete') {
-
-                    $errFlagged = "\"Delete with notice\" is no longer supported.";
-                    $altMsg = "Account deleted; email sent to "
-                              . htmlspecialchars($email) . ".";
-
                 } else if ($action == 'ban') {
 
                     // presume success
@@ -169,43 +163,12 @@ function verify() {
                     }
                     $altMsg = "Account banned.";
 
-                } else if ($action == 'flush') {
+                } else if ($action == 'delete') {
 
                     // presume success
                     $errFlagged = false;
 
-                    $result = with_transaction($db,
-                        function ($db) use ($usernum, &$progress) {
-                            if (!close_user_acct($db, $usernum, "B", $progress))
-                                return false;
-                            foreach ([
-                                "delete from ucomments where private = ?",
-                                "delete from playertimes where userid = ?",
-                                "delete from gameprofilelinks where userid = ?",
-                                "delete from compprofilelinks where userid = ?",
-                                "delete from clubmembers where userid = ?",
-                                "delete from formatprivs where userid = ?",
-                                "delete from osprivs where userid = ?",
-                                "delete from logins where uid = ?",
-                                "delete from throttle where userid = ?",
-                                "delete from userfilters where userid = ?",
-                                "delete from userfilters where targetuserid = ?",
-                                "update audit set userid = null where userid = ?",
-                                "update games set editedby = null where editedby = ?",
-                                "update games_history set editedby = null where editedby = ?",
-                                "update competitions set editedby = null where editedby = ?",
-                                "update comps_history set editedby = null where editedby = ?",
-                            ] as $sql) {
-                                $progress = $sql;
-                                if (!mysqli_execute_query($db, $sql, [$usernum]))
-                                    return false;
-                            }
-                            $progress = "deleting USERS";
-                            return mysqli_execute_query($db,
-                                "delete from users
-                                 where id = ?", [$usernum]);
-                        });
-                    if (!$result)
+                    if (!delete_user($db, $usernum, $progress))
                         $errFlagged = "Error updating database: $progress";
 
                     $altMsg = "Account deleted.";

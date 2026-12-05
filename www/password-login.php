@@ -137,10 +137,8 @@ function login_error($reason)
             . "completed."];
 
     case 'B':
-    case 'X':
-        $statName = ($reason == 'B' ? "disabled" : "closed");
-        return ["this account has been $statName",
-            "This account has been $statName. Please contact "
+        return ["this account has been disabled",
+            "This account has been disabled. Please contact "
             . "the site's administrators for assistance. "
             . "(<a href=\"contact\">Contact information</a>)"];
 

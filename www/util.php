@@ -1714,8 +1714,7 @@ function check_editing_privileges($db)
         break;
 
     case 'B':
-    case 'X':
-        // banned/closed
+        // banned
         pageHeader("Account closed");
         echo "Your user account has been closed. "
             . "Editing is not available with this account. ";
@@ -2510,33 +2509,14 @@ function sha256($val)
 
 // ------------------------------------------------------------------------
 //
-// Ban or close a user account.  The disposition is determined by $stat:
-// pass in 'X' to close the account at the user's request, 'B' to ban it.
-// Banning preserves the user table entry but marks it as banned, to
-// ensure that the same user can't re-enroll another account with the
-// same email.  Closing keeps the account but removes the email address,
-// to allow later re-enrollment.  Both banning and closing delete
-// discussions and other traces of the user in other tables.
+// Delete a user and everything they've posted
 //
-function close_user_acct($db, $uid, $stat, &$progress)
+function delete_user($db, $uid, &$progress)
 {
-    $result = with_transaction($db, function ($db) use ($uid, $stat, &$progress) {
-        // If closing the account, set the email to the TUID (which will
-        // definitely be unique, as everything else in the column is
-        // either a valid email address or another TUID), and save the
-        // email with the profile text.
-        $setClosed = "";
-        if ($stat == 'X') {
-            $setClosed = ", profile = concat('[Closed account: email was ', "
-                         . "email, ']\n', profile), email = id";
-        }
-
-        // update the status in the user record
-        $progress = "updating USERS";
+    $result = with_transaction($db, function ($db) use ($uid, &$progress) {
+        $progress = "locking USERS";
         $result = mysqli_execute_query($db,
-            "update users
-             set acctstatus = ? $setClosed
-             where id = ?", [$stat, $uid]);
+            "select id from users where id = ? for update", [$uid]);
 
         // cancel any persistent sessions
         if ($result) {
@@ -2743,6 +2723,36 @@ function close_user_acct($db, $uid, $stat, &$progress)
             $progress = "deleting user's stylesheet graphics";
             $result = mysqli_execute_query($db,
                 "delete from stylepics where userid = ?", [$uid]);
+        }
+
+        foreach ([
+            "delete from ucomments where private = ?",
+            "delete from playertimes where userid = ?",
+            "delete from gameprofilelinks where userid = ?",
+            "delete from compprofilelinks where userid = ?",
+            "delete from clubmembers where userid = ?",
+            "delete from formatprivs where userid = ?",
+            "delete from osprivs where userid = ?",
+            "delete from logins where uid = ?",
+            "delete from throttle where userid = ?",
+            "delete from userfilters where userid = ?",
+            "delete from userfilters where targetuserid = ?",
+            "update audit set userid = null where userid = ?",
+            "update games set editedby = null where editedby = ?",
+            "update games_history set editedby = null where editedby = ?",
+            "update competitions set editedby = null where editedby = ?",
+            "update comps_history set editedby = null where editedby = ?",
+        ] as $sql) {
+            if ($result) {
+                $progress = $sql;
+                $result = mysqli_execute_query($db, $sql, [$uid]);
+            }
+        }
+
+        if ($result) {
+            $progress = "deleting USERS";
+            $result = mysqli_execute_query($db,
+                "delete from users where id = ?", [$uid]);
         }
 
         return $result;

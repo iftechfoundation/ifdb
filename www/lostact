@@ -133,7 +133,6 @@ function handlePost()
                    . "email address when the review is completed.";
         break;
 
-    case 'X':
     case 'B':
         $statErr = "This account has been closed.";
         break;
