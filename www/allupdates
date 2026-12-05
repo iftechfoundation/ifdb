@@ -146,7 +146,7 @@ if (!is_string($sortReq) || !isset($sortList[$sortReq]))
 
 // get the user's name and account status
 $result = mysqli_execute_query($db,
-    "select name, acctstatus from users where id = ?", [$uid]);
+    "select name, acctstatus, sandbox from users where id = ?", [$uid]);
 if (!$result || mysqli_num_rows($result) == 0) {
     pageHeader("All Updates");
     echo "The specified user ID was not found in the database.";
@@ -155,13 +155,13 @@ if (!$result || mysqli_num_rows($result) == 0) {
 }
 $userRow = mysqli_fetch_assoc($result);
 $username = htmlspecialchars($userRow['name']);
-$acctStatus = $userRow['acctstatus'];
+$canCleanUp = $adminPriv
+    && ($userRow['acctstatus'] == 'B' || $userRow['sandbox'] == 1);
 $huid = htmlspecialchars($uid);
 $filterQuery = $filter ? "&filter=" . urlencode($filter) : "";
 
-// Bulk cleanup actions for banned-user filters (admin only)
-if ($adminPriv
-    && $acctStatus == 'B'
+// Bulk cleanup actions for banned or sandboxed users (admin only)
+if ($canCleanUp
     && $_SERVER['REQUEST_METHOD'] == 'POST'
     && $filter != '') {
 
@@ -354,7 +354,7 @@ $lastOnPage = $firstOnPage + $perPage - 1;
 if ($lastOnPage > $cnt - 1)
     $lastOnPage = $cnt - 1;
 
-if ($adminPriv && $acctStatus == 'B' && $filter != '' && $cnt > 0) {
+if ($canCleanUp && $filter != '' && $cnt > 0) {
     echo "<form method=\"post\" action=\"allupdates?user=$huid$filterQuery\">";
     echo "<input type=\"hidden\" name=\"user\" value=\"$huid\">";
     echo "<input type=\"hidden\" name=\"filter\" value=\""
