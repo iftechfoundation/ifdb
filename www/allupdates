@@ -27,6 +27,23 @@ function gamesSoleAuthoredByUser($db, $userid, $orderBy = 'sort_title',
     return $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
 }
 
+function gamesCreatedByUser($db, $userid, $orderBy = 'sort_title',
+                            $limit = null, $offset = 0)
+{
+    $result = mysqli_execute_query($db,
+        "select g.id, g.title, g.sort_title, g.author, g.pagevsn,
+                cast(g.moddate as datetime) as moddate, g.flags, g.editedby,
+                count(*) over() as total
+         from (select id from games where pagevsn = 1 and editedby = ?
+               union
+               select id from games_history where pagevsn = 1 and editedby = ?) c
+         join games g on g.id = c.id
+         order by $orderBy"
+         . ($limit === null ? '' : " limit $offset,$limit"),
+        [$userid, $userid]);
+    return $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
+}
+
 function gamesLatestSharedEditsByUser($db, $userid, $orderBy = 'sort_title',
                                       $limit = null, $offset = 0)
 {
@@ -100,7 +117,9 @@ function allUpdatesByUser($db, $userid, $orderBy = 'sort_title',
 // Fetch a page of edits for the current filter; returns [$cnt, $pageRows].
 function fetchAllUpdatesPage($db, $filter, $userid, $orderBy, $limit, $offset)
 {
-    if ($filter == 'soleAuthored')
+    if ($filter == 'created')
+        $rows = gamesCreatedByUser($db, $userid, $orderBy, $limit, $offset);
+    else if ($filter == 'soleAuthored')
         $rows = gamesSoleAuthoredByUser($db, $userid, $orderBy, $limit, $offset);
     else if ($filter == 'latestEdit')
         $rows = gamesLatestSharedEditsByUser($db, $userid, $orderBy, $limit, $offset);
@@ -124,7 +143,7 @@ $perPage = 10;
 [$pgAll, $pg] = parse_page(get_req_data('pg'));
 $sortReq = get_req_data('sortby');
 $filter = get_req_data('filter');
-$validFilters = ['soleAuthored', 'latestEdit', 'notLatestEdit'];
+$validFilters = ['created', 'soleAuthored', 'latestEdit', 'notLatestEdit'];
 if (!in_array($filter, $validFilters, true))
     $filter = '';
 
@@ -146,7 +165,7 @@ if (!is_string($sortReq) || !isset($sortList[$sortReq]))
 
 // get the user's name and account status
 $result = mysqli_execute_query($db,
-    "select name, acctstatus, sandbox from users where id = ?", [$uid]);
+    "select id, name, acctstatus, sandbox from users where id = ?", [$uid]);
 if (!$result || mysqli_num_rows($result) == 0) {
     pageHeader("All Updates");
     echo "The specified user ID was not found in the database.";
@@ -154,6 +173,7 @@ if (!$result || mysqli_num_rows($result) == 0) {
     exit();
 }
 $userRow = mysqli_fetch_assoc($result);
+$uid = $userRow['id'];
 $username = htmlspecialchars($userRow['name']);
 $canCleanUp = $adminPriv
     && ($userRow['acctstatus'] == 'B' || $userRow['sandbox'] == 1);
@@ -166,7 +186,9 @@ if ($canCleanUp
     && $filter != '') {
 
     $button = null;
-    $buttonFilters = ['deleteSoleAuthoredGames' => 'soleAuthored',
+    $buttonFilters = ['deleteCreatedGames' => 'created',
+                      'buryCreatedGames' => 'created',
+                      'deleteSoleAuthoredGames' => 'soleAuthored',
                       'burySoleAuthoredGames' => 'soleAuthored',
                       'rollbackLatestGameEdits' => 'latestEdit',
                       'markHistoryEditsSpam' => 'notLatestEdit'];
@@ -175,19 +197,27 @@ if ($canCleanUp
             $button = $b;
     }
     $total = null;
-    if ($button == 'burySoleAuthoredGames' && !isset($_POST['confirm'])) {
-        $total = count(array_filter(gamesSoleAuthoredByUser($db, $uid),
+    $bury = in_array($button, ['buryCreatedGames', 'burySoleAuthoredGames']);
+    if ($bury && !isset($_POST['confirm'])) {
+        [, $games] = fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', null, 0);
+        $total = count(array_filter($games,
             fn($g) => !($g['flags'] & FLAG_SHOULD_HIDE)));
         if ($total == 0) {
             $statusHtml .= "<p><span class=success>These listings are "
                 . "already buried.</span></p>";
             $button = null;
+            $bury = false;
         }
     }
     if ($button && !isset($_POST['confirm'])) {
         $total ??= fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', 1, 0)[0];
         $listings = ($total == 1 ? "1 listing" : "all $total listings");
-        if ($button == 'deleteSoleAuthoredGames')
+        if ($button == 'deleteCreatedGames')
+            $question = "Permanently delete $listings created by $username, "
+                . "including any edits by other members? This can't be undone.";
+        else if ($button == 'buryCreatedGames')
+            $question = "Bury $listings created by $username?";
+        else if ($button == 'deleteSoleAuthoredGames')
             $question = "Permanently delete $listings where $username is "
                 . "the only editor? This can't be undone.";
         else if ($button == 'burySoleAuthoredGames')
@@ -213,20 +243,25 @@ if ($canCleanUp
         exit();
     }
 
-    if ($button == 'deleteSoleAuthoredGames') {
+    if ($button == 'deleteCreatedGames' || $button == 'deleteSoleAuthoredGames') {
         $deleted = 0;
         $failed = [];
-        $games = gamesSoleAuthoredByUser($db, $uid);
+        [, $games] = fetchAllUpdatesPage($db, $filter, $uid, 'sort_title', null, 0);
+        $stillMatches = ($filter == 'created'
+            ? "select count(*) from games where id = ?
+                 and ((pagevsn = 1 and editedby = ?)
+                   or exists (select 1 from games_history
+                     where id = ? and pagevsn = 1 and editedby = ?))"
+            : "select count(*) from games where id = ? and editedby = ?
+                 and not exists (select 1 from games_history
+                   where id = ? and ifnull(editedby, '') <> ?)");
         if (!(mysql_query("set autocommit=0", $db)
               && lockGameDeletionTables($db))) {
             $failed[] = "The database tables couldn't be locked: "
                 . htmlspecialchars(mysql_error($db));
         } else {
             foreach ($games as $g) {
-                $result = mysqli_execute_query($db,
-                    "select count(*) from games where id = ? and editedby = ?
-                       and not exists (select 1 from games_history
-                         where id = ? and ifnull(editedby, '') <> ?)",
+                $result = mysqli_execute_query($db, $stillMatches,
                     [$g['id'], $uid, $g['id'], $uid]);
                 if (!$result || !mysql_fetch_row($result)[0])
                     continue;
@@ -248,17 +283,28 @@ if ($canCleanUp
         }
     }
 
-    if ($button == 'burySoleAuthoredGames') {
-        $result = mysqli_execute_query($db,
-            "update games g
-             set g.flags = g.flags | ?
-             where g.editedby = ?
-               and g.flags & ? = 0
-               and not exists (
-                 select 1 from games_history h
-                 where h.id = g.id and ifnull(h.editedby, '') <> ?
-               )",
-            [FLAG_SHOULD_HIDE, $uid, FLAG_SHOULD_HIDE, $uid]);
+    if ($bury) {
+        if ($button == 'buryCreatedGames')
+            $result = mysqli_execute_query($db,
+                "update games g
+                 join (select id from games where pagevsn = 1 and editedby = ?
+                       union
+                       select id from games_history
+                       where pagevsn = 1 and editedby = ?) c on c.id = g.id
+                 set g.flags = g.flags | ?
+                 where g.flags & ? = 0",
+                [$uid, $uid, FLAG_SHOULD_HIDE, FLAG_SHOULD_HIDE]);
+        else
+            $result = mysqli_execute_query($db,
+                "update games g
+                 set g.flags = g.flags | ?
+                 where g.editedby = ?
+                   and g.flags & ? = 0
+                   and not exists (
+                     select 1 from games_history h
+                     where h.id = g.id and ifnull(h.editedby, '') <> ?
+                   )",
+                [FLAG_SHOULD_HIDE, $uid, FLAG_SHOULD_HIDE, $uid]);
         if ($result) {
             $buried = mysqli_affected_rows($db);
             $statusHtml .= "<p><span class=success>Buried $buried game listing"
@@ -314,7 +360,9 @@ if ($canCleanUp
 }
 
 $pageTitle = "Catalog Updates by $username";
-if ($filter == 'soleAuthored')
+if ($filter == 'created')
+    $pageTitle = "Listings created by $username";
+else if ($filter == 'soleAuthored')
     $pageTitle = "Sole-authored listings by $username";
 else if ($filter == 'latestEdit')
     $pageTitle = "Listings where $username is the latest editor";
@@ -359,7 +407,12 @@ if ($canCleanUp && $filter != '' && $cnt > 0) {
     echo "<input type=\"hidden\" name=\"user\" value=\"$huid\">";
     echo "<input type=\"hidden\" name=\"filter\" value=\""
         . htmlspecialchars($filter) . "\">";
-    if ($filter == 'soleAuthored') {
+    if ($filter == 'created') {
+        echo "<p><button type=\"submit\" name=\"deleteCreatedGames\" value=\"1\">"
+            . "Delete these listings</button> "
+            . "<button type=\"submit\" name=\"buryCreatedGames\" value=\"1\">"
+            . "Bury these listings</button></p>";
+    } else if ($filter == 'soleAuthored') {
         echo "<p><button type=\"submit\" name=\"deleteSoleAuthoredGames\" value=\"1\">"
             . "Delete these listings</button> "
             . "<button type=\"submit\" name=\"burySoleAuthoredGames\" value=\"1\">"
@@ -375,7 +428,9 @@ if ($canCleanUp && $filter != '' && $cnt > 0) {
 }
 
 if (count($pageRows) == 0) {
-    if ($filter == 'soleAuthored')
+    if ($filter == 'created')
+        echo "<i>No listings created by this member.</i><br>";
+    else if ($filter == 'soleAuthored')
         echo "<i>No sole-authored listings for this member.</i><br>";
     else if ($filter == 'latestEdit')
         echo "<i>No listings where this member is the latest editor.</i><br>";
@@ -459,7 +514,10 @@ if (count($pageRows) == 0) {
 
             // The listed version may be the live games row, which isn't in
             // history and can't be marked spam — prepend it when missing.
-            if (!$vsns || (int)$vsns[0][0] !== (int)$pagevsn)
+            if ($filter == 'created' && $row['editedby'] != $uid)
+                echo "page version $pagevsn - edited by another member "
+                    . "on $moddate<br>";
+            else if (!$vsns || (int)$vsns[0][0] !== (int)$pagevsn)
                 array_unshift($vsns, [$pagevsn, $moddate, 0]);
         }
 
