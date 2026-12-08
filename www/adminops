@@ -1415,6 +1415,16 @@ else if (isset($_REQUEST['users'])) {
     if ($stat == 'B' || $sandbox == 1) {
         $result = mysqli_execute_query($db,
             "select count(*)
+             from (select id from games where pagevsn = 1 and editedby = ?
+                   union
+                   select id from games_history
+                   where pagevsn = 1 and editedby = ?) c",
+            [$uid, $uid]);
+        [$createdCount] = mysql_fetch_row($result);
+        $createdCount = (int)$createdCount;
+
+        $result = mysqli_execute_query($db,
+            "select count(*)
              from games g
              where g.editedby = ?
                and not exists (
@@ -1455,6 +1465,16 @@ else if (isset($_REQUEST['users'])) {
 
         echo "<ul>";
         echo "<li>";
+        if ($createdCount > 0) {
+            echo "<a href=\"allupdates?user=$euid&amp;filter=created\" target=\"_blank\">";
+        }
+        echo ($createdCount == 1
+                ? "1 game listing"
+                : "$createdCount game listings");
+        if ($createdCount > 0)
+            echo "</a>";
+        echo " created by $name, including listings others have edited.";
+        echo "</li><li>";
         if ($soleAuthoredCount > 0) {
             echo "<a href=\"allupdates?user=$euid&amp;filter=soleAuthored\" target=\"_blank\">";
         }
