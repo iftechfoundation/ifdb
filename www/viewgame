@@ -1940,6 +1940,11 @@ if ($embargoCnt > 0)
         // if this is our page, and we own all the versions, offer
         // deletion
         $deletePageLink = "- <a href=\"delgame?id=$id\">Delete This Page</a>";
+        $buryLink = "";
+        if ($adminPriv) {
+            $buryLabel = $should_hide ? "Unbury This Game" : "Bury This Game";
+            $buryLink = "- <a href=\"adminops?burygame&id=" . urlencode($id) . "\">$buryLabel</a>";
+        }
 
         // add the footer showing the version/edit links
         $editedby =
@@ -1956,6 +1961,7 @@ if ($embargoCnt > 0)
               - <a href=\"editgame?&id=$id\">Edit This Page</a>
               - <a href=\"editnews?type=G&source=$id\">Add a News Item</a>
               $deletePageLink
+              $buryLink
            </span>";
 
     } // if ($detailView)
