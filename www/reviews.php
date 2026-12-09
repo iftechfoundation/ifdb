@@ -332,7 +332,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
     if ($specialCode == 'external') {
 
         if ($xsrcurl)
-            echo "<p><span class=xsrc><a href=\"$xsrcurl\">$xsrc</a>"
+            echo "<p><span class=xsrc><a href=\"$xsrcurl\"" . ugcRel($xsrcurl) . ">$xsrc</a>"
                 . "</span><br>";
         else if ($xsrc)
             echo "<p><span class=xsrc>$xsrc</span><br>";
@@ -492,7 +492,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
 
         if ($xurl)
             echo "<span class=details>
-                  <a href=\"$xurl\">See the full review</a></span><br>";
+                  <a href=\"$xurl\"" . ugcRel($xurl) . ">See the full review</a></span><br>";
 
     } else if (!$isSpecial && $showVoteCtls) {
 

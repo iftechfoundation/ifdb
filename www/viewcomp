@@ -386,7 +386,7 @@ if ($series)
         . "href=\"search?comp&sortby=awn&searchfor="
         . urlencode("series:" . $rec["series"]) . "\">$series</a></p>";
 if ($url)
-    echo "<p class=nosp>Official Web site: <a href=\"$href\">$url</a></p>";
+    echo "<p class=nosp>Official Web site: <a href=\"$href\"" . ugcRel($href) . ">$url</a></p>";
 
 if ($organizersExt)
     echo "<p class=nosp>Organizer(s): "
