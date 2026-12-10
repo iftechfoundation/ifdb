@@ -301,8 +301,7 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
     if (!isEmpty($specialID) && isEmpty($specialName))
         $specialName = $specialNames[$specialID];
 
-    $specialCode = (isset($specialCodes[$specialID])
-                    ? $specialCodes[$specialID] : false);
+    $specialCode = $specialCodes[$specialID ?? ""] ?? false;
 
     // if it's an external review, fetch the extra data
     if ($specialCode == 'external') {

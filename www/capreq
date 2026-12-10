@@ -47,10 +47,11 @@ if ($answer)
     } else {
         $errTab = [
             "incorrect-captcha-sol" => "Incorrect entry - please try again."];
-        if (isset($errTab[$resp->error]))
-            replyErr($errTab[$resp->error]);
+        $err = implode(", ", (array)$resp->error);
+        if (isset($errTab[$err]))
+            replyErr($errTab[$err]);
         else
-            replyErr("reCAPTCHA error ($resp->error)");
+            replyErr("reCAPTCHA error ($err)");
     }
 }
 else

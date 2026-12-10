@@ -534,8 +534,8 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
           if ($copymsg)
               echo "<p>" . htmlspecialchars($copymsg) . "<br>";
 
-          if (isset($copyrightStatList[$copystat]))
-              echo $copyrightStatList[$copystat] . "<br>";
+          if (isset($copyrightStatList[$copystat ?? ""]))
+              echo $copyrightStatList[$copystat ?? ""] . "<br>";
 
           if ($curuser && $userid == $curuser) {
               echo "<p>You uploaded this image";
@@ -2153,7 +2153,7 @@ function update_image_copyright($id, $copyStat, $copyMsg, &$errMsg)
     }
 
     // validate the status
-    if ($copyStat !== false && !isset($copyrightStatList[$copyStat])) {
+    if ($copyStat !== false && !isset($copyrightStatList[$copyStat ?? ""])) {
         $errMsg = "The specified copyright status code is invalid.";
         return false;
     }
