@@ -60,11 +60,11 @@ if ($deleteID)
     $commentID = $deleteID;
 
 // if there's no return page in the parameters, use the referer
-$srcpage = get_req_data('src');
+$srcpage = same_site_url(get_req_data('src'));
 if (!$srcpage)
-    $srcpage = get_req_data('httpreferer');
+    $srcpage = same_site_url(get_req_data('httpreferer'));
 if (!$srcpage)
-    $srcpage = $_SERVER['HTTP_REFERER'] ?? '';
+    $srcpage = same_site_url($_SERVER['HTTP_REFERER'] ?? '');
 
 $errMsg = false;
 $captchaOK = true;
@@ -328,7 +328,8 @@ if ($errMsg) {
             . htmlspecialchars($srcpage) . "\">"
             . "<p><button>Yes, delete this comment</button>"
             . "</form>"
-            . "<p><a href=\"$srcpage\">No, return without deleting</a>";
+            . "<p><a href=\""
+            . htmlspecialchars($srcpage) . "\">No, return without deleting</a>";
 
         pageFooter();
         exit();
@@ -500,7 +501,7 @@ if ($succMsg) {
     pageHeader($title);
     echo "<h1>$title</h1>"
         . "<p><span class=success>$succMsg</span>"
-        . "<p><a href=\"$srcpage\">Return</a>";
+        . "<p><a href=\"" . htmlspecialchars($srcpage) . "\">Return</a>";
 
     pageFooter();
     exit();
@@ -520,7 +521,7 @@ if (!$submit || $errMsg || !$captchaOK) {
         echo "<span class=success>$succMsg</span><p>";
 
     if ($errFatal) {
-        echo "<p><a href=\"$srcpage\">Return</a>";
+        echo "<p><a href=\"" . htmlspecialchars($srcpage) . "\">Return</a>";
         pageFooter();
         exit();
     }
@@ -597,10 +598,14 @@ echo helpWinLink("help-formatting?comment#spoilertags", "&lt;SPOILER&gt; tag")
         .  "<style nonce='$nonce'>\n"
         . "#commentForm { margin-top: 1em; }\n"
         . "</style>\n"
-        . "<input type=hidden name=$srcParamName value=\"$srcID\">"
-        . "<input type=hidden name=edit value=\"$commentID\">"
-        . "<input type=hidden name=replyto value=\"$parentID\">"
-        . "<input type=hidden name=src value=\"$srcpage\">"
+        . "<input type=hidden name=$srcParamName value=\""
+        . htmlspecialchars($srcID) . "\">"
+        . "<input type=hidden name=edit value=\""
+        . htmlspecialchars($commentID) . "\">"
+        . "<input type=hidden name=replyto value=\""
+        . htmlspecialchars($parentID ?? '') . "\">"
+        . "<input type=hidden name=src value=\""
+        . htmlspecialchars($srcpage) . "\">"
         . "<input type=hidden name=submit value=\"Save Changes\">"
 
         . "<b>Enter your comment:</b> &nbsp;&nbsp;&nbsp;&nbsp; "
@@ -632,7 +637,8 @@ echo helpWinLink("help-formatting?comment#spoilertags", "&lt;SPOILER&gt; tag")
             . "&src=$srcpageParam\">Delete this comment</a><p>";
     }
 
-    echo "<a href=\"$srcpage\">Return without saving changes</a>"
+    echo "<a href=\""
+        . htmlspecialchars($srcpage) . "\">Return without saving changes</a>"
         . "</form>";
 
     // show the reference item if applicable

@@ -17,7 +17,7 @@ $db = dbConnect();
 $targetUser = get_req_data('user');
 $action = get_req_data('action');
 $confirm = $_POST['confirm'] ?? '';
-$srcpage = get_req_data('src');
+$srcpage = same_site_url(get_req_data('src'));
 $showList = isset($_REQUEST['list']);
 
 // if there's no user or action, assume they want a list
@@ -26,9 +26,9 @@ if (!$targetUser)
 
 // if there's no explicit source page, use the referer
 if (!$srcpage)
-    $srcpage = get_req_data('httpreferer');
+    $srcpage = same_site_url(get_req_data('httpreferer'));
 if (!$srcpage)
-    $srcpage = $_SERVER['HTTP_REFERER'] ?? '';
+    $srcpage = same_site_url($_SERVER['HTTP_REFERER'] ?? '');
 
 // get the URL-encoded version for use in parameters
 $srcpageParam = urlencode($srcpage);
@@ -131,7 +131,7 @@ if ($err) {
 } else if ($confirm == 'Y') {
 
     // are we returning to the list?
-    $backToList = ($srcpage == "userfilter?list");
+    $backToList = ($srcpage === same_site_url("userfilter?list"));
 
     // confirmation - apply the action
 
@@ -174,7 +174,7 @@ if ($err) {
     if (!$backToList) {
 
         echo "$errMsg$succMsg"
-            . "<p><a href=\"$srcpage\">Return</a>";
+            . "<p><a href=\"" . htmlspecialchars($srcpage) . "\">Return</a>";
 
     }
     else
@@ -197,7 +197,8 @@ if ($err) {
         . "<input type=hidden name=confirm value=Y>"
         . "<p><button>Yes - $newFilterName this user</button>"
         . "</form>"
-        . "<a href=\"$srcpage\">No - return with no changes</a>";
+        . "<a href=\""
+        . htmlspecialchars($srcpage) . "\">No - return with no changes</a>";
 }
 
 // show the list, if applicable

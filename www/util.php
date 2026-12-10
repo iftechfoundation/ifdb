@@ -200,6 +200,21 @@ function get_req_data($id)
     return $val;
 }
 
+// Returns $url as an absolute URL if it's same-origin, otherwise "".
+function same_site_url($url)
+{
+    if (!is_string($url) || trim($url, "\x00..\x20") === "")
+        return "";
+    $base = \Uri\WhatWg\Url::parse(get_root_url());
+    $parsed = $base ? \Uri\WhatWg\Url::parse($url, $base) : null;
+    if (!$parsed
+        || $parsed->getScheme() !== $base->getScheme()
+        || $parsed->getAsciiHost() !== $base->getAsciiHost()
+        || $parsed->getPort() !== $base->getPort())
+        return "";
+    return $parsed->toAsciiString();
+}
+
 // Parse a pager `pg` request value. Returns [true, 1] for Show All,
 // otherwise [false, N] with N from 1 to 1000000. Non-scalars (e.g. pg[])
 // are treated as page 1.
