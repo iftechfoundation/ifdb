@@ -112,55 +112,14 @@ function sendImage($imgData, $imgFmt, $thumbnail, $flags = 0)
     // types, the MIME type is simply "image/X", where X is our format code
     $mimeType = "image/$imgFmt";
 
-    // if it's a font, check for image renderings
     if ($imgFmt == "ttf") {
-        // It's a font.  If they want a thumbnail, just send the TTF icon.
-        // Otherwise, if they want it as an image (not as the raw file),
-        // render a sample page for the font.  If they want it raw, just
-        // send the raw data.
-
-        if (!is_null($thumbnail)) {
-            // they want a thumbanil - simply send the TTF icon
+        if (($flags & SIF_RAW) != 0) {
+            $mimeType = "application/x-font-ttf";
+        } else {
             $imgData = file_get_contents("img/ttf_icon.gif");
             $thumbnail = null;
             $imgFmt = "gif";
             $mimeType = "image/gif";
-        } else if (($flags & SIF_RAW) != 0) {
-            // they want the raw font data - simply send the data,
-            // with the TTF MIME type
-            $mimeType = "application/x-font-ttf";
-        } else {
-            // They want an image rendering of the data.  Prepare a
-            // sample character set page based on the font.
-
-            // create a temporary file from the font
-            $tmpfile = tempnam("/tmp", "ttf");
-            $fp = fopen($tmpfile, "wb");
-            fwrite($fp, $imgData);
-            fclose($fp);
-
-            // set up an image for the sample
-            $wid = 500;
-            $ht = 200;
-            $im = imagecreatetruecolor($wid, $ht);
-
-            // set up some colors
-            $white = imagecolorallocate($im, 255, 255, 255);
-            $black = imagecolorallocate($im, 0, 0, 0, 0);
-
-            // render the sample page
-            imagefilledrectangle($im, 0, 0, $wid, $ht, $white);
-            imagettftext($im, 12, 0, 0, 17, $black, $tmpfile,
-                         ttf_family_name($imgData));
-            imageline($im, 0, 25, $wid, 25, $black);
-            imagettftext($im, 20, 0, 0, 50, $black, $tmpfile,
-                         "abcdefghijklmnopqrstuvwxyz\n"
-                         . "ABCDEFGHIJKLMNOPQRSTUVWXYZ\n"
-                         . "1234567890.:,;(:*!?'\")\n");
-
-            // send the constructed image as a jpeg, and we're done
-            imagejpeg($im);
-            return;
         }
     }
 
