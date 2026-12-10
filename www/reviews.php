@@ -310,6 +310,8 @@ function showReview($db, $gameid, $rec, $specialNames, $optionFlags = 0)
              where reviewid = ?", [$reviewid]);
         [$xurl, $xsrc, $xsrcurl] = mysql_fetch_row($result);
         $xsrc = htmlspecialchars($xsrc ?? '');
+        $xurl = htmlspecialchars($xurl ?? '');
+        $xsrcurl = htmlspecialchars($xsrcurl ?? '');
     }
 
     // it's a special review if it has a special review name
