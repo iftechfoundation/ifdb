@@ -16,11 +16,7 @@ $username = get_req_data('userid');
 $psw = get_req_data('password');
 $persist = get_req_data('persist');
 $smallPage = get_req_data('small');
-$dest = get_req_data('dest');
-if (!is_string($dest))
-    $dest = "";
-if ($dest !== "")
-    $dest = "/" . ltrim($dest, "/\\\t\n\r");
+$dest = same_site_url(get_req_data('dest'));
 
 function login()
 {
