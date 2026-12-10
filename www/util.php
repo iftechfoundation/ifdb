@@ -2372,63 +2372,6 @@ function validate_ttf($data)
 }
 
 // ---------------------------------------------------------------------------
-// Get the font family name from a TTF file
-//
-function ttf_family_name($data)
-{
-    // unpack the offset table
-    [$numTables, $vsn, $ohdr] = ttf_unpack_header($data);
-    $vsnName = ($vsn == 0x4F54544f ? "OpenType" : "TrueType");
-
-    // find the Naming table (tag 'name')
-    for ($i = 0 ; $i < $numTables ; $i++) {
-
-        // unpack the table header
-        [$tid, $tsum, $tofs, $tlen] = ttf_unpack_dir($data, $i);
-
-        // if it's the naming table, parse it
-        if ($tid == 'name') {
-            // get the number of naming table entries
-            $b = unpack("ncnt", substr($data, $tofs + 2, 2));
-            $nameCnt = $b['cnt'];
-
-            // scan the entries for names #1 (family name) and #2 (sub name)
-            $names = [];
-            $storageOfs = $tofs + 6 + $nameCnt*12;
-            for ($j = 0 ; $j < $nameCnt ; $j++) {
-                // parse out this name record
-                $b = unpack("npform/nenc/nlang/nnameID/nlen/nofs",
-                            substr($data, $tofs + 6 + $j*12));
-                $nameID = $b['nameID'];
-                $nameLen = $b['len'];
-                $nameOfs = $b['ofs'];
-
-                // only keep the first instance of each name
-                if (!isset($names[$nameID])) {
-                    // pull out the name
-                    $b = unpack("a{$nameLen}name",
-                                substr($data, $storageOfs + $nameOfs));
-                    $names[$nameID] = $b['name'];
-                }
-            }
-
-            // put together names #1 and #2
-            $ret = $names[1];
-            if ($names[2])
-                $ret .= " " . $names[2];
-
-            $ret .= " ($vsnName Font)";
-
-            // return the name
-            return $ret;
-        }
-    }
-
-    // we didn't find the naming table - return failure
-    return "Untitled $vsnName Font";
-}
-
-// ---------------------------------------------------------------------------
 //
 // Unpack a TTF header
 //
