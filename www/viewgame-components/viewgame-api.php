@@ -74,10 +74,7 @@ if (isset($_REQUEST['ifiction']) || $json)
         "Level 9" => "level9",
         "Magnetic Scrolls" => "magscrolls"
     ];
-    $format = false;
-    if (isset($formatMap[$system])) {
-        $format = $formatMap[$system];
-    }
+    $format = $formatMap[$system ?? ""] ?? false;
 
     // If that didn't work, scan the download links.  Check the format ID
     // for each link: most of our story file formats map to babel formats.

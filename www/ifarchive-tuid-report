@@ -42,7 +42,6 @@ curl_setopt($ch, CURLOPT_HEADERFUNCTION, function($curl, $header) use (&$headers
 $body = curl_exec($ch);
 $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $error = curl_error($ch);
-curl_close($ch);
 
 if ($error) {
     throw new Exception("Couldn't fetch Master-Index.xml: $error");

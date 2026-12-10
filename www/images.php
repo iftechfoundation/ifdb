@@ -45,7 +45,7 @@ function addTempImageFile($filename, $cprStat, $cprTag)
     // load the file
     $imgdata = file_get_contents($filename);
     $imginfo = getimagesize($filename);
-    $imgtype = $imginfo[2];
+    $imgtype = $imginfo[2] ?? IMAGETYPE_UNKNOWN;
 
     // translate the image type to an image/xxx name
     $xlat = [IMAGETYPE_JPEG => "jpeg",

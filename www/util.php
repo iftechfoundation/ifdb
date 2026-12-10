@@ -200,31 +200,8 @@ function get_req_data($id)
     return $val;
 }
 
-// PHP 8.6 polyfill
-if (!function_exists('clamp')) {
-    function clamp($value, $min, $max)
-    {
-        if (is_float($min) && is_nan($min)) {
-            throw new ValueError("clamp(): Argument #2 (\$min) must not be NAN");
-        }
-        if (is_float($max) && is_nan($max)) {
-            throw new ValueError("clamp(): Argument #3 (\$max) must not be NAN");
-        }
-        if ($max < $min) {
-            throw new ValueError("clamp(): Argument #2 (\$min) must be smaller than or equal to argument #3 (\$max)");
-        }
-        if ($max < $value) {
-            return $max;
-        }
-        if ($value < $min) {
-            return $min;
-        }
-        return $value;
-    }
-}
-
 // Parse a pager `pg` request value. Returns [true, 1] for Show All,
-// otherwise [false, N] with N at least 1. Non-scalars (e.g. pg[])
+// otherwise [false, N] with N from 1 to 1000000. Non-scalars (e.g. pg[])
 // are treated as page 1.
 function parse_page($pg)
 {
@@ -236,11 +213,7 @@ function parse_page($pg)
         return [true, 1];
     }
 
-    $pg = (int)$pg;
-    if ($pg < 1) {
-        $pg = 1;
-    }
-    return [false, $pg];
+    return [false, clamp((int)$pg, 1, 1000000)];
 }
 
 // An empty list still has one (empty) page.
@@ -534,8 +507,8 @@ function sendImageLdesc($page_title, $imageID, $image_type, $cover_art_descripti
           if ($copymsg)
               echo "<p>" . htmlspecialchars($copymsg) . "<br>";
 
-          if (isset($copyrightStatList[$copystat]))
-              echo $copyrightStatList[$copystat] . "<br>";
+          if (isset($copyrightStatList[$copystat ?? ""]))
+              echo $copyrightStatList[$copystat ?? ""] . "<br>";
 
           if ($curuser && $userid == $curuser) {
               echo "<p>You uploaded this image";
@@ -2153,7 +2126,7 @@ function update_image_copyright($id, $copyStat, $copyMsg, &$errMsg)
     }
 
     // validate the status
-    if ($copyStat !== false && !isset($copyrightStatList[$copyStat])) {
+    if ($copyStat !== false && !isset($copyrightStatList[$copyStat ?? ""])) {
         $errMsg = "The specified copyright status code is invalid.";
         return false;
     }

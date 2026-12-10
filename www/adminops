@@ -1151,7 +1151,7 @@ else if (isset($_REQUEST['users'])) {
         $email .=spoilerWarningScript();
         $pubmail = htmlspecialchars($pubmail ?? '');
         $stat = isset($statMap[$statCode]) ? $statMap[$statCode] : "";
-        $proStat = isset($proStatMap[$proStat]) ? $proStatMap[$proStat] : "";
+        $proStat = $proStatMap[$proStat ?? ""] ?? "";
         for ($priv = [], $c = 0 ; $c < strlen($privcode) ; $c++) {
             $priv[] = isset($privMap[$privcode[$c]])
                       ? $privMap[$privcode[$c]]
@@ -1310,7 +1310,7 @@ else if (isset($_REQUEST['users'])) {
 
     $proStatMap = ["T" => "Trusted", "R" => "Pending Review",
         "" => "Normal"];
-    $proStatName = $proStatMap[$proStat];
+    $proStatName = $proStatMap[$proStat ?? ""];
 
     $sandboxMap = [0 => "0 (Normal users)", 1 => "1 (Trolls)"];
 
@@ -1342,12 +1342,12 @@ else if (isset($_REQUEST['users'])) {
         // get the request parameters
 
         $oldstat = $stat;
-        $newstat = $_REQUEST['acctstat'];
+        $newstat = $_REQUEST['acctstat'] ?? "";
         if (isset($statMap[$newstat]))
             $stat = $newstat;
 
         $oldProStat = $proStat;
-        $newProStat = $_REQUEST['prostat'];
+        $newProStat = $_REQUEST['prostat'] ?? "";
         if (isset($proStatMap[$newProStat]))
             $proStat = $newProStat;
 
@@ -1358,7 +1358,7 @@ else if (isset($_REQUEST['users'])) {
         }
 
         $oldSandbox = $sandbox;
-        $newSandbox = $_REQUEST['sandbox'];
+        $newSandbox = $_REQUEST['sandbox'] ?? "";
         // banned users shouldn't show up
         if ($stat == 'B') $newSandbox = 1;
         if (isset($sandboxMap[$newSandbox]))
