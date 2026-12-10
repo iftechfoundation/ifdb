@@ -200,29 +200,6 @@ function get_req_data($id)
     return $val;
 }
 
-// PHP 8.6 polyfill
-if (!function_exists('clamp')) {
-    function clamp($value, $min, $max)
-    {
-        if (is_float($min) && is_nan($min)) {
-            throw new ValueError("clamp(): Argument #2 (\$min) must not be NAN");
-        }
-        if (is_float($max) && is_nan($max)) {
-            throw new ValueError("clamp(): Argument #3 (\$max) must not be NAN");
-        }
-        if ($max < $min) {
-            throw new ValueError("clamp(): Argument #2 (\$min) must be smaller than or equal to argument #3 (\$max)");
-        }
-        if ($max < $value) {
-            return $max;
-        }
-        if ($value < $min) {
-            return $min;
-        }
-        return $value;
-    }
-}
-
 // Parse a pager `pg` request value. Returns [true, 1] for Show All,
 // otherwise [false, N] with N from 1 to 1000000. Non-scalars (e.g. pg[])
 // are treated as page 1.
