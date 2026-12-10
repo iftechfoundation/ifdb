@@ -224,7 +224,7 @@ if (!function_exists('clamp')) {
 }
 
 // Parse a pager `pg` request value. Returns [true, 1] for Show All,
-// otherwise [false, N] with N at least 1. Non-scalars (e.g. pg[])
+// otherwise [false, N] with N from 1 to 1000000. Non-scalars (e.g. pg[])
 // are treated as page 1.
 function parse_page($pg)
 {
@@ -236,11 +236,7 @@ function parse_page($pg)
         return [true, 1];
     }
 
-    $pg = (int)$pg;
-    if ($pg < 1) {
-        $pg = 1;
-    }
-    return [false, $pg];
+    return [false, clamp((int)$pg, 1, 1000000)];
 }
 
 // An empty list still has one (empty) page.
