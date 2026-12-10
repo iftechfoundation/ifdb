@@ -205,7 +205,6 @@ function sfsCheck($ip, $email, $username, &$banned)
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 30);
     $result = curl_exec($ch);
-    curl_close($ch);
 
     $info = json_decode($result, true);
     if (!is_array($info)) {
