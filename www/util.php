@@ -1150,6 +1150,16 @@ function fixDesc($desc, $specials = 0)
                                    || preg_match($upatDq, $tagAttr, $match, 0, 0)) {
 
                             // it's a regular <a href> - allow it
+                            $tagText = substr($desc, $tagOfs, $tagLen);
+                            if (preg_match('/^<a\s/i', $tagText)) {
+                                $quote = substr($tagAttr, -1);
+                                $tagText = str_replace("\n", "", $tagText);
+                                $q = strrpos($tagText, $quote) + 1;
+                                $tagText = substr_replace($tagText,
+                                    ugcRel(str_replace("\n", "", $match[1]), $quote), $q, 0);
+                                $desc = substr_replace($desc, $tagText, $tagOfs, $tagLen);
+                                $gt = $tagOfs + strlen($tagText) - 1;
+                            }
                             $ofs = $gt;
 
                             // note that we're in a retained <a>
@@ -1330,6 +1340,20 @@ function fixDesc($desc, $specials = 0)
 
     // return the result
     return $desc;
+}
+
+// rel attribute for a link to a user-supplied URL, given its href as written in HTML
+function ugcRel($href, $quote = '"')
+{
+    static $base;
+    $base ??= Uri\WhatWg\Url::parse("https://ifdb.org/");
+    $doc = Dom\HTMLDocument::createFromString(
+        "<a href=$quote" . ($href ?? '') . "$quote>", LIBXML_NOERROR, "UTF-8");
+    $href = $doc->querySelector('a')?->getAttribute('href');
+    $url = $href === null ? null : Uri\WhatWg\Url::parse($href, $base);
+    if ($url && preg_match('/(^|\.)(ifdb|ifarchive)\.org\.?$/i', $url->getAsciiHost() ?? ''))
+        return "";
+    return " rel=\"ugc nofollow\"";
 }
 
 // Get the attributes fixDesc keeps for an allowed tag

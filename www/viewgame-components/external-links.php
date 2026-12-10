@@ -13,7 +13,7 @@ if ($foundGame)
     // if we have an HTML playable game, set up a play online link
     if ($playOnlineInterpreterType == "HTML" && $primaryPlayOnlineURL) {
         $ptarget = (is_kindle() ? "" : "target=\"_blank\"");
-        $playOnlineButton = "<a href=\"$playOnlineHref\" $ptarget "
+        $playOnlineButton = "<a href=\"$playOnlineHref\"" . ugcRel($playOnlineHref) . " $ptarget "
             . "title=\"Play this game right now in your browser. No "
             . "installation is required.\" class=\"fancy-button viewgame__playOnline\">Play Online"
             . "</a>";
@@ -130,6 +130,7 @@ if (count($links) == 0 && $dlnotes == "") {
         // map the URL to the user's selected IF Archive mirror, if
         // applicable, and fix it up for HTML display
         $url = fixUrl(urlToMirror($url));
+        $rel = ugcRel($url);
 
         // add a note about zip format if applicable
         $zipnote = "";
@@ -150,13 +151,13 @@ if (count($links) == 0 && $dlnotes == "") {
                     ($fmticon ? "fileformat?geticon=$fmtid" :
                      false));
         if ($iconsrc) {
-            echo "<a href=\"$url\"><img class=\"fileIcon\" src=\"$iconsrc\"></a>";
+            echo "<a href=\"$url\"$rel><img class=\"fileIcon\" src=\"$iconsrc\"></a>";
         } else {
             echo "<div class=\"fileIcon\"></div>";
         }
 
         echo "<div class='downloaditem'>
-              <a href=\"$url\"><b>$linktitle</b></a>$zipstar<br>";
+              <a href=\"$url\"$rel><b>$linktitle</b></a>$zipstar<br>";
 
         $unbox_supported = [17, 22, 23, 41];
 
@@ -180,7 +181,7 @@ if (count($links) == 0 && $dlnotes == "") {
         //   ... unless the HTML is zipped, in which case we *do* need a Play Online link
         $playOnlineMiniLink = "";
         if ($playOnlineURL && ($onlineInterpreterType !== "HTML" || $compPri)) {
-            $playOnlineMiniLink = "<div class='details'><a href='" . htmlspecialchars($playOnlineURL) . "'>Play Online</a></div>";
+            $playOnlineMiniLink = "<div class='details'><a href='" . htmlspecialchars($playOnlineURL) . "'" . ($onlineInterpreterType == "HTML" ? ugcRel(htmlspecialchars($playOnlineURL)) : "") . ">Play Online</a></div>";
             echo $playOnlineMiniLink;
         }
 
@@ -194,7 +195,7 @@ if (count($links) == 0 && $dlnotes == "") {
             } else {
                 $format_instructions = "To play, you can ";
             }
-            $format_instructions .= "download <a href=\"$url\">$linktitle</a>";
+            $format_instructions .= "download <a href=\"$url\"$rel>$linktitle</a>";
             if ($zipnote || $zipstar) {
                 $format_instructions .= ", unzip it,";
             }

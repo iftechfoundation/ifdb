@@ -1056,13 +1056,13 @@ if (!isEmpty($genre)) {
                             if (!isEmpty($website) && $showExternalLinksAnchor) {
                                 if ($playOnlineButton) {
                                     echo "<div class=\"viewgame__externalLinksDiv\"><span class='viewgame__externalLinksAnchor'>$playOnlineButton | </span>"
-                                        . "<a href=\"".htmlspecialchars($website)."\">Web Site</a>"
+                                        . "<a href=\"".htmlspecialchars($website)."\"".ugcRel(htmlspecialchars($website)).">Web Site</a>"
                                         . "<span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
                                 } else {
-                                    echo "<div class=\"viewgame__externalLinksDiv\"><a href=\"".htmlspecialchars($website)."\">Web Site</a><span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
+                                    echo "<div class=\"viewgame__externalLinksDiv\"><a href=\"".htmlspecialchars($website)."\"".ugcRel(htmlspecialchars($website)).">Web Site</a><span class='viewgame__externalLinksAnchor'> | <a href='#externalLinks'>External Links</a></span></div>";
                                 }
                             } else if (!isEmpty($website)) {
-                                echo "<div><a href=\"".htmlspecialchars($website)."\">Web Site</a></div>";
+                                echo "<div><a href=\"".htmlspecialchars($website)."\"".ugcRel(htmlspecialchars($website)).">Web Site</a></div>";
                             } else {
                                 if ($playOnlineButton) {
                                     echo "<div class='viewgame__externalLinksAnchor viewgame__externalLinksDiv'>$playOnlineButton | "
@@ -1765,7 +1765,7 @@ if ($embargoCnt > 0)
                     // generate the link to the source site
                     if ($xsrcurl)
                         $xlink = "<span class=xsrc>"
-                                 . "<a href=\"$xsrcurl\">$xsrc</a>"
+                                 . "<a href=\"$xsrcurl\"" . ugcRel($xsrcurl) . ">$xsrc</a>"
                                  . "</span>";
                     else
                         $xlink = "<span class=xsrc>$xsrc</span>";
@@ -1774,7 +1774,7 @@ if ($embargoCnt > 0)
                         // links-only mode
 
                         // start a new paragraph with the link
-                        $txt .= "<a href=\"$xurl\">";
+                        $txt .= "<a href=\"$xurl\"" . ugcRel($xurl) . ">";
 
                         // if we have a rating or a headline, use that as
                         // the link to the off-site review; otherwise
@@ -1782,7 +1782,7 @@ if ($embargoCnt > 0)
                         if ($stars && $headline)
                             $txt .= "$stars<b>$headline</b></a> - ";
                         else if ($stars)
-                            $txt .= "$stars</a> <a href=\"$xurl\">Review</a>"
+                            $txt .= "$stars</a> <a href=\"$xurl\"" . ugcRel($xurl) . ">Review</a>"
                                     . " at ";
                         else if ($headline)
                             $txt .= "$headline</a> - ";
@@ -1828,7 +1828,7 @@ if ($embargoCnt > 0)
 
                 // for an external review, show the full-review link
                 if ($code == 'external' && $offsiteMode != 'L') {
-                    $txt .= "<br><span class=details><a href=\"$xurl\">"
+                    $txt .= "<br><span class=details><a href=\"$xurl\"" . ugcRel($xurl) . ">"
                             . "See the full review</a></span>";
                 }
 

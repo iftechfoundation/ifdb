@@ -98,6 +98,16 @@ final class FixDescTest extends TestCase
             ["<a href=\"https://ifdb.org/\" onclick=\"alert(1)\">x</a>", "&lt;a href=&quot;https://ifdb.org/&quot; onclick=&quot;alert(1)&quot;&gt;x&lt;/a&gt;"],
             ["<a href=\"https://ifdb.org/\" style=\"position:fixed\">x</a>", "&lt;a href=&quot;https://ifdb.org/&quot; style=&quot;position:fixed&quot;&gt;x&lt;/a&gt;"],
             ["<a onclick=\"alert(1)\" href=\"https://ifdb.org/\">x</a>", "&lt;a onclick=&quot;alert(1)&quot; href=&quot;https://ifdb.org/&quot;&gt;x&lt;/a&gt;"],
+            ["<a href=\"https://example.com/?a=1&b=2\">x</a>", "<a href=\"https://example.com/?a=1&b=2\" rel=\"ugc nofollow\">x</a>"],
+            ["<A HREF='ftp://example.com/'>x</A>", "<A HREF='ftp://example.com/' rel=\"ugc nofollow\">x</A>"],
+            ["<a href=\"//example.com/\">x</a>", "<a href=\"//example.com/\" rel=\"ugc nofollow\">x</a>"],
+            ["<a href=\"https://ifdb.org.example.com/\">x</a>", "<a href=\"https://ifdb.org.example.com/\" rel=\"ugc nofollow\">x</a>"],
+            ["<a href=\"https://ifdb.org@example.com/\">x</a>", "<a href=\"https://ifdb.org@example.com/\" rel=\"ugc nofollow\">x</a>"],
+            ["<a href=\"https://www.ifarchive.org/x\">x</a>", "<a href=\"https://www.ifarchive.org/x\">x</a>"],
+            ["<a href=\"https://example.com@ifdb.org:x@example.com/\">x</a>", "<a href=\"https://example.com@ifdb.org:x@example.com/\" rel=\"ugc nofollow\">x</a>"],
+            ["<a href=\"/&#47example.com/\">x</a>", "<a href=\"/&#47example.com/\" rel=\"ugc nofollow\">x</a>"],
+            ["<a href=\"https://example.com/\" />x", "<a href=\"https://example.com/\" rel=\"ugc nofollow\" />x"],
+            ["<a href=\"https://ifdb.org\n.example.com/\">x</a>", "<a href=\"https://ifdb.org.example.com/\" rel=\"ugc nofollow\">x</a>"],
 
             # Line breaks
             ["a\nb", "a<br>b"],
@@ -109,6 +119,15 @@ final class FixDescTest extends TestCase
     public function testFixDesc(string $input, string $expected, int $specials = 0): void
     {
         $this->assertSame($expected, fixDesc($input, $specials));
+    }
+
+    public function testUgcRelReadsHrefLikeBrowser(): void
+    {
+        $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("https://example.com\".ifdb.org/"));
+        $this->assertSame("", ugcRel("https:example.com/"));
+        $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("&#104ttps://example.com/"));
+        $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("https://example.com/\" x="));
+        $this->assertSame("", ugcRel("news://NEWS.IFARCHIVE.ORG/x"));
     }
 
     public function testSpoilerHoldingBlocksUsesDiv(): void
@@ -148,6 +167,7 @@ final class FixDescTest extends TestCase
         $this->assertSame("<p><em>a</em><br>\nb</p>", formatDesc("*a*\nb", true));
         $this->assertSame("<h4>a</h4>", formatDesc("# a", true));
         $this->assertSame("", formatDesc(null, true));
+        $this->assertSame("<p><a href=\"https://example.com\" rel=\"ugc nofollow\">https://example.com</a></p>", formatDesc("https://example.com", true));
     }
 
     public function testFormatInlineDesc(): void
