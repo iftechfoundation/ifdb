@@ -588,6 +588,7 @@ function saveGameChanges($db, $adminPriv, $apiMode,
 
     // check for missing or invalid data in the reviews
     if (isset($changesNew['extreviews'])) {
+        $baseUrl = new \Uri\WhatWg\Url("https://ifdb.org/");
         foreach ($changesNew['extreviews'] as $rev) {
             $url = $rev['url'];
             $src = $rev['sourcename'];
@@ -605,6 +606,16 @@ function saveGameChanges($db, $adminPriv, $apiMode,
             if ($src == "") {
                 $errDetail["extreviews"][] =
                     "Please enter a source name for each off-site review.";
+            }
+
+            foreach ([$url, $rev['sourceurl'] ?? ''] as $u) {
+                $parsed = \Uri\WhatWg\Url::parse($u ?? '', $baseUrl);
+                if (!$parsed
+                    || !in_array($parsed->getScheme(), ['http', 'https'])) {
+                    $errDetail["extreviews"][] =
+                        "The URL \"" . htmlspecialchars($u)
+                        . "\" must be an http:// or https:// URL.";
+                }
             }
 
             if (($ml = $dbLens['extreviews.sourcename']) != 0

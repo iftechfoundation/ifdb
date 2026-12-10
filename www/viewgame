@@ -1733,8 +1733,8 @@ if ($embargoCnt > 0)
                 $specialname = $srev['specialname'];
                 $code = $srev['code'];
                 $xsrc = htmlspecialchars($srev['sourcename'] ?? '');
-                $xsrcurl = $srev['sourceurl'];
-                $xurl = $srev['url'];
+                $xsrcurl = htmlspecialchars($srev['sourceurl'] ?? '');
+                $xurl = htmlspecialchars($srev['url'] ?? '');
 
                 $stars = showStars($rating);
 

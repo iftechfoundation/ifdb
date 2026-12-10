@@ -332,13 +332,12 @@ function quoteSqlRLike($s)
 }
 
 // --------------------------------------------------------------------------
-// escape a string for javascript purposes: converts \ -> \\, " -> \",
-// newline -> \n
+// escape a string for use inside a quoted javascript string literal
 //
 function jsSpecialChars($s)
 {
-    $s = preg_replace("/[\\\"\']/", "\\\\$0", $s);
-    return str_replace(["\r", "\n"], ["\\r", "\\n"], $s);
+    return substr(json_encode((string)$s, JSON_HEX_TAG | JSON_HEX_AMP
+        | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE), 1, -1);
 }
 
 // --------------------------------------------------------------------------
