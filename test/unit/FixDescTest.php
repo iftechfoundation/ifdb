@@ -128,6 +128,9 @@ final class FixDescTest extends TestCase
         $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("&#104ttps://example.com/"));
         $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("https://example.com/\" x="));
         $this->assertSame("", ugcRel("news://NEWS.IFARCHIVE.ORG/x"));
+        $this->assertSame("", ugcRel("https://intfiction.org/t/1"));
+        $this->assertSame("", ugcRel("https://www.iplayif.com/?story=x"));
+        $this->assertSame(" rel=\"ugc nofollow\"", ugcRel("https://notintfiction.org/"));
     }
 
     public function testSpoilerHoldingBlocksUsesDiv(): void

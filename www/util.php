@@ -1342,6 +1342,13 @@ function fixDesc($desc, $specials = 0)
     return $desc;
 }
 
+// IFTF sites, whose links don't get rel="ugc nofollow"
+const IFTF_DOMAINS = [
+    'ifdb.org', 'ifarchive.org', 'iplayif.com', 'intfiction.org',
+    'ifcomp.org', 'introcomp.org', 'ifwiki.org', 'twinery.org',
+    'inform-fiction.org', 'narrascope.org', 'iftechfoundation.org',
+];
+
 // rel attribute for a link to a user-supplied URL, given its href as written in HTML
 function ugcRel($href, $quote = '"')
 {
@@ -1351,8 +1358,11 @@ function ugcRel($href, $quote = '"')
         "<a href=$quote" . ($href ?? '') . "$quote>", LIBXML_NOERROR, "UTF-8");
     $href = $doc->querySelector('a')?->getAttribute('href');
     $url = $href === null ? null : Uri\WhatWg\Url::parse($href, $base);
-    if ($url && preg_match('/(^|\.)(ifdb|ifarchive)\.org\.?$/i', $url->getAsciiHost() ?? ''))
-        return "";
+    $host = rtrim(strtolower($url?->getAsciiHost() ?? ''), '.');
+    foreach (IFTF_DOMAINS as $domain) {
+        if ($host === $domain || str_ends_with($host, ".$domain"))
+            return "";
+    }
     return " rel=\"ugc nofollow\"";
 }
 
