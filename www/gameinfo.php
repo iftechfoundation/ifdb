@@ -16,6 +16,9 @@ function fixUrl($url) {
     return str_replace(["\""], ["%22"], $url);
 }
 
+const AI_CATEGORIES = ["text" => "Text", "code" => "Code",
+                       "graphics" => "Graphics", "sound" => "Sound"];
+
 // --------------------------------------------------------------------------
 //
 // Retrieve the game information
@@ -37,7 +40,7 @@ function getGameInfo($db, $id, $curuser, $requestVersion, &$errMsg, &$errCode)
        "select
             title, author, authorExt, published,
             version, license, `system`, `desc`, length(coverart) hasart, cover_art_description, 
-            genre, language, seriesname, seriesnumber, forgiveness, bafsid, website,
+            genre, language, seriesname, seriesnumber, forgiveness, ai_disclosure, ai_disclosure_notes, bafsid, website,
             downloadnotes, editedby,
             concat(date_format(moddate, '%e %M %Y at %l:%i'),
                lower(date_format(moddate, '%p'))) as moddate,
@@ -200,6 +203,10 @@ function getGameInfo($db, $id, $curuser, $requestVersion, &$errMsg, &$errCode)
     $seriesname = $rec["seriesname"];
     $seriesnum = $rec["seriesnumber"];
     $forgiveness = $rec["forgiveness"];
+    $aiDisclosure = $rec["ai_disclosure"];
+    $aiCategories = array_intersect_key(AI_CATEGORIES,
+        array_flip(explode(",", $aiDisclosure ?? "")));
+    $aiNotes = $rec["ai_disclosure_notes"];
     $bafsid = $rec["bafsid"];
     $website = fixUrl($rec["website"]);
     $dlnotes = formatInlineDesc($rec["downloadnotes"], $dlnotesMarkdown);
@@ -418,7 +425,7 @@ function getGameInfo($db, $id, $curuser, $requestVersion, &$errMsg, &$errCode)
                  $historyView,
                  $dlnotes, $extReviews, $extRevDisplayRank,
                  $ratingHisto, $xrefs, $inrefs, $flags, $cover_art_description,
-                 $descMarkdown];
+                 $descMarkdown, $aiDisclosure, $aiCategories, $aiNotes];
 }
 
 // Whether the description in a version of a game was last changed on or
@@ -551,6 +558,8 @@ function getDeltaDesc($deltas)
         "seriesname" => "series name",
         "seriesnumber" => "episode number",
         "forgiveness" => "forgiveness",
+        "ai_disclosure" => "AI disclosure",
+        "ai_disclosure_notes" => "AI disclosure",
         "bafsid" => "Baf's Guide ID",
         "website" => "Web site URL",
         "nodownloadreason" => "no-download explanation",
