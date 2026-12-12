@@ -18,11 +18,11 @@
                <?php
                     $aiNotes = $aiNotes ?? "";
                     if (!isEmpty($aiDisclosure) || $aiNotes !== "") {
-                        echo "AI Disclosure: ";
+                        echo "Generative AI: ";
                         if ($aiDisclosure == "no")
-                            echo "No AI";
+                            echo "No";
                         else if (!isEmpty($aiDisclosure)) {
-                            echo "AI generated";
+                            echo "Yes";
                             if ($aiCategories)
                                 echo " (" . htmlspecialchars(
                                     implode(", ", $aiCategories)) . ")";
