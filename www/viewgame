@@ -388,7 +388,7 @@ if (!$errMsg) {
             $historyView,
             $dlnotes, $extReviews, $extRevDisplayRank,
             $ratingHisto, $xrefs, $inrefs, $flags, $cover_art_description,
-            $descMarkdown] = $gameInfo;
+            $descMarkdown, $aiDisclosure, $aiCategories, $aiNotes] = $gameInfo;
         $title_unescaped = $title ?? '';
         $title = htmlspecialchars($title ?? '');
         $license = htmlspecialchars($license ?? '');
