@@ -250,3 +250,45 @@ g-recaptcha-response: test
 HTTP 200
 [Asserts]
 body contains "Your comment has been recorded."
+
+# --- Admin login for deletion ---
+POST {{base_url}}/login
+Content-Type: application/x-www-form-urlencoded
+[FormParams]
+userid: ifdbadmin@ifdb.org
+password: secret
+persist: 1
+HTTP 200
+
+# --- Delete game ---
+POST {{base_url}}/delgame
+Content-Type: application/x-www-form-urlencoded
+[FormParams]
+id: {{game_id}}
+confirm: 1
+refmode: cascade
+HTTP 200
+[Asserts]
+body contains "successfully deleted"
+
+GET {{base_url}}/viewgame?id={{game_id}}
+HTTP 404
+
+# --- Restore game ---
+GET {{base_url}}/adminops?deletedgames
+HTTP 200
+[Captures]
+deletion_id: xpath "string(//li[contains(., '{{game_id}}')]//button[@name='restore']/@value)"
+
+POST {{base_url}}/adminops?deletedgames
+Content-Type: application/x-www-form-urlencoded
+[FormParams]
+restore: {{deletion_id}}
+HTTP 200
+[Asserts]
+body contains "The listing was restored."
+
+GET {{base_url}}/viewgame?id={{game_id}}
+HTTP 200
+[Asserts]
+body contains "{{review_summary}}"
