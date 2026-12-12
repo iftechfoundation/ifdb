@@ -1113,7 +1113,7 @@ for ($i = 0 ; $i < count($fields) ; $i++) {
                 value=\"$v\"$chk> $label</label> ";
         }
         $cats = explode(",", $curval);
-        echo "<div id=\"ai_categories\">Which parts? ";
+        echo "<div class=\"ai_yes\">Which parts? ";
         foreach (AI_CATEGORIES as $v => $label) {
             $chk = (in_array($v, $cats, true) ? " checked" : "");
             echo "<label><input type=\"checkbox\" name=\"ai_categories[]\"
@@ -1122,16 +1122,19 @@ for ($i = 0 ; $i < count($fields) ; $i++) {
         echo "</div><div><label>Notes: <input type=\"text\"
             name=\"ai_disclosure_notes\" id=\"ai_disclosure_notes\" size=60
             value=\"" . htmlspecialchars($rec['ai_disclosure_notes'] ?? "")
-            . "\"></label></div>";
+            . "\"></label></div>"
+            . "<div class=\"ai_yes details\"><i>If you know, describe what
+            was generated and how much of the game it makes up.</i></div>";
         showFieldErrorDetail("ai_disclosure_notes");
         global $nonce;
         echo "<script nonce=\"$nonce\">
             (function () {
                 var radios = document.querySelectorAll('input[name=ai_disclosure]');
-                var cats = document.getElementById('ai_categories');
                 function update() {
                     var yes = document.querySelector('input[name=ai_disclosure]:checked');
-                    cats.style.display = yes && yes.value == 'yes' ? '' : 'none';
+                    document.querySelectorAll('.ai_yes').forEach(function (e) {
+                        e.style.display = yes && yes.value == 'yes' ? '' : 'none';
+                    });
                 }
                 radios.forEach(function (r) { r.addEventListener('change', update); });
                 update();
