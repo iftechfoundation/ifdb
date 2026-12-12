@@ -713,22 +713,23 @@ function saveNew($newRec, $newID)
     $qualopen = parseDateVal($newRec["qualopen"]) ?: null;
     $qualclose = parseDateVal($newRec["qualclose"]) ?: null;
     $awarddate = parseDateVal($newRec["awarddate"]) ?: null;
+    $keywords = $newRec["keywords"] ?: null;
 
     $progress = "INS8586.1";
     $result = mysqli_execute_query($db,
         "insert into competitions
          (compid, title, series, `desc`, url,
           organizers, organizersExt, judges, judgesExt,
-          qualopen, qualclose, awarddate,
+          qualopen, qualclose, awarddate, keywords,
           created, editedby, moddate, pagevsn)
          values
          (?, ?, ?, ?, ?,
           ?, ?, ?, ?,
-          ?, ?, ?,
+          ?, ?, ?, ?,
           now(), ?, now(), 1)",
         [$newID, $title, $series, $desc, $url,
          $organizers, $organizersExt, $judges, $judgesExt,
-         $qualopen, $qualclose, $awarddate,
+         $qualopen, $qualclose, $awarddate, $keywords,
          $userid]);
 
     // we've made it far enough to assign the new ID
@@ -784,6 +785,7 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
         $qualopen = parseDateVal($newRec["qualopen"]) ?: null;
         $qualclose = parseDateVal($newRec["qualclose"]) ?: null;
         $awarddate = parseDateVal($newRec["awarddate"]) ?: null;
+        $keywords = $newRec["keywords"] ?: null;
 
         $progress = "INS8586.1";
         $result = mysqli_execute_query($db,
@@ -800,6 +802,7 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
                qualopen = ?,
                qualclose = ?,
                awarddate = ?,
+               keywords = ?,
                moddate = now(),
                editedby = ?,
                pagevsn = pagevsn + 1
@@ -807,7 +810,7 @@ function saveUpdates($newRec, $oldRec, $changesNew, $changesOld)
                compid = ?",
             [$title, $series, $desc, $url,
              $organizers, $organizersExt, $judges, $judgesExt,
-             $qualopen, $qualclose, $awarddate,
+             $qualopen, $qualclose, $awarddate, $keywords,
              $userid, $compID]);
     }
 

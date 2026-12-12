@@ -206,6 +206,12 @@ comp_id: regex "viewcomp\\?id=([a-z0-9]+)"
 [Asserts]
 header "Location" matches /viewcomp\?id=[a-z0-9]+/
 
+# --- Competition keywords are saved ---
+GET {{base_url}}/editcomp?id={{comp_id}}
+HTTP 200
+[Asserts]
+body contains "id=\"keywords\" size=60 value=\"hurl\""
+
 # --- Tag game ---
 POST {{base_url}}/taggame
 Authorization: Basic {{basic_auth}}
