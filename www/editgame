@@ -379,6 +379,11 @@ if ($errMsg) {
             // to the corresponding $rec element.
             $req[$colname] = get_req_data($colname);
         }
+        $aiCats = $_POST['ai_categories'] ?? [];
+        $aiCats = array_intersect(array_keys(AI_CATEGORIES),
+            is_array($aiCats) ? array_filter($aiCats, 'is_string') : []);
+        if ($req['ai_disclosure'] == "yes" && $aiCats)
+            $req['ai_disclosure'] = implode(",", $aiCats);
 
         // the page version is a hidden field
         $req['pagevsn'] = get_req_data("pagevsn");
@@ -1097,6 +1102,44 @@ for ($i = 0 ; $i < count($fields) ; $i++) {
         echo "<textarea name=\"$colname\" id=\"$colname\"
             rows=15 cols=$len>" . htmlspecialchars($curval)
             . "</textarea>";
+
+    } else if ($colname == "ai_disclosure") {
+        echo "Does this game contain the output of generative AI?<br>";
+        $answer = ($curval == "" || $curval == "no" ? $curval : "yes");
+        foreach (["" => "Not specified", "no" => "No", "yes" => "Yes"]
+                 as $v => $label) {
+            $chk = ($answer === $v ? " checked" : "");
+            echo "<label><input type=\"radio\" name=\"ai_disclosure\"
+                value=\"$v\"$chk> $label</label> ";
+        }
+        $cats = explode(",", $curval);
+        echo "<div class=\"ai_yes\">Which parts? ";
+        foreach (AI_CATEGORIES as $v => $label) {
+            $chk = (in_array($v, $cats, true) ? " checked" : "");
+            echo "<label><input type=\"checkbox\" name=\"ai_categories[]\"
+                value=\"$v\"$chk> " . htmlspecialchars($label) . "</label> ";
+        }
+        echo "</div><div><label>Notes: <input type=\"text\"
+            name=\"ai_disclosure_notes\" id=\"ai_disclosure_notes\" size=60
+            value=\"" . htmlspecialchars($rec['ai_disclosure_notes'] ?? "")
+            . "\"></label></div>"
+            . "<div class=\"ai_yes details\"><i>If you know, describe what
+            was generated and how much of the game it makes up.</i></div>";
+        showFieldErrorDetail("ai_disclosure_notes");
+        global $nonce;
+        echo "<script nonce=\"$nonce\">
+            (function () {
+                var radios = document.querySelectorAll('input[name=ai_disclosure]');
+                function update() {
+                    var yes = document.querySelector('input[name=ai_disclosure]:checked');
+                    document.querySelectorAll('.ai_yes').forEach(function (e) {
+                        e.style.display = yes && yes.value == 'yes' ? '' : 'none';
+                    });
+                }
+                radios.forEach(function (r) { r.addEventListener('change', update); });
+                update();
+            })();
+            </script>";
 
     } else if (!is_null($vals)) {
         // write the combo box

@@ -16,6 +16,24 @@
                    echo helpWinLink("help-forgiveness", "Forgiveness Rating")
                        . ": $forgiveness<br>" ?>
                <?php
+                    $aiNotes = $aiNotes ?? "";
+                    if (!isEmpty($aiDisclosure) || $aiNotes !== "") {
+                        echo "Generative AI: ";
+                        if ($aiDisclosure == "no")
+                            echo "No";
+                        else if (!isEmpty($aiDisclosure)) {
+                            echo "Yes";
+                            if ($aiCategories)
+                                echo " (" . htmlspecialchars(
+                                    implode(", ", $aiCategories)) . ")";
+                        }
+                        if ($aiNotes !== "")
+                            echo (isEmpty($aiDisclosure) ? "" : " - ")
+                                . htmlspecialchars($aiNotes);
+                        echo "<br>";
+                    }
+               ?>
+               <?php
                     if (is_array($ifids) && count($ifids) > 0) {
                         echo "<div id=\"ifwiki-link\" class=\"displayNone\"><a href=\"https://www.ifwiki.org/\">IFWiki</a>: <a href=\"https://www.ifwiki.org/index.php?title=IFID:"
                             .htmlspecialchars($ifids[0])."\">$title</a><br></div>";
