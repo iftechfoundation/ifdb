@@ -1408,6 +1408,44 @@ function markdownConverter($softBreak)
         ]);
         $env->addExtension(new League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension());
         $env->addInlineParser(new League\CommonMark\Extension\Autolink\UrlAutolinkParser());
+        // Don't render Markdown images: match the whole image syntax first
+        // and keep it as plain text, so its alt text isn't Markdown-parsed
+        // either and it displays exactly as typed.
+        $env->addInlineParser(new class implements League\CommonMark\Parser\Inline\InlineParserInterface {
+            public function getMatchDefinition(): League\CommonMark\Parser\Inline\InlineParserMatch
+            {
+                return League\CommonMark\Parser\Inline\InlineParserMatch::string('![');
+            }
+
+            public function parse(League\CommonMark\Parser\InlineParserContext $inlineContext): bool
+            {
+                $text = $inlineContext->getCursor()->match(
+                    '/!\[(?:[^\[\]\\\\]|\\\\.|\[[^\[\]]*\])*\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/');
+                if ($text === null) {
+                    return false;
+                }
+                $inlineContext->getContainer()->appendChild(new League\CommonMark\Node\Inline\Text($text));
+                return true;
+            }
+        }, 20);
+        // Fallback for other image forms (e.g. reference-style): write the
+        // image syntax back out literally rather than as an <img> tag.
+        $env->addRenderer(League\CommonMark\Extension\CommonMark\Node\Inline\Image::class,
+            new class implements League\CommonMark\Renderer\NodeRendererInterface {
+                public function render(League\CommonMark\Node\Node $node,
+                                       League\CommonMark\Renderer\ChildNodeRendererInterface $childRenderer): \Stringable
+                {
+                    $title = $node->getTitle();
+                    $titlePart = $title === null ? '' :
+                        ' "' . htmlspecialchars($title, ENT_QUOTES) . '"';
+                    $text = '![' . $childRenderer->renderNodes($node->children()) . '](' .
+                        htmlspecialchars($node->getUrl(), ENT_QUOTES) . $titlePart . ')';
+                    return new class($text) implements \Stringable {
+                        public function __construct(private string $s) {}
+                        public function __toString(): string { return $this->s; }
+                    };
+                }
+            }, 100);
         $converters[$softBreak] = new League\CommonMark\MarkdownConverter($env);
     }
     return $converters[$softBreak];

@@ -159,6 +159,16 @@ final class FixDescTest extends TestCase
         $this->assertSame("<p>a<br/><br>\nb</p>\n", markdownMultilineText("a<br/>\\\nb"));
     }
 
+    public function testMarkdownImageSyntaxIsLiteral(): void
+    {
+        $this->assertSame("<p>![favicon](/favicons/favicon-32x32.png)</p>\n", markdownMultilineText("![favicon](/favicons/favicon-32x32.png)"));
+    }
+
+    public function testMarkdownImageAltTextIsLiteral(): void
+    {
+        $this->assertSame("<p>![*a*](/x.png)</p>\n", markdownMultilineText("![*a*](/x.png)"));
+    }
+
     public function testMarkdownLine(): void
     {
         $this->assertSame("Title <em>a</em> b c", markdownLine("# Title\n\n*a*\nb  \n<H1>c</H1>"));
