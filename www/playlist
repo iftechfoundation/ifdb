@@ -107,8 +107,8 @@ $sortList = [
     'auth' => ['sort_author', 'Sort by Author'],
     'hiu' => ['urating desc', "$usernamePoss Highest Rating First"],
     'lou' => ['urating', "$usernamePoss Lowest Rating First"],
-    'hi' => ['rating desc', 'Highest Average Rating First'],
-    'lo' => ['rating', 'Lowest Average Rating First'],
+    'hi' => ['gr.starsort desc', 'Highest Average Rating First'],
+    'lo' => ['gr.starsort', 'Lowest Average Rating First'],
     'new' => ["$listDate desc", 'Newest Additions First'],
     'old' => ["$listDate", 'Oldest Additions First']];
 
@@ -160,6 +160,8 @@ if ($errMsg) {
          from
            games
            $listJoin
+           left outer join " . getGameRatingsView($db) . " as gr
+             on gr.gameid = games.id
            left outer join reviews as r2
              on r2.gameid = games.id
                 and r2.userid = ?
