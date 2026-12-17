@@ -10,6 +10,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   phpunit:
@@ -86,8 +87,60 @@ jobs:
         working-directory: test
         run: npm test
 
-  deploy-dev:
+  check-runtimes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test changed PHP runtimes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE" HEAD -- Dockerfile .dockerignore docker .github/scripts/publish-runtimes.sh; then
+            .github/scripts/publish-runtimes.sh --test
+          fi
+
+  runtimes:
     needs: [phpunit, hurl]
+    if: >-
+      github.repository == 'iftechfoundation/ifdb' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          cosign-release: 'v3.1.6'
+
+      - name: Publish missing PHP runtimes
+        run: .github/scripts/publish-runtimes.sh --publish
+
+  deploy-dev:
+    needs: runtimes
     if: >-
       github.repository == 'iftechfoundation/ifdb' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main'
