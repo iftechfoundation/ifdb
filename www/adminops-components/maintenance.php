@@ -26,6 +26,7 @@ if (isset($_REQUEST['cleanpix'])) {
     }
 
     // now mark all of the referenced images
+    mysql_query("start transaction with consistent snapshot", $db);
     $fldcnt = 0;
     $result = mysql_query(
         "select id, coverart from games where coverart is not null", $db);
@@ -130,6 +131,19 @@ if (isset($_REQUEST['cleanpix'])) {
     }
 
     $result = mysql_query(
+        "select tablename, data from game_deletion_rows
+         where tablename in ('games', 'games_history')", $db);
+    while ($r = mysql_fetch_row($result)) {
+        $row = json_decode($r[1], true);
+        $art = $r[0] == 'games' ? $row['coverart']
+            : unserialize(base64_decode($row['deltas']['base64']))['coverart']
+                ?? null;
+        $art = adjustImageName($art ?? "");
+        if (isset($pix[$art]))
+            $pix[$art] += 1;
+    }
+
+    $result = mysql_query(
         "select id, picture from users where picture is not null", $db);
     for ($i = 0 ; $i < mysql_num_rows($result) ; $i++) {
         $id = mysql_result($result, $i, "id");
@@ -154,6 +168,7 @@ if (isset($_REQUEST['cleanpix'])) {
             echo "missing image $art for user <a href=\"viewuser?id=$picuid\">"
                 . "$picuname</a>, filename \"$picfname\"<br>";
     }
+    mysql_query("commit", $db);
 
     $cnt = 0;
     foreach ($pix as $id => $refs) {
