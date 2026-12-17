@@ -26,7 +26,7 @@ function webPort() {
   const match = result.status === 0 && result.stdout.trim().match(/:(\d+)$/);
   if (!match) {
     console.error(
-      `Couldn't find the web container for ${REPO_ROOT}; start it with docker compose up.`,
+      "IFDB doesn't seem to be running. The Hurl tests need IFDB running locally in Docker.",
     );
     process.exit(1);
   }
