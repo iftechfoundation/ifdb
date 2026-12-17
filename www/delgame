@@ -339,10 +339,10 @@ if (!isset($_POST['confirm'])) {
 
     <b>Are you sure you want to delete this game's listing?</b>
 
-    <p>If you click "Yes" below, the game will be permanently
-    deleted.  This action is irrevocable - it can't be undone. If you
-    change your mind later, you'll have to re-enter the game's
-    information from scratch.
+    <p>If you delete it without a forwarding redirect, an administrator
+    can restore it later from the <a href="adminops?deletedgames">Deleted
+    game listings</a> page. Deleting it with a forwarding redirect can't
+    be undone.
 
     <p>Do you still want to delete this listing?
 
@@ -353,14 +353,14 @@ if (!isset($_POST['confirm'])) {
             <input type="hidden" name="refmode" value="cascade">
         <?php } ?>
         <?php if ($adminPriv) { ?>
-            <p><button name="fwd" value="1">Yes, permanently delete it
+            <p><button name="fwd" value="1">Yes, delete it
                 <b>with</b> a forwarding redirect</button>
             <?php if (!$createFwd) { ?>
-                <p><button>Yes, permanently delete it <b>without</b> a
+                <p><button>Yes, delete it <b>without</b> a
                     forwarding redirect</button>
             <?php } ?>
         <?php } else { ?>
-            <p><button>Yes, permanently delete this listing</button>
+            <p><button>Yes, delete this listing</button>
         <?php } ?>
     </form>
     <?php
@@ -490,6 +490,9 @@ if ($err)
 pageHeader("$title - Deleted");
 echo "<h1>$title - Deleted</h1>"
    . "This game's listing has been successfully deleted.";
+if (!$createFwd)
+    echo " An administrator can restore it from the "
+       . "<a href=\"adminops?deletedgames\">Deleted game listings</a> page.";
 
 pageFooter();
 ?>
