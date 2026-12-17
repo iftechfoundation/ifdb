@@ -136,7 +136,7 @@ say_rebuilt() {
   fi
 }
 wait_for_tests() {
-  local id jobs failed commit=$1
+  local id jobs failed passed=' completed success$|^runtimes completed skipped$' commit=$1
   for _ in $(seq 1 360); do
     id=$(gh api -X GET "repos/$repo/actions/workflows/test-and-deploy.yml/runs" \
       -f head_sha="$commit" -f event=push -f branch=main \
@@ -146,10 +146,10 @@ wait_for_tests() {
       jobs=$(gh api "repos/$repo/actions/runs/$id/jobs" \
         --jq '.jobs[] | select(.name == "phpunit" or .name == "hurl" or .name == "runtimes") | "\(.name) \(.status) \(.conclusion)"')
     fi
-    if [[ $(grep -c ' completed success$' <<< "$jobs") == 3 ]]; then
+    if [[ $(grep -Ec "$passed" <<< "$jobs") == 3 ]]; then
       return
     fi
-    if failed=$(grep ' completed ' <<< "$jobs" | grep -v ' success$'); then
+    if failed=$(grep ' completed ' <<< "$jobs" | grep -Ev "$passed"); then
       echo "::error::Checks on $commit failed: $failed"
       exit 1
     fi

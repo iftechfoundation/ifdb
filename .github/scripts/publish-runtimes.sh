@@ -3,7 +3,7 @@ set -euo pipefail
 
 case "$1" in
     --test) revision=$(git rev-parse HEAD) ;;
-    --publish) revision=$(git log -1 --first-parent --format=%H -- Dockerfile .dockerignore docker) ;;
+    --publish|--check) revision=$(git log -1 --first-parent --format=%H -- Dockerfile .dockerignore docker) ;;
     *) exit 2 ;;
 esac
 context=$(mktemp -d)
@@ -13,6 +13,10 @@ git archive "$revision" Dockerfile .dockerignore docker | tar -x -C "$context"
 for site in dev prod; do
     repo=ghcr.io/iftechfoundation/ifdb-$site-runtime
     image=$repo:$revision
+    if [[ $1 == --check ]]; then
+        docker buildx imagetools inspect "$image" >/dev/null
+        continue
+    fi
     if [[ $1 == --publish ]]; then
         if status=$(docker buildx imagetools inspect "$image" 2>&1); then
             cosign verify --certificate-identity https://github.com/iftechfoundation/ifdb/.github/workflows/test-and-deploy.yml@refs/heads/main \
