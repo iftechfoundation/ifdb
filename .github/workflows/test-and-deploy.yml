@@ -16,12 +16,31 @@ jobs:
   phpunit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      runtimes-published: ${{ steps.runtimes.outputs.published }}
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
 
       - name: Run unit tests
         run: ./docker-phpunit.sh
+
+      - name: Check for published PHP runtimes
+        if: github.event_name == 'push' && github.repository == 'iftechfoundation/ifdb'
+        id: runtimes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/runtime-check"
+          if docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN" &&
+             .github/scripts/publish-runtimes.sh --check; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
 
   hurl:
     runs-on: ubuntu-latest
@@ -111,7 +130,9 @@ jobs:
     needs: [phpunit, hurl]
     if: >-
       github.repository == 'iftechfoundation/ifdb' &&
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && needs.phpunit.outputs.runtimes-published != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -140,8 +161,11 @@ jobs:
         run: .github/scripts/publish-runtimes.sh --publish
 
   deploy-dev:
-    needs: runtimes
+    needs: [phpunit, hurl, runtimes]
     if: >-
+      !cancelled() &&
+      needs.phpunit.result == 'success' && needs.hurl.result == 'success' &&
+      (needs.runtimes.result == 'success' || needs.runtimes.result == 'skipped') &&
       github.repository == 'iftechfoundation/ifdb' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml
@@ -155,7 +179,9 @@ jobs:
 
   deploy-prod:
     needs: deploy-dev
-    if: needs.deploy-dev.outputs.deployed == 'true' && needs.deploy-dev.outputs.sha == github.sha
+    if: >-
+      !cancelled() && needs.deploy-dev.result == 'success' &&
+      needs.deploy-dev.outputs.deployed == 'true' && needs.deploy-dev.outputs.sha == github.sha
     uses: ./.github/workflows/deploy.yml
     with:
       mode: prod-on-merge
