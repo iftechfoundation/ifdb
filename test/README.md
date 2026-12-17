@@ -1,19 +1,30 @@
-# IFDB HTTP smoke tests (Hurl)
+# IFDB tests
 
-These tests drive the local IFDB over HTTP with [Hurl](https://hurl.dev)
+IFDB uses PHPUnit for unit tests and Hurl for HTTP smoke tests.
 
-## Setup
+Both suites require Docker. Run the commands below from the repository root.
 
-Requires Docker. Start IFDB locally (`docker compose up` → http://localhost:8080). Hurl runs from its official Docker image and targets the `web` container of this checkout's Compose project, so that must be running.
+## Unit tests (PHPUnit)
 
-## Running
+Run all [PHPUnit](https://phpunit.de) tests in `test/unit/` without starting IFDB:
 
 ```sh
+./docker-phpunit.sh
+```
+
+The script installs Composer dependencies in Docker and passes arguments to PHPUnit. For example, to run only the `FixDesc` tests:
+
+```sh
+./docker-phpunit.sh --filter FixDesc
+```
+
+## HTTP smoke tests (Hurl)
+
+These tests require Node.js and npm. Once [IFDB is running locally](../README.md#preparing-your-own-development-environment), run the smoke tests in a separate terminal.
+
+```sh
+cd test
 npm test
 ```
 
-## Layout
-
-- `http/write/write.hurl` — register a new user, activate it via adminops, and create test data
-- `http/readonly/` — parallel verification
-- `http/run.mjs` — Test orchestration + shared variables
+`http/run.mjs` runs [Hurl](https://hurl.dev) in Docker against the port published by this checkout's `web` container. It first runs `http/write/write.hurl` to register and activate a user and create test data. It then passes the captured values to the tests in `http/readonly/`, which run in parallel.
