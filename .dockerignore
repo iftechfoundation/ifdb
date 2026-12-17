@@ -1,0 +1,5 @@
+*
+!composer.json
+!composer.lock
+!entrypoint.sh
+!docker/
