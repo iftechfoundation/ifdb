@@ -39,6 +39,7 @@ RewriteCond %{HTTP_HOST} !^dev.ifdb.org$
 RewriteRule ^(.*)$ https://ifdb.org/$1 [L,R=301,NE]
 
 RewriteCond %{HTTPS} !=on
+RewriteCond %{ENV:HTTPS} !=on
 RewriteCond %{HTTP_HOST} ^ifdb.org$ [OR]
 RewriteCond %{HTTP_HOST} \.ifdb.org$
 RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301,NE]
