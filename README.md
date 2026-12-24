@@ -52,7 +52,7 @@ Once your development environment is set up, you can make a database change at a
 
    That applies every migration your database doesn't have yet, so you never name a specific one. You don't need to restart anything.
 
-To change a migration you've applied but haven't merged yet, edit the file, then rebuild your local database with `docker compose down` and `docker compose up`. Once a migration is merged, don't edit it; databases that already applied it won't run it again. Make a new migration instead.
+To change a migration you've applied but haven't merged yet, edit the file, then rebuild your local database with `docker compose down -v` and `docker compose up`. Once a migration is merged, don't edit it; databases that already applied it won't run it again. Make a new migration instead.
 
 # Updating PHP dependencies
 
@@ -103,12 +103,14 @@ Run it with Docker:
 To reset the Docker environment, run this:
 
 ```
-./prepare_dev_environment.sh && docker compose down && docker compose up --build
+./prepare_dev_environment.sh && docker compose down -v && docker compose up --build
 ```
 
-`./prepare_dev_environment.sh` populates the `initdb` directory, which is only run when you `docker compose up` on a container for the _first_ time.
+`./prepare_dev_environment.sh` populates the `initdb` directory. `docker compose down -v` deletes your local database. `docker compose up` initializes a new database from `initdb`.
 
-If you just `docker compose up`, it will launch the container you already built. If you `docker compose down` and `docker compose up` without `--build`, it will reuse the existing Docker image, without incorporating changes to the `Dockerfile`.
+* If you just `docker compose up` without `docker compose down`, it will launch the container you already built.
+* If you `docker compose down` without `-v`, `docker compose up --build` will rebuild the web container, reusing your existing database.
+* If you `docker compose up` without `--build`, it will reuse the existing Docker image, without incorporating changes to the `Dockerfile`.
 
 If you see a 500 error loading `http://localhost:8080`, check the Docker logs. If you see one of these errors, then something went wrong during the `./prepare_dev_environment.sh` step.
 
@@ -116,4 +118,4 @@ If you see a 500 error loading `http://localhost:8080`, check the Docker logs. I
 * `PHP Warning:  include_once(): Failed opening 'local-credentials.php' for inclusion`
 * `PHP Fatal error:  Uncaught Error: Call to undefined function localCredentials()`
 
-If you see these errors, run `./prepare_dev_environment.sh && docker compose down && docker compose up --build` again.
+If you see these errors, run `./prepare_dev_environment.sh && docker compose down -v && docker compose up --build` again.
