@@ -3,6 +3,7 @@ services:
     image: mariadb:11
     command: mariadbd --sql_mode="" --ft_stopword_file="" --ft_min_word_len=1 --innodb_ft_min_token_size=1 --innodb_ft_server_stopword_table=ifdb/stopwords
     volumes:
+      - db-data:/var/lib/mysql
       - ./initdb:/docker-entrypoint-initdb.d
     environment:
       MYSQL_ROOT_PASSWORD: secret
@@ -42,3 +43,6 @@ services:
         condition: service_completed_successfully
     volumes:
       - ./www:/var/www/html
+
+volumes:
+  db-data:
