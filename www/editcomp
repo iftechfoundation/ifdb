@@ -148,7 +148,7 @@ if ($compID == "new") {
            date_format(qualopen, '%d-%b-%Y') as qualopen,
            date_format(qualclose, '%d-%b-%Y') as qualclose,
            date_format(awarddate, '%d-%b-%Y') as awarddate,
-           created, editedby, moddate, pagevsn
+           created, editedby, moddate, pagevsn, keywords
          from
            competitions
          where
