@@ -388,7 +388,7 @@ if (!$errMsg) {
             $historyView,
             $dlnotes, $extReviews, $extRevDisplayRank,
             $ratingHisto, $xrefs, $inrefs, $flags, $cover_art_description,
-            $descMarkdown] = $gameInfo;
+            $descMarkdown, $aiDisclosure, $aiCategories, $aiNotes] = $gameInfo;
         $title_unescaped = $title ?? '';
         $title = htmlspecialchars($title ?? '');
         $license = htmlspecialchars($license ?? '');
@@ -952,7 +952,9 @@ if ($hasart) {
     if ($cover_art_description) {
         $cover_alt_text .= "$cover_art_description ";
     }
-    $cover_alt_text .= "Click for full-sized image and copyright information.";
+    // Use parentheses here so that if the custom description doesn't end in a period,
+    // the screen reader will still pause at least briefly before the next sentence
+    $cover_alt_text .= "(Click for full-sized image and copyright information.)";
 
     $artVersion = $pagevsn;
     if (isset($_REQUEST['version'])) {

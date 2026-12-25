@@ -136,27 +136,27 @@ say_rebuilt() {
   fi
 }
 wait_for_tests() {
-  local id jobs failed
+  local id jobs failed passed=' completed success$|^runtimes completed skipped$' commit=$1
   for _ in $(seq 1 360); do
     id=$(gh api -X GET "repos/$repo/actions/workflows/test-and-deploy.yml/runs" \
-      -f head_sha="$sha" -f event=push -f branch=main \
+      -f head_sha="$commit" -f event=push -f branch=main \
       --jq '.workflow_runs | max_by(.run_number) // empty | .id')
     jobs=
     if [[ -n $id ]]; then
       jobs=$(gh api "repos/$repo/actions/runs/$id/jobs" \
-        --jq '.jobs[] | select(.name == "phpunit" or .name == "hurl") | "\(.name) \(.status) \(.conclusion)"')
+        --jq '.jobs[] | select(.name == "phpunit" or .name == "hurl" or .name == "runtimes") | "\(.name) \(.status) \(.conclusion)"')
     fi
-    if [[ $(grep -c ' completed success$' <<< "$jobs") == 2 ]]; then
+    if [[ $(grep -Ec "$passed" <<< "$jobs") == 3 ]]; then
       return
     fi
-    if failed=$(grep ' completed ' <<< "$jobs" | grep -v ' success$'); then
-      echo "::error::The tests on $sha didn't pass: $failed"
+    if failed=$(grep ' completed ' <<< "$jobs" | grep -Ev "$passed"); then
+      echo "::error::Checks on $commit failed: $failed"
       exit 1
     fi
-    echo "Waiting for the tests on $sha..."
+    echo "Waiting for tests and runtime images on $commit..."
     sleep 10
   done
-  echo "::error::Timed out waiting for the tests on $sha."
+  echo "::error::Timed out waiting for tests and runtime images on $commit."
   exit 1
 }
 
@@ -182,7 +182,7 @@ case $MODE in
       git merge-base --is-ancestor "$sha" production; then
       skip "Production already includes \`$sha\`, so this isn't deploying it to dev first."
     fi
-    wait_for_tests
+    wait_for_tests "$sha"
     fetch_branches
     branches=$(dev_branches)
     if [[ -n $branches ]]; then
@@ -203,6 +203,7 @@ case $MODE in
     deploy_dev "$(git rev-parse HEAD)"
     ;;
   dev-branches)
+    wait_for_tests "$GITHUB_SHA"
     say "Deploying \`$sha\` to dev."
     out follow-dev true
     deploy_dev "$sha"
